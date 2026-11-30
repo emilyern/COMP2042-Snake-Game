@@ -14,7 +14,6 @@ public class GoldCoin extends Coin {
     }
 
     public int getPoints() {
-        int points = 15;
-        return points;
+        return 15;
     }
 }
