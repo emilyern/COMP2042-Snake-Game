@@ -9,14 +9,9 @@ public class RainbowCoin extends Coin {
         super(x, y, snek, obstacle);
     }
 
-    public int getPoints() {
-        int points = 5;
-        return points;
-    }
 
     public double getSpeedBonus() {
-        double speedBonus = 5;
-        return speedBonus;
+        return 5;
     }
 
     public Image getImage() {

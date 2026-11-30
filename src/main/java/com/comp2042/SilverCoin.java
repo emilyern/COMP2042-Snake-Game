@@ -12,9 +12,4 @@ public class SilverCoin extends Coin {
     public Image getImage() {
         return image;
     }
-
-    public int getPoints() {
-        int points = 5;
-        return points;
-    }
 }

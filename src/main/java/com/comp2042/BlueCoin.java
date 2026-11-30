@@ -9,10 +9,6 @@ public class BlueCoin extends Coin {
         super(x, y, snek, obstacle);
     }
 
-    public int getPoints() {
-        int points = 5;
-        return points;
-    }
 
     public Image getImage() {
         return image;
