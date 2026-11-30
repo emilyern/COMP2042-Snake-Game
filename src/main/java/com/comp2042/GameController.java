@@ -9,8 +9,6 @@ import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
-import java.util.Random;
-
 public class GameController {
     private Snake snek;
     private Coin coin;
@@ -19,18 +17,30 @@ public class GameController {
     private Stage stage;
     private Obstacle obstacle;
 
+    private final RandomSource randomSource;
+
     public static Direction key = Direction.LEFT;
     public static Direction lastKey = Direction.LEFT;
     private boolean keyPressed = false;
 
     public GameController(Snake snek, Coin coin, Game game,
                           GameView gameView, Obstacle obstacle, Stage stage) {
+
+        this(snek, coin, game, gameView, obstacle, stage,
+                new DefaultRandomSource());
+    }
+
+    public GameController(Snake snek, Coin coin, Game game,
+                          GameView gameView, Obstacle obstacle, Stage stage,
+                          RandomSource randomSource) {
+
         this.snek = snek;
         this.coin = coin;
         this.gameView = gameView;
         this.game = game;
         this.stage = stage;
         this.obstacle = obstacle;
+        this.randomSource = randomSource;
 
         animation.setCycleCount(Animation.INDEFINITE);
         animation.setRate(game.getSpeed());
@@ -150,7 +160,8 @@ public class GameController {
                 game.getWidth(),
                 game.getHeight(),
                 snek,
-                obstacle
+                obstacle,
+                randomSource
         );
 
         animation.setRate(game.getSpeed());
@@ -177,12 +188,12 @@ public class GameController {
 
         } else if (coin.getClass().equals(SilverCoin.class)) {
 
-            Random rnd = new Random();
-
             obstacle.newObstacles(
                     snek,
                     coin,
-                    rnd.nextInt(game.getWidth() * game.getHeight() / 20) + 3
+                    randomSource.nextInt(
+                            game.getWidth() * game.getHeight() / 20
+                    ) + 3
             );
 
             game.decMaxScore(obstacle.getObstacles().size());
@@ -198,38 +209,43 @@ public class GameController {
     private void newCoin() {
         if (game.isPowerUp()) {
 
-            Random rnd = new Random();
-            int ran = rnd.nextInt(12);
+            int ran = randomSource.nextInt(12);
 
             if (ran == 1) {
                 coin = new GoldCoin(
-                        game.getWidth(), game.getHeight(), snek, obstacle
+                        game.getWidth(), game.getHeight(),
+                        snek, obstacle, randomSource
                 );
 
             } else if (ran == 1) {
                 coin = new RainbowCoin(
-                        game.getWidth(), game.getHeight(), snek, obstacle
+                        game.getWidth(), game.getHeight(),
+                        snek, obstacle, randomSource
                 );
 
             } else if (ran == 3) {
                 coin = new BlueCoin(
-                        game.getWidth(), game.getHeight(), snek, obstacle
+                        game.getWidth(), game.getHeight(),
+                        snek, obstacle, randomSource
                 );
 
             } else if (ran == 4 && obstacle.getObstacles().size() == 0) {
                 coin = new SilverCoin(
-                        game.getWidth(), game.getHeight(), snek, obstacle
+                        game.getWidth(), game.getHeight(),
+                        snek, obstacle, randomSource
                 );
 
             } else {
                 coin = new Coin(
-                        game.getWidth(), game.getHeight(), snek, obstacle
+                        game.getWidth(), game.getHeight(),
+                        snek, obstacle, randomSource
                 );
             }
 
         } else {
             coin = new Coin(
-                    game.getWidth(), game.getHeight(), snek, obstacle
+                    game.getWidth(), game.getHeight(),
+                    snek, obstacle, randomSource
             );
         }
     }
