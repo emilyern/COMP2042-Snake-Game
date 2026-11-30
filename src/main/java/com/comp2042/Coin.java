@@ -2,11 +2,10 @@ package com.comp2042;
 
 import javafx.scene.image.Image;
 
-import java.awt.*;
 import java.util.Random;
 
 public class Coin {
-    private Point pos;
+    private GridPoint pos;
     private Image image = new Image("resources/views/res/redcoin.png");
 
     public Coin(int x, int y, Snake snek, Obstacle obstacle) {
@@ -17,12 +16,12 @@ public class Coin {
 
             tx = rnd.nextInt(x);
             ty = rnd.nextInt(y);
-            pos = new Point(tx, ty);
+            pos = new GridPoint(tx, ty);
         } while (snek.getHead().equals(pos) || snek.getBody().contains(pos) || obstacle.getObstacles().contains(pos));
     }
 
-    public Point getPos() {
-        return new Point(pos);
+    public GridPoint getPos() {
+        return pos;
     }
 
     public int getPoints() {
