@@ -17,9 +17,6 @@ public class ViewManager {
 
     private Image snakeLogo = new Image("resources/views/res/SnakeLogoWhite.png");
 
-    public ViewManager() {
-    }
-
     public void initalizeMainMenu() {
         try {
             FXMLLoader loader = new FXMLLoader();
