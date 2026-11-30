@@ -7,7 +7,6 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
-import javafx.scene.input.KeyCode;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.stage.Screen;
@@ -253,41 +252,42 @@ public class GameView {
         );
     }
 
+
     public void turnDir(Snake snek) {
 
-        if ((GameController.lastKey == KeyCode.LEFT
-                && GameController.key == KeyCode.UP)
-                || (GameController.lastKey == KeyCode.DOWN
-                && GameController.key == KeyCode.RIGHT)) {
+        if ((GameController.lastKey == Direction.LEFT
+                && GameController.key == Direction.UP)
+                || (GameController.lastKey == Direction.DOWN
+                && GameController.key == Direction.RIGHT)) {
 
             turnArray[snek.getHead().x()][snek.getHead().y()] = 2;
 
-        } else if ((GameController.lastKey == KeyCode.LEFT
-                && GameController.key == KeyCode.DOWN)
-                || (GameController.lastKey == KeyCode.UP
-                && GameController.key == KeyCode.RIGHT)) {
+        } else if ((GameController.lastKey == Direction.LEFT
+                && GameController.key == Direction.DOWN)
+                || (GameController.lastKey == Direction.UP
+                && GameController.key == Direction.RIGHT)) {
 
             turnArray[snek.getHead().x()][snek.getHead().y()] = 3;
 
-        } else if ((GameController.lastKey == KeyCode.RIGHT
-                && GameController.key == KeyCode.UP)
-                || (GameController.lastKey == KeyCode.DOWN
-                && GameController.key == KeyCode.LEFT)) {
+        } else if ((GameController.lastKey == Direction.RIGHT
+                && GameController.key == Direction.UP)
+                || (GameController.lastKey == Direction.DOWN
+                && GameController.key == Direction.LEFT)) {
 
             turnArray[snek.getHead().x()][snek.getHead().y()] = 1;
 
-        } else if ((GameController.lastKey == KeyCode.UP
-                && GameController.key == KeyCode.LEFT)
-                || (GameController.lastKey == KeyCode.RIGHT
-                && GameController.key == KeyCode.DOWN)) {
+        } else if ((GameController.lastKey == Direction.UP
+                && GameController.key == Direction.LEFT)
+                || (GameController.lastKey == Direction.RIGHT
+                && GameController.key == Direction.DOWN)) {
 
             turnArray[snek.getHead().x()][snek.getHead().y()] = 4;
 
         } else {
-
             turnArray[snek.getHead().x()][snek.getHead().y()] = 0;
         }
     }
+
 
     public void gameOver(Snake snek) {
 
