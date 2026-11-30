@@ -10,8 +10,7 @@ public class BlueCoin extends Coin {
     }
 
     public int getPoints() {
-        int points = 5;
-        return points;
+        return 5;
     }
 
     public Image getImage() {
