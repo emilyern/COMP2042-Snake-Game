@@ -141,7 +141,7 @@ public class GameController {
         gameView.gameOver(snek);
         gameView.updateScoreLabel();
 
-        gameView.drawGrid(coin, snek, obstacle, gameView.gc, false, 0);
+        gameView.drawGrid(coin, snek, obstacle, gameView.gc);
     }
 
     private void powerCoin() {
