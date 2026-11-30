@@ -1,3 +1,4 @@
+
 package com.comp2042;
 
 import javafx.geometry.Insets;
@@ -28,22 +29,67 @@ public class MainMenuController {
     }
 
     private void launchSnake(Stage gameStage) {
-        Game game = new Game(X_VALUE, Y_VALUE, POWER_UP, DIFFICULTY);
-        Obstacle obstacle = new Obstacle(game.getWidth(), game.getHeight());
-        Snake snek = new Snake(game.getWidth(), game.getHeight(), game.isNoBorder(), obstacle);
-        Coin coin = new Coin(game.getWidth(), game.getHeight(), snek, obstacle);
+
+        Game game = new Game(
+                X_VALUE, Y_VALUE, POWER_UP, DIFFICULTY
+        );
+
+        RandomSource randomSource = new DefaultRandomSource();
+
+        Obstacle obstacle = new Obstacle(
+                game.getWidth(),
+                game.getHeight(),
+                randomSource
+        );
+
+        Snake snek = new Snake(
+                game.getWidth(),
+                game.getHeight(),
+                game.isNoBorder(),
+                obstacle
+        );
+
+        Coin coin = new Coin(
+                game.getWidth(),
+                game.getHeight(),
+                snek,
+                obstacle,
+                randomSource
+        );
 
         GameView gameView = new GameView(game);
-        GameController controller = new GameController(snek, coin, game, gameView, obstacle, gameStage);
+
+        GameController controller = new GameController(
+                snek,
+                coin,
+                game,
+                gameView,
+                obstacle,
+                gameStage,
+                randomSource
+        );
 
         StackPane gamePane = new StackPane();
-        gameScene = new Scene(gamePane, game.getWidth() * game.getMultiplier(), game.getHeight() * game.getMultiplier());
+
+        gameScene = new Scene(
+                gamePane,
+                game.getWidth() * game.getMultiplier(),
+                game.getHeight() * game.getMultiplier()
+        );
 
         gameScene.setOnKeyPressed(controller::handle);
 
         gameView.makeScene(gameScene, snek, coin);
-        gamePane.getChildren().addAll(gameView.gridCanvas, gameView.gameOverLabel, gameView.gameWonLabel, gameView.scoreLabel);
+
+        gamePane.getChildren().addAll(
+                gameView.gridCanvas,
+                gameView.gameOverLabel,
+                gameView.gameWonLabel,
+                gameView.scoreLabel
+        );
+
         gamePane.setPadding(new Insets(20));
+
         gamePane.setAlignment(gameView.gameOverLabel, Pos.TOP_CENTER);
         gamePane.setAlignment(gameView.gameWonLabel, Pos.TOP_CENTER);
         gamePane.setAlignment(gameView.scoreLabel, Pos.BOTTOM_CENTER);
