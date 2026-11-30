@@ -14,7 +14,6 @@ public class SilverCoin extends Coin {
     }
 
     public int getPoints() {
-        int points = 5;
-        return points;
+        return 5;
     }
 }
