@@ -21,6 +21,9 @@
         <surefire.version>3.5.2</surefire.version>
         <jacoco.version>0.8.14</jacoco.version>
 
+        <!-- Documentation -->
+        <javadoc.version>3.12.0</javadoc.version>
+
         <!-- Main class (package "resources" matches the original project layout) -->
         <mainClass>com.comp2042.Main</mainClass>
     </properties>
@@ -97,6 +100,17 @@
                         </goals>
                     </execution>
                 </executions>
+            </plugin>
+
+            <!-- Generates HTML documentation with: mvn javadoc:javadoc -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-javadoc-plugin</artifactId>
+                <version>${javadoc.version}</version>
+                <configuration>
+                    <encoding>${project.build.sourceEncoding}</encoding>
+                    <show>private</show>
+                </configuration>
             </plugin>
 
             <!-- Lets you run the app with: mvn javafx:run -->
