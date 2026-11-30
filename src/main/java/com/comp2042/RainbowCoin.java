@@ -6,7 +6,12 @@ public class RainbowCoin extends Coin {
     private Image image = new Image("resources/views/res/rainbowcoin.png");
 
     public RainbowCoin(int x, int y, Snake snek, Obstacle obstacle) {
-        super(x, y, snek, obstacle);
+        this(x, y, snek, obstacle, new DefaultRandomSource());
+    }
+
+    public RainbowCoin(int x, int y, Snake snek, Obstacle obstacle,
+                       RandomSource randomSource) {
+        super(x, y, snek, obstacle, randomSource);
     }
 
 
