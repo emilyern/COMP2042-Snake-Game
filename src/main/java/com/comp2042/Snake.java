@@ -34,64 +34,44 @@ public class Snake {
     }
 
 
-    public void move(char dir) {
+    public void move(Direction dir) {
         body.add(head);
 
-        switch (dir) {
-            case 'U':
-                snakeDir = 0;
-                head = head.translate(0, -1);
+        snakeDir = dir.getRotation();
 
-                if (borderControl() && (!ignoreBorders && !noBorder) || obstacle.getObstacles().contains(head)) {
-                    head = head.translate(0, 1);
-                    dead = true;
-                } else if (borderControl() && (ignoreBorders || noBorder)) {
+        head = head.translate(dir.getDx(), dir.getDy());
+
+        if (borderControl() && (!ignoreBorders && !noBorder)
+                || obstacle.getObstacles().contains(head)) {
+
+            head = head.translate(-dir.getDx(), -dir.getDy());
+            dead = true;
+
+        } else if (borderControl() && (ignoreBorders || noBorder)) {
+
+            switch (dir) {
+                case UP:
                     head = new GridPoint(head.x(), gy - 1);
-                }
-                break;
+                    break;
 
-            case 'D':
-                snakeDir = 180;
-                head = head.translate(0, 1);
-
-                if (borderControl() && (!ignoreBorders && !noBorder) || obstacle.getObstacles().contains(head)) {
-                    head = head.translate(0, -1);
-                    dead = true;
-                } else if (borderControl() && (ignoreBorders || noBorder)) {
+                case DOWN:
                     head = new GridPoint(head.x(), 0);
-                }
-                break;
+                    break;
 
-            case 'L':
-                snakeDir = 270;
-                head = head.translate(-1, 0);
-
-                if (borderControl() && (!ignoreBorders && !noBorder) || obstacle.getObstacles().contains(head)) {
-                    head = head.translate(1, 0);
-                    dead = true;
-                } else if (borderControl() && (ignoreBorders || noBorder)) {
+                case LEFT:
                     head = new GridPoint(gx - 1, head.y());
-                }
-                break;
+                    break;
 
-            case 'R':
-                snakeDir = 90;
-                head = head.translate(1, 0);
-
-                if (borderControl() && (!ignoreBorders && !noBorder) || obstacle.getObstacles().contains(head)) {
-                    head = head.translate(-1, 0);
-                    dead = true;
-                } else if (borderControl() && (ignoreBorders || noBorder)) {
+                case RIGHT:
                     head = new GridPoint(0, head.y());
-                }
-                break;
+                    break;
+            }
         }
 
         if (body.size() > 4 && hitSelf() && !body.get(0).equals(head)) {
             dead = true;
         }
     }
-
 
     public int getBodyDir(int bodyCount) {
         if (bodyCount == 0) {

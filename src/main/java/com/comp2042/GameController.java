@@ -40,13 +40,13 @@ public class GameController {
         } else {
 
             if (key.equals(KeyCode.LEFT)) {
-                snek.move('L');
+                snek.move(Direction.LEFT);
             } else if (key.equals(KeyCode.RIGHT)) {
-                snek.move('R');
+                snek.move(Direction.RIGHT);
             } else if (key.equals(KeyCode.UP)) {
-                snek.move('U');
+                snek.move(Direction.UP);
             } else if (key.equals(KeyCode.DOWN)) {
-                snek.move('D');
+                snek.move(Direction.DOWN);
             }
 
             if (!snek.getDead() && snek.ateCoin(coin)) {
