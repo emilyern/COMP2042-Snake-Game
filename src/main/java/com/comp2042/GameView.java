@@ -2,6 +2,7 @@
 package com.comp2042;
 
 import com.comp2042.model.*;
+import com.comp2042.model.powerup.Coin;
 import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.canvas.Canvas;

@@ -1,5 +1,5 @@
 
-package com.comp2042;
+package com.comp2042.model.powerup;
 
 import com.comp2042.model.GridPoint;
 import com.comp2042.model.Obstacle;

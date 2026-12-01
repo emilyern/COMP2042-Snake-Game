@@ -1,7 +1,7 @@
 
 package com.comp2042.model;
 
-import com.comp2042.Coin;
+import com.comp2042.model.powerup.Coin;
 
 import java.util.ArrayList;
 
