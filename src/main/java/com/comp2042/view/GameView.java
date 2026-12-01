@@ -278,37 +278,40 @@ public class GameView {
 
 
 
-    public void turnDir(Snake snek) {
+    public void turnDir(Snake snek,
+                        Direction lastDirection,
+                        Direction direction) {
 
-        if ((GameController.lastKey == Direction.LEFT
-                && GameController.key == Direction.UP)
-                || (GameController.lastKey == Direction.DOWN
-                && GameController.key == Direction.RIGHT)) {
+        if ((lastDirection == Direction.LEFT
+                && direction == Direction.UP)
+                || (lastDirection == Direction.DOWN
+                && direction == Direction.RIGHT)) {
 
             turnArray[snek.getHead().x()][snek.getHead().y()] = 2;
 
-        } else if ((GameController.lastKey == Direction.LEFT
-                && GameController.key == Direction.DOWN)
-                || (GameController.lastKey == Direction.UP
-                && GameController.key == Direction.RIGHT)) {
+        } else if ((lastDirection == Direction.LEFT
+                && direction == Direction.DOWN)
+                || (lastDirection == Direction.UP
+                && direction == Direction.RIGHT)) {
 
             turnArray[snek.getHead().x()][snek.getHead().y()] = 3;
 
-        } else if ((GameController.lastKey == Direction.RIGHT
-                && GameController.key == Direction.UP)
-                || (GameController.lastKey == Direction.DOWN
-                && GameController.key == Direction.LEFT)) {
+        } else if ((lastDirection == Direction.RIGHT
+                && direction == Direction.UP)
+                || (lastDirection == Direction.DOWN
+                && direction == Direction.LEFT)) {
 
             turnArray[snek.getHead().x()][snek.getHead().y()] = 1;
 
-        } else if ((GameController.lastKey == Direction.UP
-                && GameController.key == Direction.LEFT)
-                || (GameController.lastKey == Direction.RIGHT
-                && GameController.key == Direction.DOWN)) {
+        } else if ((lastDirection == Direction.UP
+                && direction == Direction.LEFT)
+                || (lastDirection == Direction.RIGHT
+                && direction == Direction.DOWN)) {
 
             turnArray[snek.getHead().x()][snek.getHead().y()] = 4;
 
         } else {
+
             turnArray[snek.getHead().x()][snek.getHead().y()] = 0;
         }
     }
