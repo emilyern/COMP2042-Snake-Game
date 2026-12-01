@@ -107,14 +107,9 @@ public class GameController {
             Runnable drawBoard,
             Runnable updateDisplay) {
 
-        if (wonAfterCollection) {
-            drawBoard.run();
-            return;
-        }
-
         clearInput.run();
 
-        if (shouldDraw.getAsBoolean()) {
+        if (wonAfterCollection || shouldDraw.getAsBoolean()) {
             drawBoard.run();
         }
 
