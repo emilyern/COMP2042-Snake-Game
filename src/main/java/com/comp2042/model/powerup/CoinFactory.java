@@ -23,7 +23,7 @@ public class CoinFactory {
 
         if (ran == 1) {
             return CoinType.GOLD;
-        } else if (ran == 1) {
+        } else if (ran == 2) {
             return CoinType.RAINBOW;
         } else if (ran == 3) {
             return CoinType.BLUE;
