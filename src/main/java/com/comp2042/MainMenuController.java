@@ -1,6 +1,8 @@
 
 package com.comp2042;
 
+import com.comp2042.util.DefaultRandomSource;
+import com.comp2042.util.RandomSource;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;

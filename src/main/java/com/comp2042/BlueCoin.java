@@ -1,5 +1,7 @@
 package com.comp2042;
 
+import com.comp2042.util.DefaultRandomSource;
+import com.comp2042.util.RandomSource;
 import javafx.scene.image.Image;
 
 public class BlueCoin extends Coin {
