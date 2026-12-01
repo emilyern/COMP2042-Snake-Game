@@ -5,8 +5,8 @@ import com.comp2042.model.Direction;
 
 public class InputState {
 
-    private static Direction direction = Direction.LEFT;
-    private static Direction lastDirection = Direction.LEFT;
+    private Direction direction = Direction.LEFT;
+    private Direction lastDirection = Direction.LEFT;
 
     private boolean keyPressed = false;
 
@@ -42,6 +42,7 @@ public class InputState {
 
     public void reset() {
         direction = Direction.LEFT;
+        lastDirection = Direction.LEFT;
         keyPressed = false;
     }
 }
