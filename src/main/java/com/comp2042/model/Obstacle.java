@@ -1,7 +1,7 @@
 
-package com.comp2042;
+package com.comp2042.model;
 
-import com.comp2042.model.GridPoint;
+import com.comp2042.Coin;
 import com.comp2042.util.DefaultRandomSource;
 import com.comp2042.util.RandomSource;
 import javafx.scene.paint.Color;

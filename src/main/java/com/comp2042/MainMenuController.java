@@ -1,6 +1,9 @@
 
 package com.comp2042;
 
+import com.comp2042.model.Game;
+import com.comp2042.model.Obstacle;
+import com.comp2042.model.Snake;
 import com.comp2042.util.DefaultRandomSource;
 import com.comp2042.util.RandomSource;
 import javafx.geometry.Insets;

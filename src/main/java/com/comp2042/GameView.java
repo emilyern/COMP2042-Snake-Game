@@ -1,8 +1,7 @@
 
 package com.comp2042;
 
-import com.comp2042.model.Direction;
-import com.comp2042.model.GridPoint;
+import com.comp2042.model.*;
 import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.canvas.Canvas;
