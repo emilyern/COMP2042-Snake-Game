@@ -33,11 +33,7 @@ public class GameController {
 
     private final RandomSource randomSource;
     private final CoinFactory coinFactory;
-
-    public static Direction key = Direction.LEFT;
-    public static Direction lastKey = Direction.LEFT;
-
-    private boolean keyPressed = false;
+    private final InputState inputState = new InputState();
 
     public GameController(Snake snek, Coin coin, Game game,
                           GameView gameView, Obstacle obstacle,
@@ -71,7 +67,7 @@ public class GameController {
                     return;
                 } else {
 
-                    snek.move(key);
+                    snek.move(inputState.getDirection());
 
                     if (!snek.getDead() && snek.ateCoin(coin)) {
 
@@ -87,7 +83,7 @@ public class GameController {
                         newCoin();
                     }
 
-                    keyPressed = false;
+                    inputState.clearKeyPressed();
 
                     if (!snek.getDead() || snek.hitSelf()) {
                         gameView.drawGrid(
@@ -109,12 +105,13 @@ public class GameController {
 
         Direction inputDirection = toDirection(event.getCode());
 
-        if (valKey(inputDirection) && !keyPressed) {
-            lastKey = key;
-            key = inputDirection;
-            keyPressed = true;
+        if (inputState.tryChangeDirection(inputDirection)) {
 
-            gameView.turnDir(snek);
+            gameView.turnDir(
+                    snek,
+                    inputState.getLastDirection(),
+                    inputState.getDirection()
+            );
         }
 
         if (event.getCode().equals(KeyCode.P)) {
@@ -172,10 +169,6 @@ public class GameController {
         };
     }
 
-    private boolean valKey(Direction inputDirection) {
-        return DirectionValidator.isValid(key, inputDirection);
-    }
-
     private void reset() {
 
         animation.jumpTo(Duration.ZERO);
@@ -198,8 +191,7 @@ public class GameController {
 
         animation.setRate(game.getSpeed());
 
-        key = Direction.LEFT;
-        keyPressed = false;
+        inputState.reset();
 
         game.resetScore();
         obstacle.reset();
