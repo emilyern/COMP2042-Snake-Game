@@ -1,7 +1,7 @@
 
 package com.comp2042.controller;
 
-import com.comp2042.GameView;
+import com.comp2042.view.GameView;
 import com.comp2042.Main;
 import com.comp2042.ViewManager;
 import com.comp2042.model.Game;
