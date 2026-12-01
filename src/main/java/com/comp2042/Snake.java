@@ -1,38 +1,33 @@
-package com.comp2042;
 
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
+package com.comp2042;
 
 import java.util.ArrayList;
 
 public class Snake {
+
     private boolean dead = false;
     private GridPoint head;
     private final ArrayList<GridPoint> body = new ArrayList<>();
+
     private final int gx;
     private final int gy;
+
     private boolean ignoreBorders = false;
     private boolean noBorder;
     private Obstacle obstacle;
-    private Image imgInputHead = new Image("resources/views/res/snakehead.png");
-    private ImageView imageHead = new ImageView(imgInputHead);
-    private Image imgInputBody = new Image("resources/views/res/snakebody.png");
-    private ImageView imageBody = new ImageView(imgInputBody);
-    private Image imgInputTurn = new Image("resources/views/res/snaketurnleft.png");
-    private ImageView imageTurn = new ImageView(imgInputTurn);
-    private Image imgInputTail = new Image("resources/views/res/snaketail.png");
-    private ImageView imageTail = new ImageView(imgInputTail);
+
     private int snakeDir = 270;
 
     public Snake(int x, int y, boolean noBorder, Obstacle obstacle) {
         this.obstacle = obstacle;
         this.noBorder = noBorder;
+
         this.head = new GridPoint(x / 2, y / 2);
         this.body.add(new GridPoint(x / 2 + 1, y / 2));
+
         this.gx = x;
         this.gy = y;
     }
-
 
     public void move(Direction dir) {
         body.add(head);
@@ -76,7 +71,8 @@ public class Snake {
     public int getBodyDir(int bodyCount) {
         if (bodyCount == 0) {
             return 0;
-        } else if (body.get(bodyCount).y() == body.get(bodyCount - 1).y()) {
+        } else if (body.get(bodyCount).y()
+                == body.get(bodyCount - 1).y()) {
             return 270;
         } else {
             return 0;
@@ -87,6 +83,7 @@ public class Snake {
         if (!head.equals(coin.getPos())) {
             body.remove(0);
         }
+
         return head.equals(coin.getPos());
     }
 
@@ -107,7 +104,6 @@ public class Snake {
         return head;
     }
 
-
     public boolean getDead() {
         return dead;
     }
@@ -116,23 +112,7 @@ public class Snake {
         ignoreBorders = ign;
     }
 
-    public ImageView getImageViewHead() {
-        return imageHead;
-    }
-
-    public ImageView getImageViewBody() {
-        return imageBody;
-    }
-
-    public ImageView getImageViewTurn() {
-        return imageTurn;
-    }
-
     public int getSnakeDir() {
         return snakeDir;
-    }
-
-    public ImageView getImageViewTail() {
-        return imageTail;
     }
 }
