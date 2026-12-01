@@ -1,6 +1,7 @@
 
 package com.comp2042;
 
+import com.comp2042.model.Direction;
 import com.comp2042.util.DefaultRandomSource;
 import com.comp2042.util.RandomSource;
 import javafx.animation.Animation;
