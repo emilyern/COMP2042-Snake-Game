@@ -22,6 +22,8 @@ import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
+import java.util.function.BooleanSupplier;
+
 public class GameController {
 
     private Snake snek;
@@ -65,37 +67,54 @@ public class GameController {
 
                 if (snek.getDead()) {
                     return;
-                } else {
+                }
 
-                    snek.move(inputState.getDirection());
+                snek.move(inputState.getDirection());
 
-                    if (!snek.getDead() && snek.ateCoin(coin)) {
+                boolean wonAfterCollection = false;
 
-                        powerCoin();
-                        game.incScore();
+                if (!snek.getDead() && snek.ateCoin(coin)) {
 
-                        if (game.gameWon()) {
-                            gameView.drawGrid(
-                                    coin, snek, obstacle, gameView.gc);
-                            return;
-                        }
+                    powerCoin();
+                    game.incScore();
 
+                    wonAfterCollection = game.gameWon();
+
+                    if (!wonAfterCollection) {
                         newCoin();
                     }
-
-                    inputState.clearKeyPressed();
-
-                    if (!snek.getDead() || snek.hitSelf()) {
-                        gameView.drawGrid(
-                                coin, snek, obstacle, gameView.gc);
-                    }
-
-                    gameView.gameWon();
-                    gameView.gameOver(snek);
-                    gameView.updateScoreLabel();
                 }
+
+                finishMovementTick(
+                        wonAfterCollection,
+                        inputState::clearKeyPressed,
+                        () -> !snek.getDead() || snek.hitSelf(),
+                        () -> gameView.drawGrid(
+                                coin, snek, obstacle, gameView.gc),
+                        () -> {
+                            gameView.gameWon();
+                            gameView.gameOver(snek);
+                            gameView.updateScoreLabel();
+                        }
+                );
             })
     );
+
+    static void finishMovementTick(
+            boolean wonAfterCollection,
+            Runnable clearInput,
+            BooleanSupplier shouldDraw,
+            Runnable drawBoard,
+            Runnable updateDisplay) {
+
+        clearInput.run();
+
+        if (wonAfterCollection || shouldDraw.getAsBoolean()) {
+            drawBoard.run();
+        }
+
+        updateDisplay.run();
+    }
 
     public void handle(KeyEvent event) {
 
