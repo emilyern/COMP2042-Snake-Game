@@ -1,6 +1,10 @@
 
-package com.comp2042;
+package com.comp2042.view;
 
+import com.comp2042.controller.GameController;
+import com.comp2042.controller.MainMenuController;
+import com.comp2042.model.*;
+import com.comp2042.model.powerup.Coin;
 import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.canvas.Canvas;

@@ -2,6 +2,7 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>com.advancedsnake</groupId>
@@ -12,6 +13,7 @@
     <name>Advanced Snake (JavaFX)</name>
 
     <properties>
+        <!-- Java and JavaFX configuration -->
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <javafx.version>25.0.1</javafx.version>
@@ -24,47 +26,63 @@
         <!-- Documentation -->
         <javadoc.version>3.12.0</javadoc.version>
 
-        <!-- Main class (package "resources" matches the original project layout) -->
-        <mainClass>com.comp2042.Main</mainClass>
+        <!-- Application entry point -->
+        <mainClass>com.comp2042.app.Main</mainClass>
     </properties>
 
     <dependencies>
+
+        <!-- JavaFX Controls -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
             <version>${javafx.version}</version>
         </dependency>
+
+        <!-- JavaFX FXML -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-fxml</artifactId>
             <version>${javafx.version}</version>
         </dependency>
+
+        <!-- JavaFX Graphics -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-graphics</artifactId>
             <version>${javafx.version}</version>
         </dependency>
+
+        <!-- JavaFX Media -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-media</artifactId>
             <version>${javafx.version}</version>
         </dependency>
+
+        <!-- JavaFX Base -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-base</artifactId>
             <version>${javafx.version}</version>
         </dependency>
+
+        <!-- JUnit 5 -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
             <version>${junit.version}</version>
             <scope>test</scope>
         </dependency>
+
     </dependencies>
 
     <build>
         <finalName>${project.artifactId}</finalName>
+
         <plugins>
+
+            <!-- Java compiler configuration -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
@@ -73,6 +91,7 @@
                     <release>${maven.compiler.release}</release>
                 </configuration>
             </plugin>
+
             <!-- Executes JUnit 5 tests with: mvn test -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -92,6 +111,7 @@
                             <goal>prepare-agent</goal>
                         </goals>
                     </execution>
+
                     <execution>
                         <id>report</id>
                         <phase>test</phase>
@@ -113,7 +133,7 @@
                 </configuration>
             </plugin>
 
-            <!-- Lets you run the app with: mvn javafx:run -->
+            <!-- Runs the JavaFX application with: mvn javafx:run -->
             <plugin>
                 <groupId>org.openjfx</groupId>
                 <artifactId>javafx-maven-plugin</artifactId>
@@ -123,8 +143,8 @@
                 </configuration>
             </plugin>
 
-            <!-- Produces a runnable "fat" jar with JavaFX bundled in:
-                 mvn clean package -> target/snake-javafx.jar -->
+            <!-- Packages the application and its dependencies into a shaded JAR -->
+            <!-- Output: target/snake-javafx.jar -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
@@ -145,6 +165,8 @@
                     </execution>
                 </executions>
             </plugin>
+
         </plugins>
     </build>
+
 </project>

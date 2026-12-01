@@ -1,6 +1,14 @@
 
-package com.comp2042;
+package com.comp2042.controller;
 
+import com.comp2042.view.GameView;
+import com.comp2042.model.Direction;
+import com.comp2042.model.Game;
+import com.comp2042.model.Obstacle;
+import com.comp2042.model.Snake;
+import com.comp2042.model.powerup.*;
+import com.comp2042.util.DefaultRandomSource;
+import com.comp2042.util.RandomSource;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;

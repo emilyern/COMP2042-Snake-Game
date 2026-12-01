@@ -1,6 +1,15 @@
 
-package com.comp2042;
+package com.comp2042.controller;
 
+import com.comp2042.view.GameView;
+import com.comp2042.app.Main;
+import com.comp2042.app.ViewManager;
+import com.comp2042.model.Game;
+import com.comp2042.model.Obstacle;
+import com.comp2042.model.Snake;
+import com.comp2042.model.powerup.Coin;
+import com.comp2042.util.DefaultRandomSource;
+import com.comp2042.util.RandomSource;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;

@@ -1,4 +1,4 @@
-package com.comp2042;
+package com.comp2042.model;
 
 public record GridPoint(int x, int y) {
 
