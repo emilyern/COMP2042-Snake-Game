@@ -37,7 +37,7 @@ public class Game {
     }
 
     public boolean gameWon() {
-        return score == maxScore;
+        return score >= maxScore;
     }
 
     public void incScore() {
@@ -45,7 +45,7 @@ public class Game {
     }
 
     public void decMaxScore(int num) {
-        this.maxScore -= (num - 1);
+        this.maxScore = width * height - 2 - num;
     }
 
     public int getWidth() {
