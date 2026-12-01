@@ -7,6 +7,7 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.stage.Screen;
@@ -28,6 +29,24 @@ public class GameView {
     private double initY;
     private double fullScale = 1;
     private boolean fullsize = false;
+
+
+    private final ImageView imageHead = new ImageView(
+            new Image("resources/views/res/snakehead.png")
+    );
+
+    private final ImageView imageBody = new ImageView(
+            new Image("resources/views/res/snakebody.png")
+    );
+
+    private final ImageView imageTurn = new ImageView(
+            new Image("resources/views/res/snaketurnleft.png")
+    );
+
+    private final ImageView imageTail = new ImageView(
+            new Image("resources/views/res/snaketail.png")
+    );
+
 
     private int[][] turnArray = new int[MainMenuController.getxValue()][MainMenuController.getyValue()];
 
@@ -152,12 +171,12 @@ public class GameView {
 
     private void drawHead(Snake snek) {
 
-        snek.getImageViewHead().setRotate(snek.getSnakeDir());
+        imageHead.setRotate(snek.getSnakeDir());
 
         SnapshotParameters params = new SnapshotParameters();
         params.setFill(Color.TRANSPARENT);
 
-        Image rotatedImage = snek.getImageViewHead().snapshot(params, null);
+        Image rotatedImage = imageHead.snapshot(params, null);
 
         gc.drawImage(
                 rotatedImage,
@@ -168,18 +187,19 @@ public class GameView {
         );
     }
 
+
     private void drawBody(Snake snek, GridPoint point, int index) {
 
         Image rotatedImage;
 
         if (snek.getBody().size() <= 1) {
 
-            snek.getImageViewTail().setRotate(snek.getSnakeDir());
+            imageTail.setRotate(snek.getSnakeDir());
 
             SnapshotParameters params = new SnapshotParameters();
             params.setFill(Color.TRANSPARENT);
 
-            rotatedImage = snek.getImageViewTail().snapshot(params, null);
+            rotatedImage = imageTail.snapshot(params, null);
 
         } else if (index == 0) {
 
@@ -205,18 +225,18 @@ public class GameView {
                 rotateTail = 90;
             }
 
-            snek.getImageViewTail().setRotate(rotateTail);
+            imageTail.setRotate(rotateTail);
 
             SnapshotParameters params = new SnapshotParameters();
             params.setFill(Color.TRANSPARENT);
 
-            rotatedImage = snek.getImageViewTail().snapshot(params, null);
+            rotatedImage = imageTail.snapshot(params, null);
 
         } else if (index > 0
                 && turnArray[snek.getBody().get(index).x()]
                 [snek.getBody().get(index).y()] != 0) {
 
-            snek.getImageViewTurn().setRotate(
+            imageTurn.setRotate(
                     90 * turnArray[snek.getBody().get(index).x()]
                             [snek.getBody().get(index).y()]
             );
@@ -224,16 +244,16 @@ public class GameView {
             SnapshotParameters params = new SnapshotParameters();
             params.setFill(Color.TRANSPARENT);
 
-            rotatedImage = snek.getImageViewTurn().snapshot(params, null);
+            rotatedImage = imageTurn.snapshot(params, null);
 
         } else {
 
-            snek.getImageViewBody().setRotate(snek.getBodyDir(index));
+            imageBody.setRotate(snek.getBodyDir(index));
 
             SnapshotParameters params = new SnapshotParameters();
             params.setFill(Color.TRANSPARENT);
 
-            rotatedImage = snek.getImageViewBody().snapshot(params, null);
+            rotatedImage = imageBody.snapshot(params, null);
         }
 
         if (turnArray[snek.getBody().get(0).x()]
@@ -251,6 +271,7 @@ public class GameView {
                 game.getMultiplier() * fullScale * fullScale
         );
     }
+
 
 
     public void turnDir(Snake snek) {
