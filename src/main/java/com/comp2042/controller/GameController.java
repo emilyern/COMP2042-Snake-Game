@@ -173,17 +173,7 @@ public class GameController {
     }
 
     private boolean valKey(Direction inputDirection) {
-
-        if (inputDirection == null) {
-            return false;
-        }
-
-        return switch (inputDirection) {
-            case LEFT -> key != Direction.RIGHT;
-            case RIGHT -> key != Direction.LEFT;
-            case DOWN -> key != Direction.DOWN;
-            case UP -> key != Direction.DOWN;
-        };
+        return DirectionValidator.isValid(key, inputDirection);
     }
 
     private void reset() {
