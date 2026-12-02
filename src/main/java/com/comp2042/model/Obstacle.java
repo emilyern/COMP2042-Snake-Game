@@ -27,7 +27,15 @@ public class Obstacle {
         this.randomSource = randomSource;
     }
 
+
     public void newObstacles(Snake snek, Coin coin, int amount) {
+
+        generateObstacles(snek, coin.getPos(), amount);
+    }
+
+    void generateObstacles(Snake snek, GridPoint coinPosition,
+                           int amount) {
+
         if (obstacles.size() > 50) {
             return;
         }
@@ -35,19 +43,21 @@ public class Obstacle {
         GridPoint p;
 
         for (int i = 0; i < amount; i++) {
+
             do {
                 p = new GridPoint(
                         randomSource.nextInt(x) + 1,
                         randomSource.nextInt(y)
                 );
 
-            } while (coin.getPos().equals(p)
+            } while (coinPosition.equals(p)
                     || snek.getBody().contains(p)
                     || snek.getHead().equals(p));
 
             obstacles.add(p);
         }
     }
+
 
     public Color getColor() {
         return color;
