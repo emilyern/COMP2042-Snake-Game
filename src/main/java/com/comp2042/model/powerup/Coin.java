@@ -5,44 +5,79 @@ import com.comp2042.model.GridPoint;
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.Snake;
 import com.comp2042.util.DefaultRandomSource;
+import com.comp2042.util.PlacementFinder;
 import com.comp2042.util.RandomSource;
+
 import javafx.scene.image.Image;
+
+import java.util.HashSet;
+import java.util.Set;
 
 public class Coin {
 
     private GridPoint pos;
-    private Image image = new Image("resources/views/res/redcoin.png");
 
-    public Coin(int x, int y, Snake snek, Obstacle obstacle) {
-        this(x, y, snek, obstacle, new DefaultRandomSource());
+    private Image image = new Image(
+            "resources/views/res/redcoin.png"
+    );
+
+    public Coin(int x, int y,
+                Snake snake,
+                Obstacle obstacle) {
+
+        this(
+                x,
+                y,
+                snake,
+                obstacle,
+                new DefaultRandomSource()
+        );
     }
 
-    public Coin(int x, int y, Snake snek, Obstacle obstacle,
+    public Coin(int x, int y,
+                Snake snake,
+                Obstacle obstacle,
                 RandomSource randomSource) {
 
-        int tx;
-        int ty;
+        Set<GridPoint> occupied = new HashSet<>(
+                snake.getBody()
+        );
 
-        do {
-            tx = randomSource.nextInt(x);
-            ty = randomSource.nextInt(y);
+        occupied.add(snake.getHead());
 
-            pos = new GridPoint(tx, ty);
+        occupied.addAll(obstacle.getObstacles());
 
-        } while (snek.getHead().equals(pos)
-                || snek.getBody().contains(pos)
-                || obstacle.getObstacles().contains(pos));
+        pos = PlacementFinder.findAvailablePosition(
+                x,
+                y,
+                occupied,
+                randomSource
+        ).orElseThrow(
+                NoAvailablePositionException::new
+        );
     }
 
     public GridPoint getPos() {
+
         return pos;
     }
 
     public int getPoints() {
+
         return 5;
     }
 
     public Image getImage() {
+
         return image;
+    }
+
+    public static final class NoAvailablePositionException
+            extends IllegalStateException {
+
+        private NoAvailablePositionException() {
+
+            super("No available position for coin placement");
+        }
     }
 }

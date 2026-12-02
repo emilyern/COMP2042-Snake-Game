@@ -17,6 +17,7 @@ import com.comp2042.view.GameView;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.scene.control.Alert;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
@@ -37,6 +38,8 @@ public class GameController {
     private final CoinFactory coinFactory;
 
     private final InputState inputState = new InputState();
+
+    private boolean placementExhausted = false;
 
     public GameController(Snake snek,
                           Coin coin,
@@ -82,11 +85,13 @@ public class GameController {
     private final Timeline animation = new Timeline(
             new KeyFrame(Duration.seconds(1), event -> {
 
-                if (snek.getDead()) {
+                if (snek.getDead()
+                        || game.gameWon()
+                        || placementExhausted) {
+
                     return;
                 }
 
-                // B09 - Movement and growth are handled together.
                 boolean collected = snek.move(
                         inputState.getDirection(),
                         coin.getPos()
@@ -102,6 +107,8 @@ public class GameController {
 
                     wonAfterCollection = game.gameWon();
 
+                    // Do not generate another coin
+                    // when the game has already been won.
                     if (!wonAfterCollection) {
                         newCoin();
                     }
@@ -135,7 +142,8 @@ public class GameController {
 
         clearInput.run();
 
-        if (wonAfterCollection || shouldDraw.getAsBoolean()) {
+        if (wonAfterCollection
+                || shouldDraw.getAsBoolean()) {
 
             drawBoard.run();
         }
@@ -146,6 +154,10 @@ public class GameController {
     public void handle(KeyEvent event) {
 
         if (event.getCode().isArrowKey()) {
+
+            if (placementExhausted || game.gameWon()) {
+                return;
+            }
 
             animation.play();
         }
@@ -262,6 +274,12 @@ public class GameController {
 
         animation.stop();
 
+        placementExhausted = false;
+
+        // Clear old obstacles before generating
+        // the new snake and coin.
+        obstacle.reset();
+
         snek = new Snake(
                 game.getWidth(),
                 game.getHeight(),
@@ -282,8 +300,6 @@ public class GameController {
         inputState.reset();
 
         game.resetScore();
-
-        obstacle.reset();
 
         gameView.gameWon();
 
@@ -337,12 +353,37 @@ public class GameController {
 
     private void newCoin() {
 
-        coin = coinFactory.createCoin(
-                game.getWidth(),
-                game.getHeight(),
-                snek,
-                obstacle,
-                game.isPowerUp()
-        );
+        try {
+
+            coin = coinFactory.createCoin(
+                    game.getWidth(),
+                    game.getHeight(),
+                    snek,
+                    obstacle,
+                    game.isPowerUp()
+            );
+
+        } catch (Coin.NoAvailablePositionException exception) {
+
+            placementExhausted = true;
+
+            animation.stop();
+
+            Alert alert = new Alert(
+                    Alert.AlertType.WARNING
+            );
+
+            alert.setTitle("Placement unavailable");
+
+            alert.setHeaderText(
+                    "No available space for a new coin"
+            );
+
+            alert.setContentText(
+                    "Press TAB to restart the game."
+            );
+
+            alert.show();
+        }
     }
 }
