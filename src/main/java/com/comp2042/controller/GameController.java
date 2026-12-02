@@ -42,6 +42,9 @@ public class GameController {
     private final InputState inputState =
             new InputState();
 
+    // B19 - Separate fullscreen control logic.
+    private final FullscreenControl fullscreenControl;
+
     private boolean placementExhausted = false;
 
     public GameController(
@@ -83,6 +86,27 @@ public class GameController {
 
         this.coinFactory =
                 new CoinFactory(randomSource);
+
+        // B19 - Extract existing fullscreen behaviour.
+        this.fullscreenControl = new FullscreenControl(
+                stage::isFullScreen,
+
+                fullscreen -> gameView.scaleToFullscreen(
+                        fullscreen,
+                        stage,
+                        this.obstacle,
+                        this.snek,
+                        this.coin
+                ),
+
+                fullscreen -> gameView.scaleToFullscreen(
+                        fullscreen,
+                        stage,
+                        this.obstacle,
+                        this.snek,
+                        this.coin
+                )
+        );
 
         animation.setCycleCount(
                 Animation.INDEFINITE
@@ -263,30 +287,12 @@ public class GameController {
             );
         }
 
-        // B18 - Delegate fullscreen presentation
-        // entirely to GameView.
-        if (event.getCode().equals(KeyCode.PLUS)) {
+        // B19 - Delegate display-mode keyboard handling.
+        if (fullscreenControl.handleKey(
+                event.getCode(),
+                event.isShiftDown())) {
 
-            gameView.scaleToFullscreen(
-                    true,
-                    stage,
-                    obstacle,
-                    snek,
-                    coin
-            );
-        }
-
-        // B18 - Delegate windowed presentation
-        // entirely to GameView.
-        if (event.getCode().equals(KeyCode.MINUS)) {
-
-            gameView.scaleToFullscreen(
-                    false,
-                    stage,
-                    obstacle,
-                    snek,
-                    coin
-            );
+            return;
         }
 
         // Dispose the current session before
