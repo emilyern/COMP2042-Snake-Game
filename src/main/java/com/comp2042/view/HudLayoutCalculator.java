@@ -6,6 +6,9 @@ public final class HudLayoutCalculator {
     public static final double HUD_HEIGHT = 60.0;
     public static final double PADDING = 20.0;
 
+    private static final double SCORE_FONT_SIZE = 20.0;
+    private static final double STATUS_FONT_SIZE = 25.0;
+
     private HudLayoutCalculator() {
     }
 
@@ -13,8 +16,18 @@ public final class HudLayoutCalculator {
             double windowWidth,
             double padding) {
 
-        // Original behaviour: padding is ignored.
-        return windowWidth;
+        validatePositive(windowWidth, "Window width");
+        validateNonNegative(padding, "Padding");
+
+        double availableWidth =
+                windowWidth - 2 * padding;
+
+        validatePositive(
+                availableWidth,
+                "Available board width"
+        );
+
+        return availableWidth;
     }
 
     public static double availableBoardHeight(
@@ -22,8 +35,19 @@ public final class HudLayoutCalculator {
             double hudHeight,
             double padding) {
 
-        // Original behaviour: HUD and padding are ignored.
-        return windowHeight;
+        validatePositive(windowHeight, "Window height");
+        validateNonNegative(hudHeight, "HUD height");
+        validateNonNegative(padding, "Padding");
+
+        double availableHeight =
+                windowHeight - hudHeight - 2 * padding;
+
+        validatePositive(
+                availableHeight,
+                "Available board height"
+        );
+
+        return availableHeight;
     }
 
     public static double calculateScale(
@@ -33,6 +57,9 @@ public final class HudLayoutCalculator {
             double boardHeight,
             double hudHeight,
             double padding) {
+
+        validatePositive(boardWidth, "Board width");
+        validatePositive(boardHeight, "Board height");
 
         double availableWidth = availableBoardWidth(
                 windowWidth,
@@ -45,22 +72,55 @@ public final class HudLayoutCalculator {
                 padding
         );
 
-        double widthScale = availableWidth / boardWidth;
+        double widthScale =
+                availableWidth / boardWidth;
 
-        double heightScale = availableHeight / boardHeight;
+        double heightScale =
+                availableHeight / boardHeight;
 
-        return Math.min(widthScale, heightScale);
+        double scale = Math.min(
+                widthScale,
+                heightScale
+        );
+
+        validatePositive(scale, "Board scale");
+
+        return scale;
     }
 
-    public static double scoreFontSize(boolean fullscreen) {
+    public static double scoreFontSize(
+            boolean fullscreen) {
 
-        // Preserve original GameController font sizes.
-        return fullscreen ? 35.0 : 15.0;
+        return SCORE_FONT_SIZE;
     }
 
-    public static double statusFontSize(boolean fullscreen) {
+    public static double statusFontSize(
+            boolean fullscreen) {
 
-        // Preserve original GameController font sizes.
-        return fullscreen ? 50.0 : 15.0;
+        return STATUS_FONT_SIZE;
+    }
+
+    private static void validatePositive(
+            double value,
+            String name) {
+
+        if (!Double.isFinite(value) || value <= 0) {
+
+            throw new IllegalArgumentException(
+                    name + " must be finite and positive"
+            );
+        }
+    }
+
+    private static void validateNonNegative(
+            double value,
+            String name) {
+
+        if (!Double.isFinite(value) || value < 0) {
+
+            throw new IllegalArgumentException(
+                    name + " must be finite and non-negative"
+            );
+        }
     }
 }

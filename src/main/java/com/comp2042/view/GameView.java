@@ -9,6 +9,8 @@ import com.comp2042.model.Snake;
 import com.comp2042.model.powerup.Coin;
 import com.comp2042.util.ScaleCalculator;
 
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.canvas.Canvas;
@@ -16,8 +18,11 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
-import javafx.scene.text.Font;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 
@@ -57,7 +62,6 @@ public class GameView {
             new Image("resources/views/res/snaketail.png")
     );
 
-    // B17 - Extract turn-tracking responsibility.
     private final TurnTracker turnTracker;
 
     public GameView(Game game) {
@@ -70,34 +74,120 @@ public class GameView {
         );
     }
 
+    // B18 - Separate HUD and gameplay layout.
+    public Scene createScene(Snake snek, Coin coin) {
+
+        BorderPane root = new BorderPane();
+
+        root.setPadding(
+                new Insets(HudLayoutCalculator.PADDING)
+        );
+
+        double boardWidth =
+                game.getWidth() * game.getMultiplier();
+
+        double boardHeight =
+                game.getHeight() * game.getMultiplier();
+
+        Scene scene = new Scene(
+                root,
+                boardWidth
+                        + 2 * HudLayoutCalculator.PADDING,
+                boardHeight
+                        + HudLayoutCalculator.HUD_HEIGHT
+                        + 2 * HudLayoutCalculator.PADDING
+        );
+
+        makeScene(scene, snek, coin);
+
+        // Dedicated game-status container.
+        StackPane statusPane = new StackPane(
+                gameOverLabel,
+                gameWonLabel
+        );
+
+        statusPane.setAlignment(Pos.CENTER_RIGHT);
+
+        HBox.setHgrow(
+                statusPane,
+                Priority.ALWAYS
+        );
+
+        // Dedicated HUD container.
+        HBox hud = new HBox(
+                15,
+                scoreLabel,
+                statusPane
+        );
+
+        hud.setAlignment(Pos.CENTER_LEFT);
+
+        hud.setMinHeight(
+                HudLayoutCalculator.HUD_HEIGHT
+        );
+
+        hud.setPrefHeight(
+                HudLayoutCalculator.HUD_HEIGHT
+        );
+
+        hud.setMaxHeight(
+                HudLayoutCalculator.HUD_HEIGHT
+        );
+
+        // Dedicated gameplay container.
+        StackPane boardPane = new StackPane(
+                gridCanvas
+        );
+
+        boardPane.setAlignment(Pos.CENTER);
+
+        boardPane.setMinSize(0, 0);
+
+        root.setTop(hud);
+
+        root.setCenter(boardPane);
+
+        return scene;
+    }
+
     public void makeScene(
             Scene scene,
             Snake snek,
             Coin coin) {
 
-        gridCanvas = new Canvas(
-                scene.getWidth(),
-                scene.getHeight()
-        );
+        // B18 - Use gameplay dimensions independently
+        // from the HUD and scene dimensions.
+        initX = game.getWidth()
+                * game.getMultiplier();
 
-        initX = scene.getWidth();
-        initY = scene.getHeight();
+        initY = game.getHeight()
+                * game.getMultiplier();
+
+        gridCanvas = new Canvas(
+                initX,
+                initY
+        );
 
         gc = gridCanvas.getGraphicsContext2D();
 
         drawGrid(coin, snek, gc);
 
-        gameOverLabel = new Label("GAME OVER");
-        gameOverLabel.setId("gameOverLabel");
-
         String css = "resources/views/styling.css";
 
+        gameOverLabel = new Label("GAME OVER");
+
+        gameOverLabel.setId("gameOverLabel");
+
         gameOverLabel.getStylesheets().add(css);
+
         gameOverLabel.setVisible(false);
 
         gameWonLabel = new Label("YOU WON!");
+
         gameWonLabel.setId("gameWonLabel");
+
         gameWonLabel.getStylesheets().add(css);
+
         gameWonLabel.setVisible(false);
 
         scoreLabel = new Label(
@@ -105,11 +195,13 @@ public class GameView {
         );
 
         scoreLabel.setId("scoreLabel");
-        scoreLabel.getStylesheets().add(css);
-        scoreLabel.setFont(new Font("Arial", 20));
-        scoreLabel.setVisible(true);
-    }
 
+        scoreLabel.getStylesheets().add(css);
+
+        scoreLabel.setVisible(true);
+
+        applyHudFonts(false);
+    }
 
     public void scaleToFullscreen(
             boolean fullScreen,
@@ -118,20 +210,19 @@ public class GameView {
             Snake snek,
             Coin coin) {
 
-        primaryStage.setFullScreen(fullScreen);
-
-        double windowWidth =
-                Screen.getPrimary()
-                        .getVisualBounds()
-                        .getWidth();
-
-        double windowHeight =
-                Screen.getPrimary()
-                        .getVisualBounds()
-                        .getHeight();
-
         if (fullScreen && !fullsize) {
 
+            double windowWidth =
+                    Screen.getPrimary()
+                            .getVisualBounds()
+                            .getWidth();
+
+            double windowHeight =
+                    Screen.getPrimary()
+                            .getVisualBounds()
+                            .getHeight();
+
+            // B18 - Reserve HUD and padding space.
             fullScale = HudLayoutCalculator.calculateScale(
                     windowWidth,
                     windowHeight,
@@ -141,35 +232,67 @@ public class GameView {
                     HudLayoutCalculator.PADDING
             );
 
+            primaryStage.setFullScreen(true);
+
             gridCanvas.setWidth(
-                    gridCanvas.getWidth() * fullScale
+                    initX * fullScale
             );
 
             gridCanvas.setHeight(
-                    gridCanvas.getHeight() * fullScale
+                    initY * fullScale
             );
 
             fullsize = true;
 
         } else if (!fullScreen) {
 
+            primaryStage.setFullScreen(false);
+
             fullScale = 1;
 
             gridCanvas.setWidth(initX);
+
             gridCanvas.setHeight(initY);
 
             fullsize = false;
         }
 
-        gameOverLabel.setFont(
-                new Font("Arial", 25 * fullScale)
-        );
-
-        gameWonLabel.setFont(
-                new Font("Arial", 25 * fullScale)
-        );
+        applyHudFonts(fullScreen);
 
         drawGrid(coin, snek, obstacle, gc);
+    }
+
+    // B18 - Centralised HUD font-size management.
+    private void applyHudFonts(boolean fullscreen) {
+
+        double scoreSize =
+                HudLayoutCalculator.scoreFontSize(
+                        fullscreen
+                );
+
+        double statusSize =
+                HudLayoutCalculator.statusFontSize(
+                        fullscreen
+                );
+
+        scoreLabel.setStyle(
+                "-fx-font-family: Arial;"
+                        + "-fx-font-size: "
+                        + scoreSize
+                        + "px;"
+        );
+
+        gameOverLabel.setStyle(
+                "-fx-font-size: "
+                        + statusSize
+                        + "px;"
+        );
+
+        gameWonLabel.setStyle(
+                "-fx-font-size: "
+                        + statusSize
+                        + "px;"
+        );
     }
 
     public void drawGrid(
@@ -189,9 +312,11 @@ public class GameView {
 
         gc.drawImage(
                 coin.getImage(),
-                (coin.getPos().x() * game.getMultiplier())
+                (coin.getPos().x()
+                        * game.getMultiplier())
                         * fullScale,
-                (coin.getPos().y() * game.getMultiplier())
+                (coin.getPos().y()
+                        * game.getMultiplier())
                         * fullScale,
                 game.getMultiplier() * fullScale
                         - 3 * fullScale,
@@ -203,7 +328,11 @@ public class GameView {
 
         for (GridPoint point : snek.getBody()) {
 
-            drawBody(snek, point, bodyIndex);
+            drawBody(
+                    snek,
+                    point,
+                    bodyIndex
+            );
 
             bodyIndex++;
         }
@@ -215,12 +344,16 @@ public class GameView {
         for (GridPoint point : obstacle.getObstacles()) {
 
             gc.fillRect(
-                    point.x() * game.getMultiplier()
+                    point.x()
+                            * game.getMultiplier()
                             * fullScale,
-                    point.y() * game.getMultiplier()
+                    point.y()
+                            * game.getMultiplier()
                             * fullScale,
-                    game.getMultiplier() * fullScale,
-                    game.getMultiplier() * fullScale
+                    game.getMultiplier()
+                            * fullScale,
+                    game.getMultiplier()
+                            * fullScale
             );
         }
     }
@@ -241,9 +374,11 @@ public class GameView {
 
         gc.drawImage(
                 coin.getImage(),
-                (coin.getPos().x() * game.getMultiplier())
+                (coin.getPos().x()
+                        * game.getMultiplier())
                         * fullScale,
-                (coin.getPos().y() * game.getMultiplier())
+                (coin.getPos().y()
+                        * game.getMultiplier())
                         * fullScale,
                 game.getMultiplier() * fullScale
                         - 3 * fullScale,
@@ -255,7 +390,11 @@ public class GameView {
 
         for (GridPoint point : snek.getBody()) {
 
-            drawBody(snek, point, bodyIndex);
+            drawBody(
+                    snek,
+                    point,
+                    bodyIndex
+            );
 
             bodyIndex++;
         }
@@ -265,7 +404,9 @@ public class GameView {
 
     private void drawHead(Snake snek) {
 
-        imageHead.setRotate(snek.getSnakeDir());
+        imageHead.setRotate(
+                snek.getSnakeDir()
+        );
 
         SnapshotParameters params =
                 new SnapshotParameters();
@@ -276,16 +417,19 @@ public class GameView {
                 imageHead.snapshot(params, null);
 
         // B16 - Correct fullscreen head scaling.
-        double headSize = ScaleCalculator.calculateHeadSize(
-                game.getMultiplier(),
-                fullScale
-        );
+        double headSize =
+                ScaleCalculator.calculateHeadSize(
+                        game.getMultiplier(),
+                        fullScale
+                );
 
         gc.drawImage(
                 rotatedImage,
-                (snek.getHead().x() * game.getMultiplier())
+                (snek.getHead().x()
+                        * game.getMultiplier())
                         * fullScale,
-                (snek.getHead().y() * game.getMultiplier())
+                (snek.getHead().y()
+                        * game.getMultiplier())
                         * fullScale,
                 headSize,
                 headSize
@@ -301,7 +445,9 @@ public class GameView {
 
         if (snek.getBody().size() <= 1) {
 
-            imageTail.setRotate(snek.getSnakeDir());
+            imageTail.setRotate(
+                    snek.getSnakeDir()
+            );
 
             SnapshotParameters params =
                     new SnapshotParameters();
@@ -354,7 +500,7 @@ public class GameView {
         } else if (index > 0
                 && turnTracker.getTurn(point) != 0) {
 
-            // B17 - Retrieve turn information from TurnTracker.
+            // B17 - Retrieve recorded turn information.
             imageTurn.setRotate(
                     90 * turnTracker.getTurn(point)
             );
@@ -382,7 +528,7 @@ public class GameView {
                     imageBody.snapshot(params, null);
         }
 
-        // B17 - Clear obsolete turn information at the tail.
+        // B17 - Clear obsolete tail turn information.
         turnTracker.clearTurn(
                 snek.getBody().get(0)
         );
@@ -393,12 +539,13 @@ public class GameView {
                         * fullScale,
                 (point.y() * game.getMultiplier())
                         * fullScale,
-                game.getMultiplier() * fullScale * fullScale,
-                game.getMultiplier() * fullScale * fullScale
+                game.getMultiplier()
+                        * fullScale * fullScale,
+                game.getMultiplier()
+                        * fullScale * fullScale
         );
     }
 
-    // B17 - Delegate direction-change tracking.
     public void turnDir(
             Snake snek,
             Direction lastDirection,
@@ -411,7 +558,7 @@ public class GameView {
         );
     }
 
-    // B17 - Provide turn-state reset operation.
+    // B17 - Clear all stored turn information.
     public void resetTurns() {
 
         turnTracker.reset();
@@ -443,9 +590,9 @@ public class GameView {
 
         } else if (!game.gameWon() && gameWonVis) {
 
-            gameWonLabel.setVisible(false);
-
             gameWonVis = false;
+
+            gameWonLabel.setVisible(false);
         }
     }
 
