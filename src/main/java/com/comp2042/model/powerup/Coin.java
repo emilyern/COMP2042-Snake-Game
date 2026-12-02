@@ -4,9 +4,11 @@ package com.comp2042.model.powerup;
 import com.comp2042.model.GridPoint;
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.Snake;
+
 import com.comp2042.util.DefaultRandomSource;
 import com.comp2042.util.PlacementFinder;
 import com.comp2042.util.RandomSource;
+import com.comp2042.util.ResourceLoader;
 
 import javafx.scene.image.Image;
 
@@ -17,36 +19,47 @@ public class Coin {
 
     private GridPoint pos;
 
-    private Image image = new Image(
+    // B21 - Centralised resource loading.
+    private Image image = ResourceLoader.loadImage(
             "resources/views/res/redcoin.png"
     );
 
-    public Coin(int x, int y,
-                Snake snake,
-                Obstacle obstacle) {
+    public Coin(
+            int x,
+            int y,
+            Snake snek,
+            Obstacle obstacle) {
 
         this(
                 x,
                 y,
-                snake,
+                snek,
                 obstacle,
                 new DefaultRandomSource()
         );
     }
 
-    public Coin(int x, int y,
-                Snake snake,
-                Obstacle obstacle,
-                RandomSource randomSource) {
+    public Coin(
+            int x,
+            int y,
+            Snake snek,
+            Obstacle obstacle,
+            RandomSource randomSource) {
 
+        // B10 - Collect occupied board positions.
         Set<GridPoint> occupied = new HashSet<>(
-                snake.getBody()
+                snek.getBody()
         );
 
-        occupied.add(snake.getHead());
+        occupied.add(
+                snek.getHead()
+        );
 
-        occupied.addAll(obstacle.getObstacles());
+        occupied.addAll(
+                obstacle.getObstacles()
+        );
 
+        // B10 - Prevent unbounded placement loops.
         pos = PlacementFinder.findAvailablePosition(
                 x,
                 y,
@@ -77,7 +90,7 @@ public class Coin {
 
         private NoAvailablePositionException() {
 
-            super("No available position for coin placement");
+            super("No available position for a new coin");
         }
     }
 }
