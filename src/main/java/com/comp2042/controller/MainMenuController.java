@@ -3,12 +3,17 @@ package com.comp2042.controller;
 
 import com.comp2042.app.Main;
 import com.comp2042.app.ViewManager;
+
 import com.comp2042.model.Game;
+import com.comp2042.model.GameConfig;
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.Snake;
+
 import com.comp2042.model.powerup.Coin;
+
 import com.comp2042.util.DefaultRandomSource;
 import com.comp2042.util.RandomSource;
+
 import com.comp2042.view.GameView;
 
 import javafx.fxml.FXML;
@@ -17,12 +22,9 @@ import javafx.stage.Stage;
 
 public class MainMenuController {
 
-    private static final int X = 20;
-    private static final int Y = 20;
-
-    private static final boolean POWER_UP = true;
-
-    private static final char DIFFICULTY = 'N';
+    // B22 - Use centralised default game settings.
+    private final GameConfig config =
+            GameConfig.defaults();
 
     private final ViewManager viewManager =
             Main.getViewManager();
@@ -45,14 +47,10 @@ public class MainMenuController {
 
     private Scene launchGame(Stage stage) {
 
-        Game game = new Game(
-                X,
-                Y,
-                POWER_UP,
-                DIFFICULTY
-        );
+        // B22 - Initialise the game using GameConfig.
+        Game game = new Game(config);
 
-        // R03 - Shared random source for the game session.
+        // R03 - Shared random-source dependency.
         RandomSource randomSource =
                 new DefaultRandomSource();
 
@@ -90,8 +88,7 @@ public class MainMenuController {
                         randomSource
                 );
 
-        // B18 - Create a structured gameplay scene
-        // with separate HUD and gameplay areas.
+        // B18 - Use the separated HUD and board layout.
         Scene scene = gameView.createScene(
                 snek,
                 coin
@@ -114,13 +111,14 @@ public class MainMenuController {
         return gameStage;
     }
 
+    // B22 - Preserve compatibility with existing callers.
     public static int getxValue() {
 
-        return X;
+        return GameConfig.DEFAULT_WIDTH;
     }
 
     public static int getyValue() {
 
-        return Y;
+        return GameConfig.DEFAULT_HEIGHT;
     }
 }
