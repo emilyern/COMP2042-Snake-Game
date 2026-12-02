@@ -61,6 +61,10 @@ public class GameView {
 
     private final TurnTracker turnTracker;
 
+    // B20 - Extract sprite-generation responsibility.
+    private final SpriteCache<Image> spriteCache =
+            new SpriteCache<>(this::generateSprite);
+
     public GameView(Game game) {
 
         this.game = game;
@@ -195,8 +199,7 @@ public class GameView {
         applyHudFonts(false);
     }
 
-    // B19 - Apply layout according to the actual
-    // fullscreen state reported by JavaFX.
+    // B19 - Synchronise layout with actual stage state.
     public void applyFullscreenLayout(
             boolean fullscreen,
             Obstacle obstacle,
@@ -226,11 +229,9 @@ public class GameView {
 
         } else {
 
-            // Restore the original windowed scale.
             fullScale = 1;
         }
 
-        // Always resize using the original board dimensions.
         gridCanvas.setWidth(
                 initX * fullScale
         );
@@ -389,19 +390,39 @@ public class GameView {
         drawHead(snek);
     }
 
-    private void drawHead(Snake snek) {
+    // B20 - Centralise sprite snapshot generation.
+    private Image generateSprite(
+            SpriteType spriteType,
+            int rotation) {
 
-        imageHead.setRotate(
-                snek.getSnakeDir()
-        );
+        ImageView imageView = switch (spriteType) {
+
+            case HEAD -> imageHead;
+
+            case BODY -> imageBody;
+
+            case TURN -> imageTurn;
+
+            case TAIL -> imageTail;
+        };
+
+        imageView.setRotate(rotation);
 
         SnapshotParameters params =
                 new SnapshotParameters();
 
         params.setFill(Color.TRANSPARENT);
 
-        Image rotatedImage =
-                imageHead.snapshot(params, null);
+        return imageView.snapshot(params, null);
+    }
+
+    private void drawHead(Snake snek) {
+
+        // B20 - Delegate sprite generation.
+        Image rotatedImage = spriteCache.getSprite(
+                SpriteType.HEAD,
+                snek.getSnakeDir()
+        );
 
         // B16 - Correct fullscreen head scaling.
         double headSize =
@@ -432,17 +453,10 @@ public class GameView {
 
         if (snek.getBody().size() <= 1) {
 
-            imageTail.setRotate(
+            rotatedImage = spriteCache.getSprite(
+                    SpriteType.TAIL,
                     snek.getSnakeDir()
             );
-
-            SnapshotParameters params =
-                    new SnapshotParameters();
-
-            params.setFill(Color.TRANSPARENT);
-
-            rotatedImage =
-                    imageTail.snapshot(params, null);
 
         } else if (index == 0) {
 
@@ -474,44 +488,25 @@ public class GameView {
                 rotateTail = 90;
             }
 
-            imageTail.setRotate(rotateTail);
-
-            SnapshotParameters params =
-                    new SnapshotParameters();
-
-            params.setFill(Color.TRANSPARENT);
-
-            rotatedImage =
-                    imageTail.snapshot(params, null);
+            rotatedImage = spriteCache.getSprite(
+                    SpriteType.TAIL,
+                    rotateTail
+            );
 
         } else if (index > 0
                 && turnTracker.getTurn(point) != 0) {
 
-            imageTurn.setRotate(
+            rotatedImage = spriteCache.getSprite(
+                    SpriteType.TURN,
                     90 * turnTracker.getTurn(point)
             );
 
-            SnapshotParameters params =
-                    new SnapshotParameters();
-
-            params.setFill(Color.TRANSPARENT);
-
-            rotatedImage =
-                    imageTurn.snapshot(params, null);
-
         } else {
 
-            imageBody.setRotate(
+            rotatedImage = spriteCache.getSprite(
+                    SpriteType.BODY,
                     snek.getBodyDir(index)
             );
-
-            SnapshotParameters params =
-                    new SnapshotParameters();
-
-            params.setFill(Color.TRANSPARENT);
-
-            rotatedImage =
-                    imageBody.snapshot(params, null);
         }
 
         // B17 - Clear obsolete tail turn information.
@@ -575,9 +570,9 @@ public class GameView {
 
         } else if (!game.gameWon() && gameWonVis) {
 
-            gameWonVis = false;
-
             gameWonLabel.setVisible(false);
+
+            gameWonVis = false;
         }
     }
 
