@@ -92,7 +92,7 @@ public class GameController {
     private final Timeline animation = new Timeline(
             new KeyFrame(Duration.seconds(1), event -> {
 
-                // B15 - Extract game termination check.
+                // B15 - Stop animation if gameplay has ended.
                 if (checkGameTermination()) {
 
                     return;
@@ -119,6 +119,8 @@ public class GameController {
                     }
                 }
 
+                // B15 - Update the final display and terminate
+                // animation during the same movement tick.
                 completeMovementTick(wonAfterCollection);
             })
     );
@@ -151,7 +153,6 @@ public class GameController {
         updateDisplay.run();
     }
 
-    // B15 - Check whether the current session has finished.
     private boolean checkGameTermination() {
 
         return playbackControl.checkFinished(
@@ -159,7 +160,6 @@ public class GameController {
         );
     }
 
-    // B15 - Complete display updates before checking termination.
     private void completeMovementTick(
             boolean wonAfterCollection) {
 
@@ -445,7 +445,9 @@ public class GameController {
 
             placementExhausted = true;
 
-            animation.stop();
+            // B15 - Centralise animation termination
+            // while preserving B10 placement protection.
+            playbackControl.checkFinished(true);
 
             Alert alert = new Alert(
                     Alert.AlertType.WARNING

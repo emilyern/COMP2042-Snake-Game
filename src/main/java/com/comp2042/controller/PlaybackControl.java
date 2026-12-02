@@ -9,6 +9,7 @@ public class PlaybackControl {
         READY,
         RUNNING,
         PAUSED,
+        FINISHED,
         DISPOSED
     }
 
@@ -32,6 +33,7 @@ public class PlaybackControl {
 
         if (finished
                 || state == State.PAUSED
+                || state == State.FINISHED
                 || state == State.DISPOSED) {
 
             return false;
@@ -49,7 +51,7 @@ public class PlaybackControl {
 
     public void onPauseKey(boolean finished) {
 
-        if (finished || state == State.DISPOSED) {
+        if (finished) {
 
             return;
         }
@@ -71,6 +73,7 @@ public class PlaybackControl {
                 state = State.RUNNING;
                 break;
 
+            case FINISHED:
             case DISPOSED:
                 break;
         }
@@ -115,13 +118,28 @@ public class PlaybackControl {
         return state == State.DISPOSED;
     }
 
-    // B15 - Extract existing game termination check.
+    // B15 - Terminate animation when gameplay finishes.
     public boolean checkFinished(boolean finished) {
 
-        return finished;
+        if (state == State.DISPOSED
+                || state == State.FINISHED) {
+
+            return true;
+        }
+
+        if (finished) {
+
+            state = State.FINISHED;
+
+            stop.run();
+
+            return true;
+        }
+
+        return false;
     }
 
-    // B15 - Extract final movement-tick completion.
+    // B15 - Preserve final display updates before termination.
     public void completeTick(
             Runnable updateDisplay,
             BooleanSupplier finished) {
