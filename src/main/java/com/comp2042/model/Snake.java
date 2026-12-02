@@ -38,68 +38,74 @@ public class Snake {
     }
 
     public void move(Direction dir) {
-
-        GridPoint previousHead = head;
-
-        body.add(head);
-
-        snakeDir = dir.getRotation();
-
-        head = head.translate(
-                dir.getDx(), dir.getDy());
-
-        if (borderControl() && (!ignoreBorders && !noBorder)
-                || obstacle.getObstacles().contains(head)) {
-
-            head = previousHead;
-
-            dead = true;
-
-        } else if (borderControl()
-                && (ignoreBorders || noBorder)) {
-
-            switch (dir) {
-
-                case UP:
-                    head = new GridPoint(head.x(), gy - 1);
-                    break;
-
-                case DOWN:
-                    head = new GridPoint(head.x(), 0);
-                    break;
-
-                case LEFT:
-                    head = new GridPoint(gx - 1, head.y());
-                    break;
-
-                case RIGHT:
-                    head = new GridPoint(0, head.y());
-                    break;
-            }
-
-            // B08 - Check collision after border wrapping
-            if (obstacle.getObstacles().contains(head)) {
-
-                head = previousHead;
-
-                dead = true;
-            }
-        }
-
-        if (body.size() > 4
-                && hitSelf()
-                && !body.get(0).equals(head)) {
-
-            dead = true;
-        }
+        move(dir, null);
     }
 
     public boolean move(Direction dir,
                         GridPoint coinPosition) {
 
-        move(dir);
+        // Prevent movement after death.
+        if (dead) {
+            return false;
+        }
 
-        return !getDead() && ateCoinAt(coinPosition);
+        GridPoint nextHead = head.translate(
+                dir.getDx(),
+                dir.getDy()
+        );
+
+        // Validate boundaries and handle border wrapping.
+        if (borderControl(nextHead)) {
+
+            if (!ignoreBorders && !noBorder) {
+
+                dead = true;
+
+                return false;
+            }
+
+            nextHead = new GridPoint(
+                    Math.floorMod(nextHead.x(), gx),
+                    Math.floorMod(nextHead.y(), gy)
+            );
+        }
+
+        // Validate obstacle collision, including after wrapping.
+        if (obstacle.getObstacles().contains(nextHead)) {
+
+            dead = true;
+
+            return false;
+        }
+
+        boolean collected = nextHead.equals(coinPosition);
+
+        // The tail is only occupied if the snake is growing.
+        int firstOccupiedIndex = collected ? 0 : 1;
+
+        for (int i = firstOccupiedIndex; i < body.size(); i++) {
+
+            if (body.get(i).equals(nextHead)) {
+
+                dead = true;
+
+                return false;
+            }
+        }
+
+        // Remove the tail during normal movement.
+        if (!collected) {
+            body.remove(0);
+        }
+
+        // Apply movement only after successful validation.
+        body.add(head);
+
+        head = nextHead;
+
+        snakeDir = dir.getRotation();
+
+        return collected;
     }
 
     public int getBodyDir(int bodyCount) {
@@ -126,20 +132,15 @@ public class Snake {
 
     boolean ateCoinAt(GridPoint coinPosition) {
 
-        if (!head.equals(coinPosition)) {
-
-            body.remove(0);
-        }
-
         return head.equals(coinPosition);
     }
 
-    private boolean borderControl() {
+    private boolean borderControl(GridPoint position) {
 
-        return head.x() < 0
-                || head.y() < 0
-                || head.x() >= gx
-                || head.y() >= gy;
+        return position.x() < 0
+                || position.y() < 0
+                || position.x() >= gx
+                || position.y() >= gy;
     }
 
     public boolean hitSelf() {

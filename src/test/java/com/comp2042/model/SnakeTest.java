@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -18,6 +19,7 @@ class SnakeTest {
 
     @BeforeEach
     void setUp() {
+
         obstacle = new Obstacle(20, 20);
         snake = new Snake(20, 20, false, obstacle);
     }
@@ -106,7 +108,8 @@ class SnakeTest {
     void snakeDiesWhenHittingObstacle() {
 
         obstacle.getObstacles().add(
-                new GridPoint(9, 10));
+                new GridPoint(9, 10)
+        );
 
         snake.move(Direction.LEFT);
 
@@ -122,7 +125,8 @@ class SnakeTest {
     void snakeWrapsAroundLeftBorder() {
 
         snake = new Snake(
-                20, 20, true, obstacle);
+                20, 20, true, obstacle
+        );
 
         for (int i = 0; i < 11; i++) {
             snake.move(Direction.LEFT);
@@ -140,7 +144,8 @@ class SnakeTest {
     void snakeWrapsAroundRightBorder() {
 
         snake = new Snake(
-                20, 20, true, obstacle);
+                20, 20, true, obstacle
+        );
 
         snake.move(Direction.UP);
 
@@ -160,7 +165,8 @@ class SnakeTest {
     void snakeWrapsAroundTopBorder() {
 
         snake = new Snake(
-                20, 20, true, obstacle);
+                20, 20, true, obstacle
+        );
 
         for (int i = 0; i < 11; i++) {
             snake.move(Direction.UP);
@@ -178,7 +184,8 @@ class SnakeTest {
     void snakeWrapsAroundBottomBorder() {
 
         snake = new Snake(
-                20, 20, true, obstacle);
+                20, 20, true, obstacle
+        );
 
         for (int i = 0; i < 10; i++) {
             snake.move(Direction.DOWN);
@@ -212,12 +219,30 @@ class SnakeTest {
     @Test
     void snakeDetectsSelfCollision() {
 
-        snake.move(Direction.LEFT);
-        snake.move(Direction.UP);
-        snake.move(Direction.RIGHT);
-        snake.move(Direction.DOWN);
+        Snake snake = createB09Snake();
 
-        assertTrue(snake.hitSelf());
+        // Grow the snake by collecting coins.
+        snake.move(
+                Direction.LEFT,
+                new GridPoint(1, 2)
+        );
+
+        snake.move(
+                Direction.UP,
+                new GridPoint(1, 1)
+        );
+
+        snake.move(
+                Direction.RIGHT,
+                new GridPoint(2, 1)
+        );
+
+        // Move into an occupied non-tail body segment.
+        snake.move(
+                Direction.DOWN,
+                new GridPoint(0, 0)
+        );
+
         assertTrue(snake.getDead());
     }
 
@@ -235,9 +260,21 @@ class SnakeTest {
     @Test
     void snakeReturnsCorrectBodyRotation() {
 
-        snake.move(Direction.LEFT);
-        snake.move(Direction.UP);
-        snake.move(Direction.RIGHT);
+        // Grow through coin collection instead of ordinary movement.
+        snake.move(
+                Direction.LEFT,
+                new GridPoint(9, 10)
+        );
+
+        snake.move(
+                Direction.UP,
+                new GridPoint(9, 9)
+        );
+
+        snake.move(
+                Direction.RIGHT,
+                new GridPoint(10, 9)
+        );
 
         assertEquals(0, snake.getBodyDir(0));
         assertEquals(270, snake.getBodyDir(1));
@@ -289,10 +326,12 @@ class SnakeTest {
         Obstacle obstacle = createB08Obstacle();
 
         Snake snake = new Snake(
-                5, 5, true, obstacle);
+                5, 5, true, obstacle
+        );
 
         obstacle.getObstacles().add(
-                new GridPoint(x, y));
+                new GridPoint(x, y)
+        );
 
         moveToB08Boundary(snake, direction);
 
@@ -318,12 +357,14 @@ class SnakeTest {
         Obstacle obstacle = createB08Obstacle();
 
         Snake snake = new Snake(
-                5, 5, false, obstacle);
+                5, 5, false, obstacle
+        );
 
         snake.ignoreBorders(true);
 
         obstacle.getObstacles().add(
-                new GridPoint(4, 2));
+                new GridPoint(4, 2)
+        );
 
         moveToB08Boundary(snake, Direction.LEFT);
 
@@ -348,7 +389,8 @@ class SnakeTest {
         Obstacle obstacle = createB08Obstacle();
 
         Snake snake = new Snake(
-                5, 5, true, obstacle);
+                5, 5, true, obstacle
+        );
 
         moveToB08Boundary(snake, direction);
 
@@ -371,10 +413,12 @@ class SnakeTest {
         Obstacle obstacle = createB08Obstacle();
 
         Snake snake = new Snake(
-                5, 5, true, obstacle);
+                5, 5, true, obstacle
+        );
 
         obstacle.getObstacles().add(
-                new GridPoint(2, 1));
+                new GridPoint(2, 1)
+        );
 
         GridPoint previousHead = snake.getHead();
 
@@ -394,7 +438,8 @@ class SnakeTest {
         Obstacle obstacle = createB08Obstacle();
 
         Snake snake = new Snake(
-                5, 5, false, obstacle);
+                5, 5, false, obstacle
+        );
 
         moveToB08Boundary(snake, Direction.LEFT);
 
@@ -411,15 +456,17 @@ class SnakeTest {
         );
     }
 
-// B09 - Snake movement and growth contract
+    // B09 - Snake movement and growth contract
 
     private Obstacle createB09Obstacle() {
+
         return new Obstacle(
                 5, 5, new FakeRandomSource()
         );
     }
 
     private Snake createB09Snake() {
+
         return new Snake(
                 5, 5, false, createB09Obstacle()
         );
@@ -701,6 +748,4 @@ class SnakeTest {
 
         assertEquals(previousBody, snake.getBody());
     }
-
 }
-
