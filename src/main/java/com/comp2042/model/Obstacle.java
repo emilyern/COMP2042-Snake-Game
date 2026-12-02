@@ -46,7 +46,7 @@ public class Obstacle {
 
             do {
                 p = new GridPoint(
-                        randomSource.nextInt(x) + 1,
+                        randomSource.nextInt(x),
                         randomSource.nextInt(y)
                 );
 
