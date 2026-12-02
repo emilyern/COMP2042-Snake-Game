@@ -9,9 +9,7 @@ import java.util.function.Consumer;
 public class FullscreenControl {
 
     private final BooleanSupplier actualFullscreen;
-
     private final Consumer<Boolean> requestFullscreen;
-
     private final Consumer<Boolean> applyLayout;
 
     public FullscreenControl(
@@ -20,9 +18,7 @@ public class FullscreenControl {
             Consumer<Boolean> applyLayout) {
 
         this.actualFullscreen = actualFullscreen;
-
         this.requestFullscreen = requestFullscreen;
-
         this.applyLayout = applyLayout;
     }
 
@@ -30,17 +26,29 @@ public class FullscreenControl {
             KeyCode keyCode,
             boolean shiftDown) {
 
-        // Preserve original keyboard behaviour.
-        if (keyCode == KeyCode.PLUS) {
+        if (keyCode == KeyCode.PLUS
+                || keyCode == KeyCode.ADD
+                || (keyCode == KeyCode.EQUALS
+                && shiftDown)) {
 
-            requestFullscreen.accept(true);
+            requestMode(true);
 
             return true;
         }
 
-        if (keyCode == KeyCode.MINUS) {
+        if (keyCode == KeyCode.MINUS
+                || keyCode == KeyCode.SUBTRACT) {
 
-            requestFullscreen.accept(false);
+            requestMode(false);
+
+            return true;
+        }
+
+        if (keyCode == KeyCode.F11) {
+
+            requestMode(
+                    !actualFullscreen.getAsBoolean()
+            );
 
             return true;
         }
@@ -48,9 +56,19 @@ public class FullscreenControl {
         return false;
     }
 
+    private void requestMode(boolean fullscreen) {
+
+        // B19 - Avoid redundant display-mode requests.
+        if (actualFullscreen.getAsBoolean()
+                != fullscreen) {
+
+            requestFullscreen.accept(fullscreen);
+        }
+    }
+
     public void onStageChanged(boolean fullscreen) {
 
-        // B19 - Original missing synchronisation
-        // intentionally retained for RED testing.
+        // B19 - Synchronise layout with actual stage state.
+        applyLayout.accept(fullscreen);
     }
 }

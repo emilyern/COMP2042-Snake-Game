@@ -24,7 +24,6 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.stage.Screen;
-import javafx.stage.Stage;
 
 public class GameView {
 
@@ -43,8 +42,6 @@ public class GameView {
     private double initX;
     private double initY;
     private double fullScale = 1;
-
-    private boolean fullsize = false;
 
     private final ImageView imageHead = new ImageView(
             new Image("resources/views/res/snakehead.png")
@@ -100,7 +97,6 @@ public class GameView {
 
         makeScene(scene, snek, coin);
 
-        // Dedicated game-status container.
         StackPane statusPane = new StackPane(
                 gameOverLabel,
                 gameWonLabel
@@ -113,7 +109,6 @@ public class GameView {
                 Priority.ALWAYS
         );
 
-        // Dedicated HUD container.
         HBox hud = new HBox(
                 15,
                 scoreLabel,
@@ -134,7 +129,6 @@ public class GameView {
                 HudLayoutCalculator.HUD_HEIGHT
         );
 
-        // Dedicated gameplay container.
         StackPane boardPane = new StackPane(
                 gridCanvas
         );
@@ -155,8 +149,6 @@ public class GameView {
             Snake snek,
             Coin coin) {
 
-        // B18 - Use gameplay dimensions independently
-        // from the HUD and scene dimensions.
         initX = game.getWidth()
                 * game.getMultiplier();
 
@@ -203,14 +195,15 @@ public class GameView {
         applyHudFonts(false);
     }
 
-    public void scaleToFullscreen(
-            boolean fullScreen,
-            Stage primaryStage,
+    // B19 - Apply layout according to the actual
+    // fullscreen state reported by JavaFX.
+    public void applyFullscreenLayout(
+            boolean fullscreen,
             Obstacle obstacle,
             Snake snek,
             Coin coin) {
 
-        if (fullScreen && !fullsize) {
+        if (fullscreen) {
 
             double windowWidth =
                     Screen.getPrimary()
@@ -222,7 +215,6 @@ public class GameView {
                             .getVisualBounds()
                             .getHeight();
 
-            // B18 - Reserve HUD and padding space.
             fullScale = HudLayoutCalculator.calculateScale(
                     windowWidth,
                     windowHeight,
@@ -232,37 +224,32 @@ public class GameView {
                     HudLayoutCalculator.PADDING
             );
 
-            primaryStage.setFullScreen(true);
+        } else {
 
-            gridCanvas.setWidth(
-                    initX * fullScale
-            );
-
-            gridCanvas.setHeight(
-                    initY * fullScale
-            );
-
-            fullsize = true;
-
-        } else if (!fullScreen) {
-
-            primaryStage.setFullScreen(false);
-
+            // Restore the original windowed scale.
             fullScale = 1;
-
-            gridCanvas.setWidth(initX);
-
-            gridCanvas.setHeight(initY);
-
-            fullsize = false;
         }
 
-        applyHudFonts(fullScreen);
+        // Always resize using the original board dimensions.
+        gridCanvas.setWidth(
+                initX * fullScale
+        );
 
-        drawGrid(coin, snek, obstacle, gc);
+        gridCanvas.setHeight(
+                initY * fullScale
+        );
+
+        applyHudFonts(fullscreen);
+
+        drawGrid(
+                coin,
+                snek,
+                obstacle,
+                gc
+        );
     }
 
-    // B18 - Centralised HUD font-size management.
+    // B18 - Centralised HUD font management.
     private void applyHudFonts(boolean fullscreen) {
 
         double scoreSize =
@@ -500,7 +487,6 @@ public class GameView {
         } else if (index > 0
                 && turnTracker.getTurn(point) != 0) {
 
-            // B17 - Retrieve recorded turn information.
             imageTurn.setRotate(
                     90 * turnTracker.getTurn(point)
             );
@@ -558,7 +544,6 @@ public class GameView {
         );
     }
 
-    // B17 - Clear all stored turn information.
     public void resetTurns() {
 
         turnTracker.reset();
