@@ -17,10 +17,12 @@ import com.comp2042.view.GameView;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.event.EventHandler;
 import javafx.scene.control.Alert;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
+import javafx.stage.WindowEvent;
 import javafx.util.Duration;
 
 import java.util.function.BooleanSupplier;
@@ -80,12 +82,19 @@ public class GameController {
 
         animation.setCycleCount(Animation.INDEFINITE);
         animation.setRate(game.getSpeed());
+
+        // B14 - Ensure cleanup when the game window closes.
+        stage.addEventHandler(
+                WindowEvent.WINDOW_HIDDEN,
+                windowHiddenHandler
+        );
     }
 
     private final Timeline animation = new Timeline(
             new KeyFrame(Duration.seconds(1), event -> {
 
                 if (isGameFinished()) {
+
                     return;
                 }
 
@@ -136,6 +145,10 @@ public class GameController {
                     animation::stop
             );
 
+    // B14 - Session-specific window lifecycle handler.
+    private final EventHandler<WindowEvent> windowHiddenHandler =
+            event -> disposeSession();
+
     static void finishMovementTick(
             boolean wonAfterCollection,
             Runnable clearInput,
@@ -154,17 +167,22 @@ public class GameController {
         updateDisplay.run();
     }
 
-    // B13 - Centralised finished-game check.
     private boolean isGameFinished() {
 
         return snek.getDead()
                 || game.gameWon()
-                || placementExhausted;
+                || placementExhausted
+                || playbackControl.isDisposed();
     }
 
     public void handle(KeyEvent event) {
 
-        // B13 - Explicit pause and resume toggle.
+        // B14 - Disposed sessions cannot process input.
+        if (playbackControl.isDisposed()) {
+
+            return;
+        }
+
         if (event.getCode().equals(KeyCode.P)) {
 
             playbackControl.onPauseKey(
@@ -174,8 +192,6 @@ public class GameController {
             return;
         }
 
-        // B13 - Reject direction input while paused
-        // or when the game has finished.
         if (event.getCode().isArrowKey()) {
 
             if (!playbackControl.onArrow(
@@ -254,20 +270,49 @@ public class GameController {
             );
         }
 
+        // B14 - Stop and dispose before menu navigation.
         if (event.getCode().equals(KeyCode.ESCAPE)) {
 
-            MainMenuController mainMenuController =
-                    new MainMenuController();
+            playbackControl.onExit(this::returnToMenu);
+        }
+    }
 
-            mainMenuController
-                    .getViewManager()
-                    .getPrimaryStage()
-                    .show();
+    private void returnToMenu() {
 
-            mainMenuController
-                    .getViewManager()
-                    .getGameStage()
-                    .close();
+        // Remove handlers belonging to this game session.
+        detachSessionHandlers();
+
+        MainMenuController mainMenuController =
+                new MainMenuController();
+
+        mainMenuController
+                .getViewManager()
+                .getPrimaryStage()
+                .show();
+
+        // Close the stage belonging to this controller.
+        stage.close();
+    }
+
+    // B14 - Handles closing or hiding the game window.
+    private void disposeSession() {
+
+        playbackControl.dispose();
+
+        detachSessionHandlers();
+    }
+
+    // B14 - Prevent old controllers from retaining handlers.
+    private void detachSessionHandlers() {
+
+        stage.removeEventHandler(
+                WindowEvent.WINDOW_HIDDEN,
+                windowHiddenHandler
+        );
+
+        if (stage.getScene() != null) {
+
+            stage.getScene().setOnKeyPressed(null);
         }
     }
 
@@ -289,9 +334,13 @@ public class GameController {
 
     private void reset() {
 
+        if (playbackControl.isDisposed()) {
+
+            return;
+        }
+
         animation.jumpTo(Duration.ZERO);
 
-        // B13 - Stop animation and restore READY state.
         playbackControl.reset();
 
         placementExhausted = false;
