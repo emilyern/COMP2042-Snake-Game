@@ -1,6 +1,8 @@
 
 package com.comp2042.controller;
 
+import java.util.function.BooleanSupplier;
+
 public class PlaybackControl {
 
     private enum State {
@@ -76,7 +78,6 @@ public class PlaybackControl {
 
     public void reset() {
 
-        // Disposed sessions cannot be restarted.
         if (state == State.DISPOSED) {
 
             return;
@@ -89,7 +90,6 @@ public class PlaybackControl {
 
     public void onExit(Runnable navigateToMenu) {
 
-        // Navigate only after successful disposal.
         if (dispose()) {
 
             navigateToMenu.run();
@@ -98,7 +98,6 @@ public class PlaybackControl {
 
     public boolean dispose() {
 
-        // Prevent duplicate disposal operations.
         if (state == State.DISPOSED) {
 
             return false;
@@ -114,5 +113,21 @@ public class PlaybackControl {
     public boolean isDisposed() {
 
         return state == State.DISPOSED;
+    }
+
+    // B15 - Extract existing game termination check.
+    public boolean checkFinished(boolean finished) {
+
+        return finished;
+    }
+
+    // B15 - Extract final movement-tick completion.
+    public void completeTick(
+            Runnable updateDisplay,
+            BooleanSupplier finished) {
+
+        updateDisplay.run();
+
+        checkFinished(finished.getAsBoolean());
     }
 }

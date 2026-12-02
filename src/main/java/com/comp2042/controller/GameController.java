@@ -83,7 +83,6 @@ public class GameController {
         animation.setCycleCount(Animation.INDEFINITE);
         animation.setRate(game.getSpeed());
 
-        // B14 - Ensure cleanup when the game window closes.
         stage.addEventHandler(
                 WindowEvent.WINDOW_HIDDEN,
                 windowHiddenHandler
@@ -93,7 +92,8 @@ public class GameController {
     private final Timeline animation = new Timeline(
             new KeyFrame(Duration.seconds(1), event -> {
 
-                if (isGameFinished()) {
+                // B15 - Extract game termination check.
+                if (checkGameTermination()) {
 
                     return;
                 }
@@ -119,22 +119,7 @@ public class GameController {
                     }
                 }
 
-                finishMovementTick(
-                        wonAfterCollection,
-                        inputState::clearKeyPressed,
-                        () -> !snek.getDead() || snek.hitSelf(),
-                        () -> gameView.drawGrid(
-                                coin,
-                                snek,
-                                obstacle,
-                                gameView.gc
-                        ),
-                        () -> {
-                            gameView.gameWon();
-                            gameView.gameOver(snek);
-                            gameView.updateScoreLabel();
-                        }
-                );
+                completeMovementTick(wonAfterCollection);
             })
     );
 
@@ -145,7 +130,6 @@ public class GameController {
                     animation::stop
             );
 
-    // B14 - Session-specific window lifecycle handler.
     private final EventHandler<WindowEvent> windowHiddenHandler =
             event -> disposeSession();
 
@@ -167,6 +151,39 @@ public class GameController {
         updateDisplay.run();
     }
 
+    // B15 - Check whether the current session has finished.
+    private boolean checkGameTermination() {
+
+        return playbackControl.checkFinished(
+                isGameFinished()
+        );
+    }
+
+    // B15 - Complete display updates before checking termination.
+    private void completeMovementTick(
+            boolean wonAfterCollection) {
+
+        playbackControl.completeTick(
+                () -> finishMovementTick(
+                        wonAfterCollection,
+                        inputState::clearKeyPressed,
+                        () -> !snek.getDead() || snek.hitSelf(),
+                        () -> gameView.drawGrid(
+                                coin,
+                                snek,
+                                obstacle,
+                                gameView.gc
+                        ),
+                        () -> {
+                            gameView.gameWon();
+                            gameView.gameOver(snek);
+                            gameView.updateScoreLabel();
+                        }
+                ),
+                this::isGameFinished
+        );
+    }
+
     private boolean isGameFinished() {
 
         return snek.getDead()
@@ -177,7 +194,6 @@ public class GameController {
 
     public void handle(KeyEvent event) {
 
-        // B14 - Disposed sessions cannot process input.
         if (playbackControl.isDisposed()) {
 
             return;
@@ -270,7 +286,6 @@ public class GameController {
             );
         }
 
-        // B14 - Stop and dispose before menu navigation.
         if (event.getCode().equals(KeyCode.ESCAPE)) {
 
             playbackControl.onExit(this::returnToMenu);
@@ -279,7 +294,6 @@ public class GameController {
 
     private void returnToMenu() {
 
-        // Remove handlers belonging to this game session.
         detachSessionHandlers();
 
         MainMenuController mainMenuController =
@@ -290,11 +304,9 @@ public class GameController {
                 .getPrimaryStage()
                 .show();
 
-        // Close the stage belonging to this controller.
         stage.close();
     }
 
-    // B14 - Handles closing or hiding the game window.
     private void disposeSession() {
 
         playbackControl.dispose();
@@ -302,7 +314,6 @@ public class GameController {
         detachSessionHandlers();
     }
 
-    // B14 - Prevent old controllers from retaining handlers.
     private void detachSessionHandlers() {
 
         stage.removeEventHandler(
