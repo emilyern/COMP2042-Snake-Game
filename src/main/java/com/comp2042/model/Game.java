@@ -3,30 +3,42 @@ package com.comp2042.model;
 
 import javafx.scene.paint.Color;
 
+import java.util.Objects;
+
 public class Game {
 
-    private Color color = Color.web("feffe4");
+    // B22 - Replace magic numbers with named constants.
+    private static final Color BOARD_COLOR =
+            Color.web("feffe4");
 
-    private int width;
+    private static final double EASY_SPEED = 8.5;
 
-    private int height;
+    private static final double NORMAL_SPEED = 8.5;
+
+    private static final double HARD_SPEED = 13.0;
+
+    private static final int LARGE_BOARD_HEIGHT_THRESHOLD = 50;
+
+    private static final double DEFAULT_CELL_SIZE = 20.0;
+
+    private static final double LARGE_BOARD_CELL_SIZE = 10.0;
+
+    private static final int INITIAL_SNAKE_LENGTH = 2;
+
+    // B22 - Single source of game-session configuration.
+    private final GameConfig config;
+
+    private final double multiplier;
+
+    private final double speed;
+
+    private final boolean noBorder;
 
     private int score;
 
     private int maxScore;
 
-    private double multiplier;
-
     private int scorePoints;
-
-    private double speed;
-
-    private boolean powerUp;
-
-    private boolean noBorder;
-
-    // B22 - Store the immutable game configuration.
-    private final GameConfig config;
 
     // B22 - Preserve backward compatibility.
     public Game(
@@ -48,16 +60,19 @@ public class Game {
     // B22 - Configuration-based game initialisation.
     public Game(GameConfig config) {
 
-        this.config = config;
+        this.config = Objects.requireNonNull(
+                config,
+                "Game configuration must not be null"
+        );
 
         char difficulty = config.getDifficulty();
 
-        // B11 - Validate supported difficulty values.
+        // B22 - Use descriptive speed constants.
         switch (difficulty) {
 
             case 'E':
 
-                speed = 8.5;
+                speed = EASY_SPEED;
 
                 noBorder = true;
 
@@ -65,7 +80,7 @@ public class Game {
 
             case 'N':
 
-                speed = 8.5;
+                speed = NORMAL_SPEED;
 
                 noBorder = false;
 
@@ -73,7 +88,7 @@ public class Game {
 
             case 'H':
 
-                speed = 13.0;
+                speed = HARD_SPEED;
 
                 noBorder = false;
 
@@ -88,28 +103,26 @@ public class Game {
                 );
         }
 
-        this.powerUp = config.isPowerUp();
+        // B22 - Centralise cell-size calculation.
+        multiplier = config.getHeight()
+                > LARGE_BOARD_HEIGHT_THRESHOLD
+                ? LARGE_BOARD_CELL_SIZE
+                : DEFAULT_CELL_SIZE;
 
-        width = config.getWidth();
-
-        height = config.getHeight();
-
-        maxScore = width * height - 2;
-
-        if (height > 50) {
-
-            multiplier = 10;
-
-        } else {
-
-            multiplier = 20;
-        }
+        maxScore = calculateInitialMaxScore();
     }
 
-    // B22 - Expose immutable session configuration.
     public GameConfig getConfig() {
 
         return config;
+    }
+
+    // B22 - Centralise initial maximum-score calculation.
+    private int calculateInitialMaxScore() {
+
+        return config.getWidth()
+                * config.getHeight()
+                - INITIAL_SNAKE_LENGTH;
     }
 
     // B04 - Correct win-threshold comparison.
@@ -127,33 +140,32 @@ public class Game {
     // the total number of obstacles.
     public void decMaxScore(int num) {
 
-        this.maxScore = width * height - 2 - num;
+        maxScore = calculateInitialMaxScore() - num;
     }
 
     public int getWidth() {
 
-        return width;
+        return config.getWidth();
     }
 
     public int getHeight() {
 
-        return height;
+        return config.getHeight();
     }
 
-    // B05 - Restore the original maximum score
-    // when restarting the game.
+    // B05 - Restore maximum score when restarting.
     public void resetScore() {
 
         score = 0;
 
         scorePoints = 0;
 
-        maxScore = width * height - 2;
+        maxScore = calculateInitialMaxScore();
     }
 
     public Color getColor() {
 
-        return color;
+        return BOARD_COLOR;
     }
 
     public double getMultiplier() {
@@ -173,7 +185,7 @@ public class Game {
 
     public boolean isPowerUp() {
 
-        return powerUp;
+        return config.isPowerUp();
     }
 
     public double getSpeed() {
