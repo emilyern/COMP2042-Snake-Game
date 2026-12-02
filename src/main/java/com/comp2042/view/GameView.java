@@ -47,7 +47,7 @@ public class GameView {
     private double initY;
     private double fullScale = 1;
 
-    // B21 - Centralised snake sprite resource loading.
+    // B21 - Validated classpath image loading.
     private final ImageView imageHead = new ImageView(
             ResourceLoader.loadImage(
                     "resources/views/res/snakehead.png"
@@ -189,8 +189,11 @@ public class GameView {
 
         drawGrid(coin, snek, gc);
 
-        // Existing CSS loading retained during preparation.
-        String css = "resources/views/styling.css";
+        // B21 - Resolve the CSS resource through
+        // the centralised resource loader.
+        String css = ResourceLoader.requireUrl(
+                "/resources/views/styling.css"
+        ).toExternalForm();
 
         gameOverLabel = new Label("GAME OVER");
 
