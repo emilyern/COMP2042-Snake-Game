@@ -17,6 +17,7 @@ import com.comp2042.view.GameView;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.beans.value.ChangeListener;
 import javafx.event.EventHandler;
 import javafx.scene.control.Alert;
 import javafx.scene.input.KeyCode;
@@ -41,6 +42,10 @@ public class GameController {
 
     private final InputState inputState =
             new InputState();
+
+    private final FullscreenControl fullscreenControl;
+
+    private final ChangeListener<Boolean> fullscreenListener;
 
     private boolean placementExhausted = false;
 
@@ -83,6 +88,36 @@ public class GameController {
 
         this.coinFactory =
                 new CoinFactory(randomSource);
+
+        // B19 - Separate stage requests from layout updates.
+        this.fullscreenControl = new FullscreenControl(
+                stage::isFullScreen,
+
+                stage::setFullScreen,
+
+                fullscreen -> this.gameView.applyFullscreenLayout(
+                        fullscreen,
+                        this.obstacle,
+                        this.snek,
+                        this.coin
+                )
+        );
+
+        // B19 - Observe actual JavaFX fullscreen state.
+        this.fullscreenListener =
+                (observable, oldValue, newValue) -> {
+
+                    if (!playbackControl.isDisposed()) {
+
+                        fullscreenControl.onStageChanged(
+                                newValue
+                        );
+                    }
+                };
+
+        stage.fullScreenProperty().addListener(
+                fullscreenListener
+        );
 
         animation.setCycleCount(
                 Animation.INDEFINITE
@@ -213,7 +248,6 @@ public class GameController {
 
     public void handle(KeyEvent event) {
 
-        // Prevent disposed sessions from processing input.
         if (playbackControl.isDisposed()) {
 
             return;
@@ -263,36 +297,30 @@ public class GameController {
             );
         }
 
-        // B18 - Delegate fullscreen presentation
-        // entirely to GameView.
-        if (event.getCode().equals(KeyCode.PLUS)) {
+        // B19 - Handle fullscreen keyboard commands.
+        if (fullscreenControl.handleKey(
+                event.getCode(),
+                event.isShiftDown())) {
 
-            gameView.scaleToFullscreen(
-                    true,
-                    stage,
-                    obstacle,
-                    snek,
-                    coin
-            );
+            event.consume();
+
+            return;
         }
 
-        // B18 - Delegate windowed presentation
-        // entirely to GameView.
-        if (event.getCode().equals(KeyCode.MINUS)) {
-
-            gameView.scaleToFullscreen(
-                    false,
-                    stage,
-                    obstacle,
-                    snek,
-                    coin
-            );
-        }
-
-        // Dispose the current session before
-        // returning to the main menu.
         if (event.getCode().equals(KeyCode.ESCAPE)) {
 
+            // Exit fullscreen first if ESC reaches
+            // the controller while fullscreen is active.
+            if (stage.isFullScreen()) {
+
+                stage.setFullScreen(false);
+
+                event.consume();
+
+                return;
+            }
+
+            // Return to the menu from windowed mode.
             playbackControl.onExit(
                     this::returnToMenu
             );
@@ -322,6 +350,12 @@ public class GameController {
     }
 
     private void detachSessionHandlers() {
+
+        // B19 - Remove fullscreen listener when
+        // the current game session ends.
+        stage.fullScreenProperty().removeListener(
+                fullscreenListener
+        );
 
         stage.removeEventHandler(
                 WindowEvent.WINDOW_HIDDEN,
