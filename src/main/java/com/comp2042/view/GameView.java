@@ -16,6 +16,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
+import com.comp2042.util.ScaleCalculator;
 
 public class GameView {
 
@@ -173,6 +174,7 @@ public class GameView {
         drawHead(snek);
     }
 
+
     private void drawHead(Snake snek) {
 
         imageHead.setRotate(snek.getSnakeDir());
@@ -182,14 +184,20 @@ public class GameView {
 
         Image rotatedImage = imageHead.snapshot(params, null);
 
+        double headSize = ScaleCalculator.calculateHeadSize(
+                game.getMultiplier(),
+                fullScale
+        );
+
         gc.drawImage(
                 rotatedImage,
                 (snek.getHead().x() * game.getMultiplier()) * fullScale,
                 (snek.getHead().y() * game.getMultiplier()) * fullScale,
-                game.getMultiplier() * fullScale * fullScale,
-                game.getMultiplier() * fullScale * fullScale
+                headSize,
+                headSize
         );
     }
+
 
 
     private void drawBody(Snake snek, GridPoint point, int index) {
