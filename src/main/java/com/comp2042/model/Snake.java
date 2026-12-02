@@ -31,7 +31,11 @@ public class Snake {
         this.gy = y;
     }
 
+
     public void move(Direction dir) {
+
+        GridPoint previousHead = head;
+
         body.add(head);
 
         snakeDir = dir.getRotation();
@@ -41,12 +45,13 @@ public class Snake {
         if (borderControl() && (!ignoreBorders && !noBorder)
                 || obstacle.getObstacles().contains(head)) {
 
-            head = head.translate(-dir.getDx(), -dir.getDy());
+            head = previousHead;
             dead = true;
 
         } else if (borderControl() && (ignoreBorders || noBorder)) {
 
             switch (dir) {
+
                 case UP:
                     head = new GridPoint(head.x(), gy - 1);
                     break;
@@ -63,12 +68,21 @@ public class Snake {
                     head = new GridPoint(0, head.y());
                     break;
             }
+
+            if (obstacle.getObstacles().contains(head)) {
+                head = previousHead;
+                dead = true;
+            }
         }
 
-        if (body.size() > 4 && hitSelf() && !body.get(0).equals(head)) {
+        if (body.size() > 4
+                && hitSelf()
+                && !body.get(0).equals(head)) {
+
             dead = true;
         }
     }
+
 
     public int getBodyDir(int bodyCount) {
         if (bodyCount == 0) {
