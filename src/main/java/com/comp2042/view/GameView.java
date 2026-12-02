@@ -7,6 +7,8 @@ import com.comp2042.model.GridPoint;
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.Snake;
 import com.comp2042.model.powerup.Coin;
+
+import com.comp2042.util.ResourceLoader;
 import com.comp2042.util.ScaleCalculator;
 
 import javafx.geometry.Insets;
@@ -45,20 +47,29 @@ public class GameView {
     private double initY;
     private double fullScale = 1;
 
+    // B21 - Validated classpath image loading.
     private final ImageView imageHead = new ImageView(
-            new Image("resources/views/res/snakehead.png")
+            ResourceLoader.loadImage(
+                    "resources/views/res/snakehead.png"
+            )
     );
 
     private final ImageView imageBody = new ImageView(
-            new Image("resources/views/res/snakebody.png")
+            ResourceLoader.loadImage(
+                    "resources/views/res/snakebody.png"
+            )
     );
 
     private final ImageView imageTurn = new ImageView(
-            new Image("resources/views/res/snaketurnleft.png")
+            ResourceLoader.loadImage(
+                    "resources/views/res/snaketurnleft.png"
+            )
     );
 
     private final ImageView imageTail = new ImageView(
-            new Image("resources/views/res/snaketail.png")
+            ResourceLoader.loadImage(
+                    "resources/views/res/snaketail.png"
+            )
     );
 
     private final TurnTracker turnTracker;
@@ -178,7 +189,11 @@ public class GameView {
 
         drawGrid(coin, snek, gc);
 
-        String css = "resources/views/styling.css";
+        // B21 - Resolve the CSS resource through
+        // the centralised resource loader.
+        String css = ResourceLoader.requireUrl(
+                "/resources/views/styling.css"
+        ).toExternalForm();
 
         gameOverLabel = new Label("GAME OVER");
 
@@ -299,7 +314,7 @@ public class GameView {
             Obstacle obstacle,
             GraphicsContext gc) {
 
-        // B20 - Reuse the common board-rendering pipeline.
+        // B20 - Reuse common board-rendering logic.
         drawGrid(coin, snek, gc);
 
         gc.setFill(obstacle.getColor());
@@ -361,7 +376,7 @@ public class GameView {
             );
         }
 
-        // B17/B20 - Clear the tail turn only once per render.
+        // B17/B20 - Clear tail turn once per render.
         if (!body.isEmpty()) {
 
             turnTracker.clearTurn(
@@ -372,8 +387,7 @@ public class GameView {
         drawHead(snek);
     }
 
-    // B20 - Generate snapshots only when the cache
-    // does not contain the requested sprite.
+    // B20 - Generate snapshots only on cache misses.
     private Image generateSprite(
             SpriteType spriteType,
             int rotation) {
@@ -399,7 +413,7 @@ public class GameView {
 
     private void drawHead(Snake snek) {
 
-        // B20 - Retrieve the cached head sprite.
+        // B20 - Retrieve cached head sprite.
         Image rotatedImage = spriteCache.getSprite(
                 SpriteType.HEAD,
                 snek.getSnakeDir()
@@ -441,7 +455,6 @@ public class GameView {
 
         } else if (index == 0) {
 
-            // B20 - Reuse positions from the body snapshot.
             GridPoint tail = body.get(0);
 
             GridPoint next = body.get(1);
@@ -475,7 +488,6 @@ public class GameView {
 
         } else {
 
-            // B20 - Retrieve the recorded turn once.
             int turn = turnTracker.getTurn(point);
 
             if (turn != 0) {

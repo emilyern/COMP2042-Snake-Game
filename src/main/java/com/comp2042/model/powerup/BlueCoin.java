@@ -1,25 +1,56 @@
+
 package com.comp2042.model.powerup;
 
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.Snake;
+
 import com.comp2042.util.DefaultRandomSource;
 import com.comp2042.util.RandomSource;
+import com.comp2042.util.ResourceLoader;
+
 import javafx.scene.image.Image;
 
 public class BlueCoin extends Coin {
-    private Image image = new Image("resources/views/res/bluecoin.png");
 
-    public BlueCoin(int x, int y, Snake snek, Obstacle obstacle) {
-        this(x, y, snek, obstacle, new DefaultRandomSource());
+    // B21 - Centralised resource loading.
+    private Image image = ResourceLoader.loadImage(
+            "resources/views/res/bluecoin.png"
+    );
+
+    public BlueCoin(
+            int x,
+            int y,
+            Snake snek,
+            Obstacle obstacle) {
+
+        this(
+                x,
+                y,
+                snek,
+                obstacle,
+                new DefaultRandomSource()
+        );
     }
 
-    public BlueCoin(int x, int y, Snake snek, Obstacle obstacle,
-                    RandomSource randomSource) {
-        super(x, y, snek, obstacle, randomSource);
+    public BlueCoin(
+            int x,
+            int y,
+            Snake snek,
+            Obstacle obstacle,
+            RandomSource randomSource) {
+
+        super(
+                x,
+                y,
+                snek,
+                obstacle,
+                randomSource
+        );
     }
 
-
+    @Override
     public Image getImage() {
+
         return image;
     }
 }
