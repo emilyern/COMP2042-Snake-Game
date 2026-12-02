@@ -6,7 +6,8 @@ public class PlaybackControl {
     private enum State {
         READY,
         RUNNING,
-        PAUSED
+        PAUSED,
+        DISPOSED
     }
 
     private State state = State.READY;
@@ -27,7 +28,10 @@ public class PlaybackControl {
 
     public boolean onArrow(boolean finished) {
 
-        if (finished || state == State.PAUSED) {
+        if (finished
+                || state == State.PAUSED
+                || state == State.DISPOSED) {
+
             return false;
         }
 
@@ -43,7 +47,8 @@ public class PlaybackControl {
 
     public void onPauseKey(boolean finished) {
 
-        if (finished) {
+        if (finished || state == State.DISPOSED) {
+
             return;
         }
 
@@ -63,19 +68,51 @@ public class PlaybackControl {
 
                 state = State.RUNNING;
                 break;
+
+            case DISPOSED:
+                break;
         }
     }
 
     public void reset() {
+
+        // Disposed sessions cannot be restarted.
+        if (state == State.DISPOSED) {
+
+            return;
+        }
 
         stop.run();
 
         state = State.READY;
     }
 
-    // B14 - Extract existing exit behaviour for testing.
     public void onExit(Runnable navigateToMenu) {
 
-        navigateToMenu.run();
+        // Navigate only after successful disposal.
+        if (dispose()) {
+
+            navigateToMenu.run();
+        }
+    }
+
+    public boolean dispose() {
+
+        // Prevent duplicate disposal operations.
+        if (state == State.DISPOSED) {
+
+            return false;
+        }
+
+        state = State.DISPOSED;
+
+        stop.run();
+
+        return true;
+    }
+
+    public boolean isDisposed() {
+
+        return state == State.DISPOSED;
     }
 }
