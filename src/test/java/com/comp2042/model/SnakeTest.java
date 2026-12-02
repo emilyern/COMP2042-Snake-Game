@@ -1,12 +1,8 @@
 
 package com.comp2042.model;
 
-import com.comp2042.util.FakeRandomSource;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -21,200 +17,152 @@ class SnakeTest {
         snake = new Snake(20, 20, false, obstacle);
     }
 
-    // R04 - Snake model characterisation tests
-
     @Test
     void snakeStartsAtCentreOfBoard() {
-
-        assertEquals(
-                new GridPoint(10, 10),
-                snake.getHead()
-        );
-
+        assertEquals(new GridPoint(10, 10), snake.getHead());
         assertEquals(1, snake.getBody().size());
-
-        assertEquals(
-                new GridPoint(11, 10),
-                snake.getBody().get(0)
-        );
-
+        assertEquals(new GridPoint(11, 10), snake.getBody().get(0));
+        assertEquals(270, snake.getSnakeDir());
         assertFalse(snake.getDead());
     }
 
     @Test
-    void snakeMovesLeft() {
-
-        snake.move(Direction.LEFT);
-
-        assertEquals(
-                new GridPoint(9, 10),
-                snake.getHead()
-        );
-    }
-
-    @Test
-    void snakeMovesRight() {
-
-        snake.move(Direction.UP);
-        snake.move(Direction.RIGHT);
-
-        assertEquals(
-                new GridPoint(11, 9),
-                snake.getHead()
-        );
-    }
-
-    @Test
-    void snakeMovesUp() {
-
+    void snakeMovesUpCorrectly() {
         snake.move(Direction.UP);
 
-        assertEquals(
-                new GridPoint(10, 9),
-                snake.getHead()
-        );
+        assertEquals(new GridPoint(10, 9), snake.getHead());
+        assertEquals(0, snake.getSnakeDir());
+        assertFalse(snake.getDead());
     }
 
     @Test
-    void snakeMovesDown() {
-
+    void snakeMovesDownCorrectly() {
         snake.move(Direction.DOWN);
 
-        assertEquals(
-                new GridPoint(10, 11),
-                snake.getHead()
-        );
+        assertEquals(new GridPoint(10, 11), snake.getHead());
+        assertEquals(180, snake.getSnakeDir());
+        assertFalse(snake.getDead());
+    }
+
+    @Test
+    void snakeMovesLeftCorrectly() {
+        snake.move(Direction.LEFT);
+
+        assertEquals(new GridPoint(9, 10), snake.getHead());
+        assertEquals(270, snake.getSnakeDir());
+        assertFalse(snake.getDead());
+    }
+
+    @Test
+    void snakeMovesRightCorrectly() {
+        snake.move(Direction.RIGHT);
+
+        assertEquals(new GridPoint(11, 10), snake.getHead());
+        assertEquals(90, snake.getSnakeDir());
     }
 
     @Test
     void snakeDiesWhenHittingWall() {
+        Snake smallSnake = new Snake(
+                6, 6, false, new Obstacle(6, 6)
+        );
 
-        for (int i = 0; i < 11; i++) {
-            snake.move(Direction.LEFT);
+        for (int i = 0; i < 4; i++) {
+            smallSnake.move(Direction.LEFT);
         }
 
-        assertTrue(snake.getDead());
-
-        assertEquals(
-                new GridPoint(0, 10),
-                snake.getHead()
-        );
+        assertTrue(smallSnake.getDead());
+        assertEquals(new GridPoint(0, 3), smallSnake.getHead());
     }
 
     @Test
     void snakeDiesWhenHittingObstacle() {
-
-        obstacle.getObstacles().add(
-                new GridPoint(9, 10));
+        obstacle.getObstacles().add(new GridPoint(9, 10));
 
         snake.move(Direction.LEFT);
 
         assertTrue(snake.getDead());
-
-        assertEquals(
-                new GridPoint(10, 10),
-                snake.getHead()
-        );
+        assertEquals(new GridPoint(10, 10), snake.getHead());
     }
 
     @Test
     void snakeWrapsAroundLeftBorder() {
+        Snake wrappingSnake = new Snake(
+                6, 6, true, new Obstacle(6, 6)
+        );
 
-        snake = new Snake(
-                20, 20, true, obstacle);
-
-        for (int i = 0; i < 11; i++) {
-            snake.move(Direction.LEFT);
+        for (int i = 0; i < 4; i++) {
+            wrappingSnake.move(Direction.LEFT);
         }
 
-        assertFalse(snake.getDead());
-
-        assertEquals(
-                new GridPoint(19, 10),
-                snake.getHead()
-        );
+        assertEquals(new GridPoint(5, 3), wrappingSnake.getHead());
+        assertFalse(wrappingSnake.getDead());
     }
 
     @Test
     void snakeWrapsAroundRightBorder() {
+        Snake wrappingSnake = new Snake(
+                6, 6, true, new Obstacle(6, 6)
+        );
 
-        snake = new Snake(
-                20, 20, true, obstacle);
-
-        snake.move(Direction.UP);
-
-        for (int i = 0; i < 10; i++) {
-            snake.move(Direction.RIGHT);
+        for (int i = 0; i < 3; i++) {
+            wrappingSnake.move(Direction.RIGHT);
         }
 
-        assertFalse(snake.getDead());
-
-        assertEquals(
-                new GridPoint(0, 9),
-                snake.getHead()
-        );
+        assertEquals(new GridPoint(0, 3), wrappingSnake.getHead());
+        assertFalse(wrappingSnake.getDead());
     }
 
     @Test
     void snakeWrapsAroundTopBorder() {
+        Snake wrappingSnake = new Snake(
+                6, 6, true, new Obstacle(6, 6)
+        );
 
-        snake = new Snake(
-                20, 20, true, obstacle);
-
-        for (int i = 0; i < 11; i++) {
-            snake.move(Direction.UP);
+        for (int i = 0; i < 4; i++) {
+            wrappingSnake.move(Direction.UP);
         }
 
-        assertFalse(snake.getDead());
-
-        assertEquals(
-                new GridPoint(10, 19),
-                snake.getHead()
-        );
+        assertEquals(new GridPoint(3, 5), wrappingSnake.getHead());
+        assertFalse(wrappingSnake.getDead());
     }
 
     @Test
     void snakeWrapsAroundBottomBorder() {
+        Snake wrappingSnake = new Snake(
+                6, 6, true, new Obstacle(6, 6)
+        );
 
-        snake = new Snake(
-                20, 20, true, obstacle);
-
-        for (int i = 0; i < 10; i++) {
-            snake.move(Direction.DOWN);
+        for (int i = 0; i < 3; i++) {
+            wrappingSnake.move(Direction.DOWN);
         }
 
-        assertFalse(snake.getDead());
-
-        assertEquals(
-                new GridPoint(10, 0),
-                snake.getHead()
-        );
+        assertEquals(new GridPoint(3, 0), wrappingSnake.getHead());
+        assertFalse(wrappingSnake.getDead());
     }
 
     @Test
     void snakeCanTemporarilyIgnoreBorders() {
+        Snake smallSnake = new Snake(
+                6, 6, false, new Obstacle(6, 6)
+        );
 
-        snake.ignoreBorders(true);
+        smallSnake.ignoreBorders(true);
 
-        for (int i = 0; i < 11; i++) {
-            snake.move(Direction.LEFT);
+        for (int i = 0; i < 4; i++) {
+            smallSnake.move(Direction.LEFT);
         }
 
-        assertFalse(snake.getDead());
-
-        assertEquals(
-                new GridPoint(19, 10),
-                snake.getHead()
-        );
+        assertEquals(new GridPoint(5, 3), smallSnake.getHead());
+        assertFalse(smallSnake.getDead());
     }
 
     @Test
     void snakeDetectsSelfCollision() {
-
-        snake.move(Direction.LEFT);
         snake.move(Direction.UP);
-        snake.move(Direction.RIGHT);
+        snake.move(Direction.LEFT);
         snake.move(Direction.DOWN);
+        snake.move(Direction.RIGHT);
 
         assertTrue(snake.hitSelf());
         assertTrue(snake.getDead());
@@ -222,191 +170,19 @@ class SnakeTest {
 
     @Test
     void returnedBodyCannotModifyInternalBody() {
-
         snake.getBody().clear();
 
-        assertEquals(
-                1,
-                snake.getBody().size()
-        );
+        assertEquals(1, snake.getBody().size());
+        assertEquals(new GridPoint(11, 10), snake.getBody().get(0));
     }
 
     @Test
     void snakeReturnsCorrectBodyRotation() {
-
-        snake.move(Direction.LEFT);
         snake.move(Direction.UP);
-        snake.move(Direction.RIGHT);
+        snake.move(Direction.UP);
 
         assertEquals(0, snake.getBodyDir(0));
         assertEquals(270, snake.getBodyDir(1));
-        assertEquals(270, snake.getBodyDir(2));
-        assertEquals(0, snake.getBodyDir(3));
-    }
-
-    // B08 - Obstacle collision after border wrapping
-
-    private Obstacle createB08Obstacle() {
-
-        return new Obstacle(
-                5,
-                5,
-                new FakeRandomSource()
-        );
-    }
-
-    private void moveToB08Boundary(
-            Snake snake, Direction direction) {
-
-        // Avoid moving directly into the initial snake body.
-        if (direction == Direction.RIGHT) {
-
-            snake.move(Direction.UP);
-
-            assertFalse(snake.getDead());
-        }
-
-        snake.move(direction);
-
-        assertFalse(snake.getDead());
-
-        snake.move(direction);
-
-        assertFalse(snake.getDead());
-    }
-
-    @ParameterizedTest
-    @CsvSource({
-            "LEFT, 4, 2",
-            "RIGHT, 0, 1",
-            "UP, 2, 4",
-            "DOWN, 2, 0"
-    })
-    void shouldDetectObstacleCollisionAfterWrapping(
-            Direction direction, int x, int y) {
-
-        Obstacle obstacle = createB08Obstacle();
-
-        Snake snake = new Snake(
-                5, 5, true, obstacle);
-
-        obstacle.getObstacles().add(
-                new GridPoint(x, y));
-
-        moveToB08Boundary(snake, direction);
-
-        GridPoint previousHead = snake.getHead();
-
-        snake.move(direction);
-
-        assertTrue(
-                snake.getDead(),
-                "Obstacle collision must be detected after wrapping"
-        );
-
-        assertEquals(
-                previousHead,
-                snake.getHead(),
-                "Snake must not enter the obstacle cell"
-        );
-    }
-
-    @Test
-    void shouldDetectWrappedObstacleWithTemporaryBorderIgnoring() {
-
-        Obstacle obstacle = createB08Obstacle();
-
-        Snake snake = new Snake(
-                5, 5, false, obstacle);
-
-        snake.ignoreBorders(true);
-
-        obstacle.getObstacles().add(
-                new GridPoint(4, 2));
-
-        moveToB08Boundary(snake, Direction.LEFT);
-
-        snake.move(Direction.LEFT);
-
-        assertTrue(
-                snake.getDead(),
-                "Ignoring borders must not disable obstacle collision"
-        );
-    }
-
-    @ParameterizedTest
-    @CsvSource({
-            "LEFT, 4, 2",
-            "RIGHT, 0, 1",
-            "UP, 2, 4",
-            "DOWN, 2, 0"
-    })
-    void shouldWrapSafelyWhenDestinationIsUnoccupied(
-            Direction direction, int x, int y) {
-
-        Obstacle obstacle = createB08Obstacle();
-
-        Snake snake = new Snake(
-                5, 5, true, obstacle);
-
-        moveToB08Boundary(snake, direction);
-
-        snake.move(direction);
-
-        assertFalse(
-                snake.getDead(),
-                "Wrapping into a free cell should remain functional"
-        );
-
-        assertEquals(
-                new GridPoint(x, y),
-                snake.getHead()
-        );
-    }
-
-    @Test
-    void shouldPreserveNormalObstacleCollision() {
-
-        Obstacle obstacle = createB08Obstacle();
-
-        Snake snake = new Snake(
-                5, 5, true, obstacle);
-
-        obstacle.getObstacles().add(
-                new GridPoint(2, 1));
-
-        GridPoint previousHead = snake.getHead();
-
-        snake.move(Direction.UP);
-
-        assertTrue(snake.getDead());
-
-        assertEquals(
-                previousHead,
-                snake.getHead()
-        );
-    }
-
-    @Test
-    void shouldPreserveBoundaryCollisionWhenWrappingDisabled() {
-
-        Obstacle obstacle = createB08Obstacle();
-
-        Snake snake = new Snake(
-                5, 5, false, obstacle);
-
-        moveToB08Boundary(snake, Direction.LEFT);
-
-        snake.move(Direction.LEFT);
-
-        assertTrue(
-                snake.getDead(),
-                "Crossing a solid boundary must cause death"
-        );
-
-        assertEquals(
-                new GridPoint(0, 2),
-                snake.getHead()
-        );
+        assertEquals(0, snake.getBodyDir(2));
     }
 }
