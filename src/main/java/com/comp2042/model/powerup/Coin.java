@@ -53,9 +53,7 @@ public class Coin {
                 occupied,
                 randomSource
         ).orElseThrow(
-                () -> new IllegalStateException(
-                        "No available position for coin placement"
-                )
+                NoAvailablePositionException::new
         );
     }
 
@@ -72,5 +70,14 @@ public class Coin {
     public Image getImage() {
 
         return image;
+    }
+
+    public static final class NoAvailablePositionException
+            extends IllegalStateException {
+
+        private NoAvailablePositionException() {
+
+            super("No available position for coin placement");
+        }
     }
 }
