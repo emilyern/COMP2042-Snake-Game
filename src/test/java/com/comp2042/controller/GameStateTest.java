@@ -89,4 +89,230 @@ class GameStateTest {
                 actions
         );
     }
+
+// B13 - Pause and resume behaviour
+
+    private static class PlaybackRecorder {
+
+        int playCalls;
+        int pauseCalls;
+        int stopCalls;
+
+        final PlaybackControl control =
+                new PlaybackControl(
+                        () -> playCalls++,
+                        () -> pauseCalls++,
+                        () -> stopCalls++
+                );
+    }
+
+    @Test
+    void shouldStartGameplayWithFirstArrowKey() {
+
+        PlaybackRecorder recorder =
+                new PlaybackRecorder();
+
+        assertTrue(recorder.control.onArrow(false));
+
+        assertEquals(1, recorder.playCalls);
+        assertEquals(0, recorder.pauseCalls);
+        assertEquals(0, recorder.stopCalls);
+    }
+
+    @Test
+    void shouldNotStartOrStopGameWhenPressingPBeforeStart() {
+
+        PlaybackRecorder recorder =
+                new PlaybackRecorder();
+
+        recorder.control.onPauseKey(false);
+
+        assertEquals(0, recorder.playCalls);
+        assertEquals(0, recorder.pauseCalls);
+        assertEquals(0, recorder.stopCalls);
+    }
+
+    @Test
+    void shouldPauseRunningGameWithoutStoppingAnimation() {
+
+        PlaybackRecorder recorder =
+                new PlaybackRecorder();
+
+        recorder.control.onArrow(false);
+
+        recorder.control.onPauseKey(false);
+
+        assertEquals(1, recorder.playCalls);
+        assertEquals(1, recorder.pauseCalls);
+
+        assertEquals(
+                0,
+                recorder.stopCalls,
+                "Pausing must preserve animation progress"
+        );
+    }
+
+    @Test
+    void shouldResumeGameWhenPressingPAgain() {
+
+        PlaybackRecorder recorder =
+                new PlaybackRecorder();
+
+        recorder.control.onArrow(false);
+
+        recorder.control.onPauseKey(false);
+        recorder.control.onPauseKey(false);
+
+        assertEquals(2, recorder.playCalls);
+        assertEquals(1, recorder.pauseCalls);
+        assertEquals(0, recorder.stopCalls);
+    }
+
+    @Test
+    void shouldIgnoreArrowInputWhilePaused() {
+
+        PlaybackRecorder recorder =
+                new PlaybackRecorder();
+
+        recorder.control.onArrow(false);
+
+        recorder.control.onPauseKey(false);
+
+        boolean accepted =
+                recorder.control.onArrow(false);
+
+        assertFalse(
+                accepted,
+                "Arrow input must be ignored while paused"
+        );
+
+        assertEquals(
+                1,
+                recorder.playCalls,
+                "Arrow input must not resume gameplay"
+        );
+    }
+
+    @Test
+    void shouldResetPausedGameToReadyState() {
+
+        PlaybackRecorder recorder =
+                new PlaybackRecorder();
+
+        recorder.control.onArrow(false);
+
+        recorder.control.onPauseKey(false);
+
+        recorder.control.reset();
+
+        assertEquals(1, recorder.stopCalls);
+
+        // Pressing P after reset must not start gameplay.
+        recorder.control.onPauseKey(false);
+
+        assertEquals(1, recorder.playCalls);
+        assertEquals(1, recorder.pauseCalls);
+        assertEquals(1, recorder.stopCalls);
+
+        // First arrow after reset starts the new game.
+        assertTrue(recorder.control.onArrow(false));
+
+        assertEquals(2, recorder.playCalls);
+    }
+
+    @Test
+    void shouldIgnoreArrowInputWhenGameIsFinished() {
+
+        PlaybackRecorder recorder =
+                new PlaybackRecorder();
+
+        assertFalse(recorder.control.onArrow(true));
+
+        assertEquals(0, recorder.playCalls);
+        assertEquals(0, recorder.pauseCalls);
+        assertEquals(0, recorder.stopCalls);
+    }
+
+    @Test
+    void shouldIgnorePauseKeyWhenGameIsFinished() {
+
+        PlaybackRecorder recorder =
+                new PlaybackRecorder();
+
+        recorder.control.onArrow(false);
+
+        recorder.control.onPauseKey(true);
+
+        assertEquals(1, recorder.playCalls);
+        assertEquals(0, recorder.pauseCalls);
+        assertEquals(0, recorder.stopCalls);
+    }
+
+    @Test
+    void shouldNotResumePausedGameAfterGameFinishes() {
+
+        PlaybackRecorder recorder =
+                new PlaybackRecorder();
+
+        recorder.control.onArrow(false);
+
+        recorder.control.onPauseKey(false);
+
+        recorder.control.onPauseKey(true);
+
+        assertEquals(1, recorder.playCalls);
+        assertEquals(1, recorder.pauseCalls);
+        assertEquals(0, recorder.stopCalls);
+    }
+
+    @Test
+    void shouldSupportRepeatedPauseAndResumeOperations() {
+
+        PlaybackRecorder recorder =
+                new PlaybackRecorder();
+
+        recorder.control.onArrow(false);
+
+        for (int i = 0; i < 3; i++) {
+
+            recorder.control.onPauseKey(false);
+            recorder.control.onPauseKey(false);
+        }
+
+        assertEquals(4, recorder.playCalls);
+        assertEquals(3, recorder.pauseCalls);
+        assertEquals(0, recorder.stopCalls);
+    }
+
+    @Test
+    void shouldAcceptDirectionInputWithoutRestartingRunningGame() {
+
+        PlaybackRecorder recorder =
+                new PlaybackRecorder();
+
+        assertTrue(recorder.control.onArrow(false));
+        assertTrue(recorder.control.onArrow(false));
+        assertTrue(recorder.control.onArrow(false));
+
+        assertEquals(
+                1,
+                recorder.playCalls,
+                "Direction input must not repeatedly start animation"
+        );
+    }
+
+    @Test
+    void shouldStopAnimationWhenResettingGame() {
+
+        PlaybackRecorder recorder =
+                new PlaybackRecorder();
+
+        recorder.control.onArrow(false);
+
+        recorder.control.reset();
+
+        assertEquals(1, recorder.stopCalls);
+        assertEquals(1, recorder.playCalls);
+    }
+
 }

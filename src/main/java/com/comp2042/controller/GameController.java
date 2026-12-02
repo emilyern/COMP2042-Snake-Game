@@ -85,10 +85,7 @@ public class GameController {
     private final Timeline animation = new Timeline(
             new KeyFrame(Duration.seconds(1), event -> {
 
-                if (snek.getDead()
-                        || game.gameWon()
-                        || placementExhausted) {
-
+                if (isGameFinished()) {
                     return;
                 }
 
@@ -107,9 +104,8 @@ public class GameController {
 
                     wonAfterCollection = game.gameWon();
 
-                    // Do not generate another coin
-                    // when the game has already been won.
                     if (!wonAfterCollection) {
+
                         newCoin();
                     }
                 }
@@ -133,6 +129,13 @@ public class GameController {
             })
     );
 
+    private final PlaybackControl playbackControl =
+            new PlaybackControl(
+                    animation::play,
+                    animation::pause,
+                    animation::stop
+            );
+
     static void finishMovementTick(
             boolean wonAfterCollection,
             Runnable clearInput,
@@ -151,33 +154,49 @@ public class GameController {
         updateDisplay.run();
     }
 
+    // B13 - Centralised finished-game check.
+    private boolean isGameFinished() {
+
+        return snek.getDead()
+                || game.gameWon()
+                || placementExhausted;
+    }
+
     public void handle(KeyEvent event) {
 
+        // B13 - Explicit pause and resume toggle.
+        if (event.getCode().equals(KeyCode.P)) {
+
+            playbackControl.onPauseKey(
+                    isGameFinished()
+            );
+
+            return;
+        }
+
+        // B13 - Reject direction input while paused
+        // or when the game has finished.
         if (event.getCode().isArrowKey()) {
 
-            if (placementExhausted || game.gameWon()) {
+            if (!playbackControl.onArrow(
+                    isGameFinished())) {
+
                 return;
             }
 
-            animation.play();
-        }
-
-        Direction inputDirection = toDirection(
-                event.getCode()
-        );
-
-        if (inputState.tryChangeDirection(inputDirection)) {
-
-            gameView.turnDir(
-                    snek,
-                    inputState.getLastDirection(),
-                    inputState.getDirection()
+            Direction inputDirection = toDirection(
+                    event.getCode()
             );
-        }
 
-        if (event.getCode().equals(KeyCode.P)) {
+            if (inputState.tryChangeDirection(
+                    inputDirection)) {
 
-            animation.stop();
+                gameView.turnDir(
+                        snek,
+                        inputState.getLastDirection(),
+                        inputState.getDirection()
+                );
+            }
         }
 
         if (event.getCode().equals(KeyCode.TAB)) {
@@ -272,12 +291,11 @@ public class GameController {
 
         animation.jumpTo(Duration.ZERO);
 
-        animation.stop();
+        // B13 - Stop animation and restore READY state.
+        playbackControl.reset();
 
         placementExhausted = false;
 
-        // Clear old obstacles before generating
-        // the new snake and coin.
         obstacle.reset();
 
         snek = new Snake(
