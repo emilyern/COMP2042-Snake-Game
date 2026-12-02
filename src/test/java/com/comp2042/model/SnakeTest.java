@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -409,4 +410,297 @@ class SnakeTest {
                 snake.getHead()
         );
     }
+
+// B09 - Snake movement and growth contract
+
+    private Obstacle createB09Obstacle() {
+        return new Obstacle(
+                5, 5, new FakeRandomSource()
+        );
+    }
+
+    private Snake createB09Snake() {
+        return new Snake(
+                5, 5, false, createB09Obstacle()
+        );
+    }
+
+    @Test
+    void shouldPreserveLengthDuringNormalMovement() {
+
+        Snake snake = createB09Snake();
+
+        int initialSize = snake.getBody().size();
+
+        snake.move(Direction.LEFT);
+
+        assertEquals(
+                initialSize,
+                snake.getBody().size(),
+                "Normal movement must not increase snake length"
+        );
+    }
+
+    @Test
+    void shouldPreserveLengthDuringRepeatedMovements() {
+
+        Snake snake = createB09Snake();
+
+        int initialSize = snake.getBody().size();
+
+        snake.move(Direction.LEFT);
+        snake.move(Direction.UP);
+        snake.move(Direction.RIGHT);
+
+        assertEquals(
+                initialSize,
+                snake.getBody().size(),
+                "Repeated movements must preserve snake length"
+        );
+    }
+
+    @Test
+    void shouldPreserveLengthWhenMovingWithoutCollectingCoin() {
+
+        Snake snake = createB09Snake();
+
+        int initialSize = snake.getBody().size();
+
+        boolean collected = snake.move(
+                Direction.LEFT,
+                new GridPoint(0, 0)
+        );
+
+        assertFalse(collected);
+
+        assertEquals(
+                initialSize,
+                snake.getBody().size()
+        );
+    }
+
+    @Test
+    void shouldGrowByOneSegmentWhenCollectingCoin() {
+
+        Snake snake = createB09Snake();
+
+        int initialSize = snake.getBody().size();
+
+        boolean collected = snake.move(
+                Direction.LEFT,
+                new GridPoint(1, 2)
+        );
+
+        assertTrue(collected);
+
+        assertEquals(
+                initialSize + 1,
+                snake.getBody().size(),
+                "Collecting a coin must add exactly one segment"
+        );
+    }
+
+    @Test
+    void shouldNotModifyBodyDuringRepeatedCoinChecks() {
+
+        Snake snake = createB09Snake();
+
+        snake.move(
+                Direction.LEFT,
+                new GridPoint(1, 2)
+        );
+
+        List<GridPoint> previousBody =
+                List.copyOf(snake.getBody());
+
+        GridPoint coinPosition = new GridPoint(0, 0);
+
+        assertFalse(snake.ateCoinAt(coinPosition));
+        assertFalse(snake.ateCoinAt(coinPosition));
+
+        assertEquals(
+                previousBody,
+                snake.getBody(),
+                "Coin detection must not remove body segments"
+        );
+    }
+
+    @Test
+    void shouldDetectCoinWithoutModifyingBody() {
+
+        Snake snake = createB09Snake();
+
+        List<GridPoint> previousBody =
+                List.copyOf(snake.getBody());
+
+        assertTrue(snake.ateCoinAt(snake.getHead()));
+
+        assertEquals(
+                previousBody,
+                snake.getBody()
+        );
+    }
+
+    @Test
+    void shouldPreserveBodyAfterBoundaryCollision() {
+
+        Snake snake = createB09Snake();
+
+        GridPoint coinPosition = new GridPoint(0, 0);
+
+        snake.move(Direction.LEFT, coinPosition);
+        snake.move(Direction.LEFT, coinPosition);
+
+        GridPoint previousHead = snake.getHead();
+
+        List<GridPoint> previousBody =
+                List.copyOf(snake.getBody());
+
+        snake.move(Direction.LEFT, coinPosition);
+
+        assertTrue(snake.getDead());
+
+        assertEquals(previousHead, snake.getHead());
+
+        assertEquals(
+                previousBody,
+                snake.getBody(),
+                "Failed movement must not modify body state"
+        );
+    }
+
+    @Test
+    void shouldPreserveBodyAfterObstacleCollision() {
+
+        Obstacle obstacle = createB09Obstacle();
+
+        Snake snake = new Snake(
+                5, 5, false, obstacle
+        );
+
+        obstacle.getObstacles().add(
+                new GridPoint(1, 2)
+        );
+
+        GridPoint previousHead = snake.getHead();
+
+        List<GridPoint> previousBody =
+                List.copyOf(snake.getBody());
+
+        snake.move(
+                Direction.LEFT,
+                new GridPoint(0, 0)
+        );
+
+        assertTrue(snake.getDead());
+
+        assertEquals(previousHead, snake.getHead());
+
+        assertEquals(
+                previousBody,
+                snake.getBody(),
+                "Obstacle collision must not modify body state"
+        );
+    }
+
+    @Test
+    void shouldPreserveBodyAfterWrappedObstacleCollision() {
+
+        Obstacle obstacle = createB09Obstacle();
+
+        Snake snake = new Snake(
+                5, 5, true, obstacle
+        );
+
+        obstacle.getObstacles().add(
+                new GridPoint(4, 2)
+        );
+
+        GridPoint coinPosition = new GridPoint(0, 0);
+
+        snake.move(Direction.LEFT, coinPosition);
+        snake.move(Direction.LEFT, coinPosition);
+
+        GridPoint previousHead = snake.getHead();
+
+        List<GridPoint> previousBody =
+                List.copyOf(snake.getBody());
+
+        snake.move(Direction.LEFT, coinPosition);
+
+        assertTrue(snake.getDead());
+
+        assertEquals(previousHead, snake.getHead());
+
+        assertEquals(
+                previousBody,
+                snake.getBody(),
+                "Wrapped collision must preserve body state"
+        );
+    }
+
+    @Test
+    void shouldAllowMovementIntoVacatingTailCell() {
+
+        Snake snake = createB09Snake();
+
+        GridPoint previousTail =
+                snake.getBody().get(0);
+
+        int initialSize = snake.getBody().size();
+
+        snake.move(
+                Direction.RIGHT,
+                new GridPoint(0, 0)
+        );
+
+        assertFalse(
+                snake.getDead(),
+                "Movement into a vacating tail cell is permitted"
+        );
+
+        assertEquals(
+                previousTail,
+                snake.getHead()
+        );
+
+        assertEquals(
+                initialSize,
+                snake.getBody().size()
+        );
+    }
+
+    @Test
+    void shouldDetectCollisionWithNonTailBodySegment() {
+
+        Snake snake = createB09Snake();
+
+        // Grow the snake from two to three cells.
+        snake.move(
+                Direction.LEFT,
+                new GridPoint(1, 2)
+        );
+
+        GridPoint previousHead = snake.getHead();
+
+        List<GridPoint> previousBody =
+                List.copyOf(snake.getBody());
+
+        // Move into an occupied non-tail body cell.
+        snake.move(
+                Direction.RIGHT,
+                new GridPoint(0, 0)
+        );
+
+        assertTrue(
+                snake.getDead(),
+                "Collision with a non-tail segment must cause death"
+        );
+
+        assertEquals(previousHead, snake.getHead());
+
+        assertEquals(previousBody, snake.getBody());
+    }
+
 }
+
