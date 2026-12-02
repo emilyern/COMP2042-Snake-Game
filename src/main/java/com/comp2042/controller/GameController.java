@@ -377,6 +377,8 @@ public class GameController {
 
         inputState.reset();
 
+        gameView.resetTurns();
+
         game.resetScore();
 
         gameView.gameWon();
