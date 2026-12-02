@@ -85,10 +85,7 @@ public class GameController {
     private final Timeline animation = new Timeline(
             new KeyFrame(Duration.seconds(1), event -> {
 
-                if (snek.getDead()
-                        || game.gameWon()
-                        || placementExhausted) {
-
+                if (isGameFinished()) {
                     return;
                 }
 
@@ -132,7 +129,6 @@ public class GameController {
             })
     );
 
-    // B13 - Extract testable animation playback control.
     private final PlaybackControl playbackControl =
             new PlaybackControl(
                     animation::play,
@@ -158,35 +154,49 @@ public class GameController {
         updateDisplay.run();
     }
 
+    // B13 - Centralised finished-game check.
+    private boolean isGameFinished() {
+
+        return snek.getDead()
+                || game.gameWon()
+                || placementExhausted;
+    }
+
     public void handle(KeyEvent event) {
 
-        if (event.getCode().isArrowKey()) {
-
-            if (!playbackControl.onArrow(
-                    placementExhausted || game.gameWon())) {
-
-                return;
-            }
-        }
-
-        Direction inputDirection = toDirection(
-                event.getCode()
-        );
-
-        if (inputState.tryChangeDirection(inputDirection)) {
-
-            gameView.turnDir(
-                    snek,
-                    inputState.getLastDirection(),
-                    inputState.getDirection()
-            );
-        }
-
+        // B13 - Explicit pause and resume toggle.
         if (event.getCode().equals(KeyCode.P)) {
 
             playbackControl.onPauseKey(
-                    placementExhausted || game.gameWon()
+                    isGameFinished()
             );
+
+            return;
+        }
+
+        // B13 - Reject direction input while paused
+        // or when the game has finished.
+        if (event.getCode().isArrowKey()) {
+
+            if (!playbackControl.onArrow(
+                    isGameFinished())) {
+
+                return;
+            }
+
+            Direction inputDirection = toDirection(
+                    event.getCode()
+            );
+
+            if (inputState.tryChangeDirection(
+                    inputDirection)) {
+
+                gameView.turnDir(
+                        snek,
+                        inputState.getLastDirection(),
+                        inputState.getDirection()
+                );
+            }
         }
 
         if (event.getCode().equals(KeyCode.TAB)) {
@@ -281,6 +291,7 @@ public class GameController {
 
         animation.jumpTo(Duration.ZERO);
 
+        // B13 - Stop animation and restore READY state.
         playbackControl.reset();
 
         placementExhausted = false;
