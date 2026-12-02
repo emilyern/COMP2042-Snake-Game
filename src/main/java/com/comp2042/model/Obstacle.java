@@ -28,6 +28,7 @@ public class Obstacle {
     }
 
 
+
     public void newObstacles(Snake snek, Coin coin, int amount) {
 
         generateObstacles(snek, coin.getPos(), amount);
@@ -52,7 +53,8 @@ public class Obstacle {
 
             } while (coinPosition.equals(p)
                     || snek.getBody().contains(p)
-                    || snek.getHead().equals(p));
+                    || snek.getHead().equals(p)
+                    || obstacles.contains(p));
 
             obstacles.add(p);
         }
