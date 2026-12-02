@@ -25,6 +25,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.stage.Screen;
 
+import java.util.List;
+
 public class GameView {
 
     public Canvas gridCanvas;
@@ -61,7 +63,11 @@ public class GameView {
 
     private final TurnTracker turnTracker;
 
-    // B20 - Extract sprite-generation responsibility.
+    // B20 - Reuse snapshot configuration.
+    private final SnapshotParameters snapshotParameters =
+            new SnapshotParameters();
+
+    // B20 - Cache rotated snake sprites.
     private final SpriteCache<Image> spriteCache =
             new SpriteCache<>(this::generateSprite);
 
@@ -72,6 +78,10 @@ public class GameView {
         this.turnTracker = TurnTracker.forBoard(
                 game.getWidth(),
                 game.getHeight()
+        );
+
+        snapshotParameters.setFill(
+                Color.TRANSPARENT
         );
     }
 
@@ -289,59 +299,21 @@ public class GameView {
             Obstacle obstacle,
             GraphicsContext gc) {
 
-        gc.setFill(game.getColor());
-
-        gc.fillRect(
-                0,
-                0,
-                gridCanvas.getWidth(),
-                gridCanvas.getHeight()
-        );
-
-        gc.drawImage(
-                coin.getImage(),
-                (coin.getPos().x()
-                        * game.getMultiplier())
-                        * fullScale,
-                (coin.getPos().y()
-                        * game.getMultiplier())
-                        * fullScale,
-                game.getMultiplier() * fullScale
-                        - 3 * fullScale,
-                game.getMultiplier() * fullScale
-                        - 3 * fullScale
-        );
-
-        int bodyIndex = 0;
-
-        for (GridPoint point : snek.getBody()) {
-
-            drawBody(
-                    snek,
-                    point,
-                    bodyIndex
-            );
-
-            bodyIndex++;
-        }
-
-        drawHead(snek);
+        // B20 - Reuse the common board-rendering pipeline.
+        drawGrid(coin, snek, gc);
 
         gc.setFill(obstacle.getColor());
+
+        double cellSize =
+                game.getMultiplier() * fullScale;
 
         for (GridPoint point : obstacle.getObstacles()) {
 
             gc.fillRect(
-                    point.x()
-                            * game.getMultiplier()
-                            * fullScale,
-                    point.y()
-                            * game.getMultiplier()
-                            * fullScale,
-                    game.getMultiplier()
-                            * fullScale,
-                    game.getMultiplier()
-                            * fullScale
+                    point.x() * cellSize,
+                    point.y() * cellSize,
+                    cellSize,
+                    cellSize
             );
         }
     }
@@ -360,37 +332,48 @@ public class GameView {
                 gridCanvas.getHeight()
         );
 
+        double cellSize =
+                game.getMultiplier() * fullScale;
+
+        double coinSize =
+                cellSize - 3 * fullScale;
+
         gc.drawImage(
                 coin.getImage(),
-                (coin.getPos().x()
-                        * game.getMultiplier())
-                        * fullScale,
-                (coin.getPos().y()
-                        * game.getMultiplier())
-                        * fullScale,
-                game.getMultiplier() * fullScale
-                        - 3 * fullScale,
-                game.getMultiplier() * fullScale
-                        - 3 * fullScale
+                coin.getPos().x() * cellSize,
+                coin.getPos().y() * cellSize,
+                coinSize,
+                coinSize
         );
 
-        int bodyIndex = 0;
+        // B20 - Retrieve the defensive body copy once.
+        List<GridPoint> body = snek.getBody();
 
-        for (GridPoint point : snek.getBody()) {
+        for (int index = 0;
+             index < body.size();
+             index++) {
 
             drawBody(
                     snek,
-                    point,
-                    bodyIndex
+                    body,
+                    body.get(index),
+                    index
             );
+        }
 
-            bodyIndex++;
+        // B17/B20 - Clear the tail turn only once per render.
+        if (!body.isEmpty()) {
+
+            turnTracker.clearTurn(
+                    body.get(0)
+            );
         }
 
         drawHead(snek);
     }
 
-    // B20 - Centralise sprite snapshot generation.
+    // B20 - Generate snapshots only when the cache
+    // does not contain the requested sprite.
     private Image generateSprite(
             SpriteType spriteType,
             int rotation) {
@@ -408,17 +391,15 @@ public class GameView {
 
         imageView.setRotate(rotation);
 
-        SnapshotParameters params =
-                new SnapshotParameters();
-
-        params.setFill(Color.TRANSPARENT);
-
-        return imageView.snapshot(params, null);
+        return imageView.snapshot(
+                snapshotParameters,
+                null
+        );
     }
 
     private void drawHead(Snake snek) {
 
-        // B20 - Delegate sprite generation.
+        // B20 - Retrieve the cached head sprite.
         Image rotatedImage = spriteCache.getSprite(
                 SpriteType.HEAD,
                 snek.getSnakeDir()
@@ -431,14 +412,13 @@ public class GameView {
                         fullScale
                 );
 
+        double cellSize =
+                game.getMultiplier() * fullScale;
+
         gc.drawImage(
                 rotatedImage,
-                (snek.getHead().x()
-                        * game.getMultiplier())
-                        * fullScale,
-                (snek.getHead().y()
-                        * game.getMultiplier())
-                        * fullScale,
+                snek.getHead().x() * cellSize,
+                snek.getHead().y() * cellSize,
                 headSize,
                 headSize
         );
@@ -446,12 +426,13 @@ public class GameView {
 
     private void drawBody(
             Snake snek,
+            List<GridPoint> body,
             GridPoint point,
             int index) {
 
         Image rotatedImage;
 
-        if (snek.getBody().size() <= 1) {
+        if (body.size() <= 1) {
 
             rotatedImage = spriteCache.getSprite(
                     SpriteType.TAIL,
@@ -460,26 +441,25 @@ public class GameView {
 
         } else if (index == 0) {
 
+            // B20 - Reuse positions from the body snapshot.
+            GridPoint tail = body.get(0);
+
+            GridPoint next = body.get(1);
+
             int rotateTail;
 
-            if (snek.getBody().get(1).x()
-                    == snek.getBody().get(0).x()
-                    && snek.getBody().get(1).y()
-                    == snek.getBody().get(0).y() - 1) {
+            if (next.x() == tail.x()
+                    && next.y() == tail.y() - 1) {
 
                 rotateTail = 0;
 
-            } else if (snek.getBody().get(1).x()
-                    == snek.getBody().get(0).x()
-                    && snek.getBody().get(1).y()
-                    == snek.getBody().get(0).y() + 1) {
+            } else if (next.x() == tail.x()
+                    && next.y() == tail.y() + 1) {
 
                 rotateTail = 180;
 
-            } else if (snek.getBody().get(1).x()
-                    == snek.getBody().get(0).x() - 1
-                    && snek.getBody().get(1).y()
-                    == snek.getBody().get(0).y()) {
+            } else if (next.x() == tail.x() - 1
+                    && next.y() == tail.y()) {
 
                 rotateTail = 270;
 
@@ -493,37 +473,36 @@ public class GameView {
                     rotateTail
             );
 
-        } else if (index > 0
-                && turnTracker.getTurn(point) != 0) {
-
-            rotatedImage = spriteCache.getSprite(
-                    SpriteType.TURN,
-                    90 * turnTracker.getTurn(point)
-            );
-
         } else {
 
-            rotatedImage = spriteCache.getSprite(
-                    SpriteType.BODY,
-                    snek.getBodyDir(index)
-            );
+            // B20 - Retrieve the recorded turn once.
+            int turn = turnTracker.getTurn(point);
+
+            if (turn != 0) {
+
+                rotatedImage = spriteCache.getSprite(
+                        SpriteType.TURN,
+                        90 * turn
+                );
+
+            } else {
+
+                rotatedImage = spriteCache.getSprite(
+                        SpriteType.BODY,
+                        snek.getBodyDir(index)
+                );
+            }
         }
 
-        // B17 - Clear obsolete tail turn information.
-        turnTracker.clearTurn(
-                snek.getBody().get(0)
-        );
+        double cellSize =
+                game.getMultiplier() * fullScale;
 
         gc.drawImage(
                 rotatedImage,
-                (point.x() * game.getMultiplier())
-                        * fullScale,
-                (point.y() * game.getMultiplier())
-                        * fullScale,
-                game.getMultiplier()
-                        * fullScale * fullScale,
-                game.getMultiplier()
-                        * fullScale * fullScale
+                point.x() * cellSize,
+                point.y() * cellSize,
+                cellSize * fullScale,
+                cellSize * fullScale
         );
     }
 
