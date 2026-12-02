@@ -21,6 +21,8 @@ class ScoreTrackerTest {
         }
     }
 
+    // B04 - Winning threshold calculation
+
     @Test
     void shouldNotWinBelowInitialThreshold() {
 
@@ -113,5 +115,111 @@ class ScoreTrackerTest {
 
         assertTrue(game.gameWon(),
                 "The player has exceeded the adjusted threshold");
+    }
+
+    // B05 - Maximum score reset
+
+    @Test
+    void shouldResetCollectedCoinCount() {
+
+        increaseScore(14);
+
+        assertTrue(game.gameWon());
+
+        game.resetScore();
+
+        assertFalse(game.gameWon(),
+                "Collected coin count must reset to zero");
+
+        increaseScore(13);
+
+        assertFalse(game.gameWon());
+
+        increaseScore(1);
+
+        assertTrue(game.gameWon());
+    }
+
+    @Test
+    void shouldResetDisplayedScorePoints() {
+
+        game.addPoints(50);
+
+        assertEquals(50, game.getScorePoints());
+
+        game.resetScore();
+
+        assertEquals(0, game.getScorePoints(),
+                "Displayed score points must reset to zero");
+    }
+
+    @Test
+    void shouldRestoreMaximumScoreAfterReset() {
+
+        game.decMaxScore(3);
+
+        game.resetScore();
+
+        increaseScore(13);
+
+        assertFalse(game.gameWon(),
+                "Original winning threshold must be restored");
+
+        increaseScore(1);
+
+        assertTrue(game.gameWon(),
+                "The player should win at the original threshold");
+    }
+
+    @Test
+    void shouldNotWinAtPreviouslyReducedThresholdAfterReset() {
+
+        game.decMaxScore(5);
+
+        game.resetScore();
+
+        increaseScore(9);
+
+        assertFalse(game.gameWon(),
+                "The reduced threshold must not persist after reset");
+    }
+
+    @Test
+    void shouldRestoreMaximumScoreAfterRepeatedResets() {
+
+        game.decMaxScore(3);
+        game.resetScore();
+
+        game.decMaxScore(5);
+        game.resetScore();
+
+        game.resetScore();
+
+        increaseScore(13);
+
+        assertFalse(game.gameWon(),
+                "Repeated resets must restore the original threshold");
+
+        increaseScore(1);
+
+        assertTrue(game.gameWon());
+    }
+
+    @Test
+    void shouldAllowObstacleThresholdAdjustmentAfterReset() {
+
+        game.decMaxScore(5);
+        game.resetScore();
+
+        game.decMaxScore(2);
+
+        increaseScore(11);
+
+        assertFalse(game.gameWon());
+
+        increaseScore(1);
+
+        assertTrue(game.gameWon(),
+                "Obstacle adjustment must remain functional after reset");
     }
 }
