@@ -10,6 +10,6 @@ public final class ScaleCalculator {
             double baseCellSize,
             double scale) {
 
-        return baseCellSize * scale * scale;
+        return baseCellSize * scale;
     }
 }
