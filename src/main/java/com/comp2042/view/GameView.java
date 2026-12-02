@@ -110,6 +110,7 @@ public class GameView {
         scoreLabel.setVisible(true);
     }
 
+
     public void scaleToFullscreen(
             boolean fullScreen,
             Stage primaryStage,
@@ -119,26 +120,26 @@ public class GameView {
 
         primaryStage.setFullScreen(fullScreen);
 
-        double xScaling =
+        double windowWidth =
                 Screen.getPrimary()
                         .getVisualBounds()
-                        .getHeight() / initY;
+                        .getWidth();
 
-        double yScaling =
+        double windowHeight =
                 Screen.getPrimary()
                         .getVisualBounds()
-                        .getWidth() / initX;
+                        .getHeight();
 
         if (fullScreen && !fullsize) {
 
-            if (xScaling < yScaling) {
-
-                fullScale = xScaling;
-
-            } else {
-
-                fullScale = yScaling;
-            }
+            fullScale = HudLayoutCalculator.calculateScale(
+                    windowWidth,
+                    windowHeight,
+                    initX,
+                    initY,
+                    HudLayoutCalculator.HUD_HEIGHT,
+                    HudLayoutCalculator.PADDING
+            );
 
             gridCanvas.setWidth(
                     gridCanvas.getWidth() * fullScale

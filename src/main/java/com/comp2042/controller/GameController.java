@@ -13,6 +13,7 @@ import com.comp2042.model.powerup.SilverCoin;
 import com.comp2042.util.DefaultRandomSource;
 import com.comp2042.util.RandomSource;
 import com.comp2042.view.GameView;
+import com.comp2042.view.HudLayoutCalculator;
 
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
@@ -43,12 +44,13 @@ public class GameController {
 
     private boolean placementExhausted = false;
 
-    public GameController(Snake snek,
-                          Coin coin,
-                          Game game,
-                          GameView gameView,
-                          Obstacle obstacle,
-                          Stage stage) {
+    public GameController(
+            Snake snek,
+            Coin coin,
+            Game game,
+            GameView gameView,
+            Obstacle obstacle,
+            Stage stage) {
 
         this(
                 snek,
@@ -61,13 +63,14 @@ public class GameController {
         );
     }
 
-    public GameController(Snake snek,
-                          Coin coin,
-                          Game game,
-                          GameView gameView,
-                          Obstacle obstacle,
-                          Stage stage,
-                          RandomSource randomSource) {
+    public GameController(
+            Snake snek,
+            Coin coin,
+            Game game,
+            GameView gameView,
+            Obstacle obstacle,
+            Stage stage,
+            RandomSource randomSource) {
 
         this.snek = snek;
         this.coin = coin;
@@ -92,7 +95,6 @@ public class GameController {
     private final Timeline animation = new Timeline(
             new KeyFrame(Duration.seconds(1), event -> {
 
-                // B15 - Stop animation if gameplay has ended.
                 if (checkGameTermination()) {
 
                     return;
@@ -119,8 +121,6 @@ public class GameController {
                     }
                 }
 
-                // B15 - Update the final display and terminate
-                // animation during the same movement tick.
                 completeMovementTick(wonAfterCollection);
             })
     );
@@ -194,11 +194,13 @@ public class GameController {
 
     public void handle(KeyEvent event) {
 
+        // Prevent disposed sessions from processing input.
         if (playbackControl.isDisposed()) {
 
             return;
         }
 
+        // Pause and resume gameplay.
         if (event.getCode().equals(KeyCode.P)) {
 
             playbackControl.onPauseKey(
@@ -208,6 +210,7 @@ public class GameController {
             return;
         }
 
+        // Process directional input.
         if (event.getCode().isArrowKey()) {
 
             if (!playbackControl.onArrow(
@@ -231,6 +234,7 @@ public class GameController {
             }
         }
 
+        // Reset the current game.
         if (event.getCode().equals(KeyCode.TAB)) {
 
             reset();
@@ -240,6 +244,7 @@ public class GameController {
             );
         }
 
+        // B18 - Extract fullscreen HUD font calculations.
         if (event.getCode().equals(KeyCode.PLUS)) {
 
             gameView.scaleToFullscreen(
@@ -251,18 +256,25 @@ public class GameController {
             );
 
             gameView.gameOverLabel.setStyle(
-                    "-fx-font-size: 50;"
+                    "-fx-font-size: "
+                            + HudLayoutCalculator.statusFontSize(true)
+                            + ";"
             );
 
             gameView.gameWonLabel.setStyle(
-                    "-fx-font-size: 50;"
+                    "-fx-font-size: "
+                            + HudLayoutCalculator.statusFontSize(true)
+                            + ";"
             );
 
             gameView.scoreLabel.setStyle(
-                    "-fx-font-size: 35;"
+                    "-fx-font-size: "
+                            + HudLayoutCalculator.scoreFontSize(true)
+                            + ";"
             );
         }
 
+        // B18 - Extract windowed HUD font calculations.
         if (event.getCode().equals(KeyCode.MINUS)) {
 
             gameView.scaleToFullscreen(
@@ -274,18 +286,25 @@ public class GameController {
             );
 
             gameView.gameOverLabel.setStyle(
-                    "-fx-font-size: 15;"
+                    "-fx-font-size: "
+                            + HudLayoutCalculator.statusFontSize(false)
+                            + ";"
             );
 
             gameView.gameWonLabel.setStyle(
-                    "-fx-font-size: 15;"
+                    "-fx-font-size: "
+                            + HudLayoutCalculator.statusFontSize(false)
+                            + ";"
             );
 
             gameView.scoreLabel.setStyle(
-                    "-fx-font-size: 15;"
+                    "-fx-font-size: "
+                            + HudLayoutCalculator.scoreFontSize(false)
+                            + ";"
             );
         }
 
+        // Dispose the current session before returning to menu.
         if (event.getCode().equals(KeyCode.ESCAPE)) {
 
             playbackControl.onExit(this::returnToMenu);
@@ -377,6 +396,7 @@ public class GameController {
 
         inputState.reset();
 
+        // B17 - Clear all previous turn information.
         gameView.resetTurns();
 
         game.resetScore();
@@ -447,8 +467,6 @@ public class GameController {
 
             placementExhausted = true;
 
-            // B15 - Centralise animation termination
-            // while preserving B10 placement protection.
             playbackControl.checkFinished(true);
 
             Alert alert = new Alert(
