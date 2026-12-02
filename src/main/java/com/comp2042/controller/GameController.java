@@ -154,7 +154,6 @@ public class GameController {
         updateDisplay.run();
     }
 
-    // B13 - Centralised finished-game check.
     private boolean isGameFinished() {
 
         return snek.getDead()
@@ -164,7 +163,6 @@ public class GameController {
 
     public void handle(KeyEvent event) {
 
-        // B13 - Explicit pause and resume toggle.
         if (event.getCode().equals(KeyCode.P)) {
 
             playbackControl.onPauseKey(
@@ -174,8 +172,6 @@ public class GameController {
             return;
         }
 
-        // B13 - Reject direction input while paused
-        // or when the game has finished.
         if (event.getCode().isArrowKey()) {
 
             if (!playbackControl.onArrow(
@@ -254,21 +250,27 @@ public class GameController {
             );
         }
 
+        // B14 - Extract existing exit operation.
         if (event.getCode().equals(KeyCode.ESCAPE)) {
 
-            MainMenuController mainMenuController =
-                    new MainMenuController();
-
-            mainMenuController
-                    .getViewManager()
-                    .getPrimaryStage()
-                    .show();
-
-            mainMenuController
-                    .getViewManager()
-                    .getGameStage()
-                    .close();
+            playbackControl.onExit(this::returnToMenu);
         }
+    }
+
+    private void returnToMenu() {
+
+        MainMenuController mainMenuController =
+                new MainMenuController();
+
+        mainMenuController
+                .getViewManager()
+                .getPrimaryStage()
+                .show();
+
+        mainMenuController
+                .getViewManager()
+                .getGameStage()
+                .close();
     }
 
     private Direction toDirection(KeyCode keyCode) {
@@ -291,7 +293,6 @@ public class GameController {
 
         animation.jumpTo(Duration.ZERO);
 
-        // B13 - Stop animation and restore READY state.
         playbackControl.reset();
 
         placementExhausted = false;

@@ -27,12 +27,10 @@ public class PlaybackControl {
 
     public boolean onArrow(boolean finished) {
 
-        // Ignore input when the game is finished or paused.
         if (finished || state == State.PAUSED) {
             return false;
         }
 
-        // Start animation only when the game is ready.
         if (state == State.READY) {
 
             play.run();
@@ -45,7 +43,6 @@ public class PlaybackControl {
 
     public void onPauseKey(boolean finished) {
 
-        // Finished games cannot be paused or resumed.
         if (finished) {
             return;
         }
@@ -53,7 +50,6 @@ public class PlaybackControl {
         switch (state) {
 
             case READY:
-                // Gameplay has not started.
                 break;
 
             case RUNNING:
@@ -75,5 +71,11 @@ public class PlaybackControl {
         stop.run();
 
         state = State.READY;
+    }
+
+    // B14 - Extract existing exit behaviour for testing.
+    public void onExit(Runnable navigateToMenu) {
+
+        navigateToMenu.run();
     }
 }
