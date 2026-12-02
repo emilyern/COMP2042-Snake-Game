@@ -107,9 +107,8 @@ public class GameController {
 
                     wonAfterCollection = game.gameWon();
 
-                    // Do not generate another coin
-                    // when the game has already been won.
                     if (!wonAfterCollection) {
+
                         newCoin();
                     }
                 }
@@ -133,6 +132,14 @@ public class GameController {
             })
     );
 
+    // B13 - Extract testable animation playback control.
+    private final PlaybackControl playbackControl =
+            new PlaybackControl(
+                    animation::play,
+                    animation::pause,
+                    animation::stop
+            );
+
     static void finishMovementTick(
             boolean wonAfterCollection,
             Runnable clearInput,
@@ -155,11 +162,11 @@ public class GameController {
 
         if (event.getCode().isArrowKey()) {
 
-            if (placementExhausted || game.gameWon()) {
+            if (!playbackControl.onArrow(
+                    placementExhausted || game.gameWon())) {
+
                 return;
             }
-
-            animation.play();
         }
 
         Direction inputDirection = toDirection(
@@ -177,7 +184,9 @@ public class GameController {
 
         if (event.getCode().equals(KeyCode.P)) {
 
-            animation.stop();
+            playbackControl.onPauseKey(
+                    placementExhausted || game.gameWon()
+            );
         }
 
         if (event.getCode().equals(KeyCode.TAB)) {
@@ -272,12 +281,10 @@ public class GameController {
 
         animation.jumpTo(Duration.ZERO);
 
-        animation.stop();
+        playbackControl.reset();
 
         placementExhausted = false;
 
-        // Clear old obstacles before generating
-        // the new snake and coin.
         obstacle.reset();
 
         snek = new Snake(
