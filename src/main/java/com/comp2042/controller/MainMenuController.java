@@ -1,7 +1,6 @@
 
 package com.comp2042.controller;
 
-import com.comp2042.view.GameView;
 import com.comp2042.app.Main;
 import com.comp2042.app.ViewManager;
 import com.comp2042.model.Game;
@@ -10,40 +9,52 @@ import com.comp2042.model.Snake;
 import com.comp2042.model.powerup.Coin;
 import com.comp2042.util.DefaultRandomSource;
 import com.comp2042.util.RandomSource;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
+import com.comp2042.view.GameView;
+
+import javafx.fxml.FXML;
 import javafx.scene.Scene;
-import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
 public class MainMenuController {
 
-    private static final int X_VALUE = 20;
-    private static final int Y_VALUE = 20;
+    private static final int X = 20;
+    private static final int Y = 20;
+
     private static final boolean POWER_UP = true;
+
     private static final char DIFFICULTY = 'N';
 
-    private Scene gameScene;
+    private final ViewManager viewManager =
+            Main.getViewManager();
 
-    private ViewManager viewManager = Main.getViewManager();
+    private Stage gameStage;
 
+    @FXML
     public void handleStart() {
-        viewManager.initGameStage();
 
-        Stage gameStage = viewManager.getGameStage();
-        launchSnake(gameStage);
+        gameStage = new Stage();
+
+        Scene gameScene = launchGame(gameStage);
+
         gameStage.setScene(gameScene);
+
         viewManager.getPrimaryStage().close();
+
         gameStage.show();
     }
 
-    private void launchSnake(Stage gameStage) {
+    private Scene launchGame(Stage stage) {
 
         Game game = new Game(
-                X_VALUE, Y_VALUE, POWER_UP, DIFFICULTY
+                X,
+                Y,
+                POWER_UP,
+                DIFFICULTY
         );
 
-        RandomSource randomSource = new DefaultRandomSource();
+        // R03 - Shared random source for the game session.
+        RandomSource randomSource =
+                new DefaultRandomSource();
 
         Obstacle obstacle = new Obstacle(
                 game.getWidth(),
@@ -68,51 +79,48 @@ public class MainMenuController {
 
         GameView gameView = new GameView(game);
 
-        GameController controller = new GameController(
+        GameController gameController =
+                new GameController(
+                        snek,
+                        coin,
+                        game,
+                        gameView,
+                        obstacle,
+                        stage,
+                        randomSource
+                );
+
+        // B18 - Create a structured gameplay scene
+        // with separate HUD and gameplay areas.
+        Scene scene = gameView.createScene(
                 snek,
-                coin,
-                game,
-                gameView,
-                obstacle,
-                gameStage,
-                randomSource
+                coin
         );
 
-        StackPane gamePane = new StackPane();
-
-        gameScene = new Scene(
-                gamePane,
-                game.getWidth() * game.getMultiplier(),
-                game.getHeight() * game.getMultiplier()
+        scene.setOnKeyPressed(
+                gameController::handle
         );
 
-        gameScene.setOnKeyPressed(controller::handle);
-
-        gameView.makeScene(gameScene, snek, coin);
-
-        gamePane.getChildren().addAll(
-                gameView.gridCanvas,
-                gameView.gameOverLabel,
-                gameView.gameWonLabel,
-                gameView.scoreLabel
-        );
-
-        gamePane.setPadding(new Insets(20));
-
-        gamePane.setAlignment(gameView.gameOverLabel, Pos.TOP_CENTER);
-        gamePane.setAlignment(gameView.gameWonLabel, Pos.TOP_CENTER);
-        gamePane.setAlignment(gameView.scoreLabel, Pos.BOTTOM_CENTER);
+        return scene;
     }
 
     public ViewManager getViewManager() {
+
         return viewManager;
     }
 
+    public Stage getGameStage() {
+
+        return gameStage;
+    }
+
     public static int getxValue() {
-        return X_VALUE;
+
+        return X;
     }
 
     public static int getyValue() {
-        return Y_VALUE;
+
+        return Y;
     }
 }

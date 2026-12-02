@@ -39,16 +39,18 @@ public class GameController {
     private final RandomSource randomSource;
     private final CoinFactory coinFactory;
 
-    private final InputState inputState = new InputState();
+    private final InputState inputState =
+            new InputState();
 
     private boolean placementExhausted = false;
 
-    public GameController(Snake snek,
-                          Coin coin,
-                          Game game,
-                          GameView gameView,
-                          Obstacle obstacle,
-                          Stage stage) {
+    public GameController(
+            Snake snek,
+            Coin coin,
+            Game game,
+            GameView gameView,
+            Obstacle obstacle,
+            Stage stage) {
 
         this(
                 snek,
@@ -61,13 +63,14 @@ public class GameController {
         );
     }
 
-    public GameController(Snake snek,
-                          Coin coin,
-                          Game game,
-                          GameView gameView,
-                          Obstacle obstacle,
-                          Stage stage,
-                          RandomSource randomSource) {
+    public GameController(
+            Snake snek,
+            Coin coin,
+            Game game,
+            GameView gameView,
+            Obstacle obstacle,
+            Stage stage,
+            RandomSource randomSource) {
 
         this.snek = snek;
         this.coin = coin;
@@ -78,10 +81,16 @@ public class GameController {
 
         this.randomSource = randomSource;
 
-        this.coinFactory = new CoinFactory(randomSource);
+        this.coinFactory =
+                new CoinFactory(randomSource);
 
-        animation.setCycleCount(Animation.INDEFINITE);
-        animation.setRate(game.getSpeed());
+        animation.setCycleCount(
+                Animation.INDEFINITE
+        );
+
+        animation.setRate(
+                game.getSpeed()
+        );
 
         stage.addEventHandler(
                 WindowEvent.WINDOW_HIDDEN,
@@ -92,7 +101,6 @@ public class GameController {
     private final Timeline animation = new Timeline(
             new KeyFrame(Duration.seconds(1), event -> {
 
-                // B15 - Stop animation if gameplay has ended.
                 if (checkGameTermination()) {
 
                     return;
@@ -111,7 +119,8 @@ public class GameController {
 
                     game.incScore();
 
-                    wonAfterCollection = game.gameWon();
+                    wonAfterCollection =
+                            game.gameWon();
 
                     if (!wonAfterCollection) {
 
@@ -119,9 +128,9 @@ public class GameController {
                     }
                 }
 
-                // B15 - Update the final display and terminate
-                // animation during the same movement tick.
-                completeMovementTick(wonAfterCollection);
+                completeMovementTick(
+                        wonAfterCollection
+                );
             })
     );
 
@@ -132,7 +141,8 @@ public class GameController {
                     animation::stop
             );
 
-    private final EventHandler<WindowEvent> windowHiddenHandler =
+    private final EventHandler<WindowEvent>
+            windowHiddenHandler =
             event -> disposeSession();
 
     static void finishMovementTick(
@@ -166,20 +176,29 @@ public class GameController {
         playbackControl.completeTick(
                 () -> finishMovementTick(
                         wonAfterCollection,
+
                         inputState::clearKeyPressed,
-                        () -> !snek.getDead() || snek.hitSelf(),
+
+                        () -> !snek.getDead()
+                                || snek.hitSelf(),
+
                         () -> gameView.drawGrid(
                                 coin,
                                 snek,
                                 obstacle,
                                 gameView.gc
                         ),
+
                         () -> {
+
                             gameView.gameWon();
+
                             gameView.gameOver(snek);
+
                             gameView.updateScoreLabel();
                         }
                 ),
+
                 this::isGameFinished
         );
     }
@@ -194,11 +213,13 @@ public class GameController {
 
     public void handle(KeyEvent event) {
 
+        // Prevent disposed sessions from processing input.
         if (playbackControl.isDisposed()) {
 
             return;
         }
 
+        // Pause and resume gameplay.
         if (event.getCode().equals(KeyCode.P)) {
 
             playbackControl.onPauseKey(
@@ -208,6 +229,7 @@ public class GameController {
             return;
         }
 
+        // Process directional input.
         if (event.getCode().isArrowKey()) {
 
             if (!playbackControl.onArrow(
@@ -231,6 +253,7 @@ public class GameController {
             }
         }
 
+        // Reset the current game.
         if (event.getCode().equals(KeyCode.TAB)) {
 
             reset();
@@ -240,6 +263,8 @@ public class GameController {
             );
         }
 
+        // B18 - Delegate fullscreen presentation
+        // entirely to GameView.
         if (event.getCode().equals(KeyCode.PLUS)) {
 
             gameView.scaleToFullscreen(
@@ -249,20 +274,10 @@ public class GameController {
                     snek,
                     coin
             );
-
-            gameView.gameOverLabel.setStyle(
-                    "-fx-font-size: 50;"
-            );
-
-            gameView.gameWonLabel.setStyle(
-                    "-fx-font-size: 50;"
-            );
-
-            gameView.scoreLabel.setStyle(
-                    "-fx-font-size: 35;"
-            );
         }
 
+        // B18 - Delegate windowed presentation
+        // entirely to GameView.
         if (event.getCode().equals(KeyCode.MINUS)) {
 
             gameView.scaleToFullscreen(
@@ -272,23 +287,15 @@ public class GameController {
                     snek,
                     coin
             );
-
-            gameView.gameOverLabel.setStyle(
-                    "-fx-font-size: 15;"
-            );
-
-            gameView.gameWonLabel.setStyle(
-                    "-fx-font-size: 15;"
-            );
-
-            gameView.scoreLabel.setStyle(
-                    "-fx-font-size: 15;"
-            );
         }
 
+        // Dispose the current session before
+        // returning to the main menu.
         if (event.getCode().equals(KeyCode.ESCAPE)) {
 
-            playbackControl.onExit(this::returnToMenu);
+            playbackControl.onExit(
+                    this::returnToMenu
+            );
         }
     }
 
@@ -373,10 +380,13 @@ public class GameController {
                 randomSource
         );
 
-        animation.setRate(game.getSpeed());
+        animation.setRate(
+                game.getSpeed()
+        );
 
         inputState.reset();
 
+        // B17 - Clear previous turn information.
         gameView.resetTurns();
 
         game.resetScore();
@@ -397,16 +407,20 @@ public class GameController {
 
     private void powerCoin() {
 
-        animation.setRate(game.getSpeed());
+        animation.setRate(
+                game.getSpeed()
+        );
 
         snek.ignoreBorders(false);
 
         if (coin.getClass().equals(RainbowCoin.class)) {
 
-            RainbowCoin tempCoin = (RainbowCoin) coin;
+            RainbowCoin tempCoin =
+                    (RainbowCoin) coin;
 
             animation.setRate(
-                    game.getSpeed() + tempCoin.getSpeedBonus()
+                    game.getSpeed()
+                            + tempCoin.getSpeedBonus()
             );
 
         } else if (coin.getClass().equals(SilverCoin.class)) {
@@ -415,7 +429,9 @@ public class GameController {
                     snek,
                     coin,
                     randomSource.nextInt(
-                            game.getWidth() * game.getHeight() / 20
+                            game.getWidth()
+                                    * game.getHeight()
+                                    / 20
                     ) + 3
             );
 
@@ -428,7 +444,9 @@ public class GameController {
             snek.ignoreBorders(true);
         }
 
-        game.addPoints(coin.getPoints());
+        game.addPoints(
+                coin.getPoints()
+        );
     }
 
     private void newCoin() {
@@ -447,15 +465,15 @@ public class GameController {
 
             placementExhausted = true;
 
-            // B15 - Centralise animation termination
-            // while preserving B10 placement protection.
             playbackControl.checkFinished(true);
 
             Alert alert = new Alert(
                     Alert.AlertType.WARNING
             );
 
-            alert.setTitle("Placement unavailable");
+            alert.setTitle(
+                    "Placement unavailable"
+            );
 
             alert.setHeaderText(
                     "No available space for a new coin"
