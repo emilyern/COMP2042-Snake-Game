@@ -220,4 +220,211 @@ class GameLoopTest {
                 "Animation must stop before menu navigation"
         );
     }
+
+// B15 - Game Over animation loop
+
+    @Test
+    void shouldStopAnimationWhenGameFinishes() {
+
+        LoopRecorder recorder = new LoopRecorder();
+
+        recorder.control.onArrow(false);
+
+        assertTrue(recorder.control.checkFinished(true));
+
+        assertEquals(
+                1,
+                recorder.stopCalls,
+                "Animation must stop when gameplay finishes"
+        );
+    }
+
+    @Test
+    void shouldCompleteWinningDisplayBeforeStoppingAnimation() {
+
+        LoopRecorder recorder = new LoopRecorder();
+
+        recorder.control.onArrow(false);
+
+        recorder.control.completeTick(
+                () -> recorder.events.add("winDisplay"),
+                () -> true
+        );
+
+        assertEquals(
+                List.of("play", "winDisplay", "stop"),
+                recorder.events,
+                "Winning display must update before termination"
+        );
+    }
+
+    @Test
+    void shouldPreventDuplicateFinishOperations() {
+
+        LoopRecorder recorder = new LoopRecorder();
+
+        recorder.control.onArrow(false);
+
+        recorder.control.checkFinished(true);
+        recorder.control.checkFinished(true);
+        recorder.control.checkFinished(true);
+
+        assertEquals(
+                1,
+                recorder.stopCalls,
+                "Animation termination must occur only once"
+        );
+    }
+
+    @Test
+    void shouldIgnoreArrowInputAfterFinishing() {
+
+        LoopRecorder recorder = new LoopRecorder();
+
+        recorder.control.onArrow(false);
+
+        recorder.control.checkFinished(true);
+
+        assertFalse(
+                recorder.control.onArrow(false),
+                "Finished state must reject gameplay input"
+        );
+
+        assertEquals(1, recorder.playCalls);
+    }
+
+    @Test
+    void shouldIgnorePauseKeyAfterFinishing() {
+
+        LoopRecorder recorder = new LoopRecorder();
+
+        recorder.control.onArrow(false);
+
+        recorder.control.checkFinished(true);
+
+        recorder.control.onPauseKey(false);
+
+        assertEquals(1, recorder.playCalls);
+        assertEquals(0, recorder.pauseCalls);
+    }
+
+    @Test
+    void shouldAllowRestartAfterResettingFinishedGame() {
+
+        LoopRecorder recorder = new LoopRecorder();
+
+        recorder.control.onArrow(false);
+
+        recorder.control.checkFinished(true);
+
+        recorder.control.reset();
+
+        // Pressing P before starting must have no effect.
+        recorder.control.onPauseKey(false);
+
+        assertEquals(1, recorder.playCalls);
+
+        // Starting a new game must still be possible.
+        assertTrue(recorder.control.onArrow(false));
+
+        assertEquals(2, recorder.playCalls);
+    }
+
+    @Test
+    void shouldAllowDisposalOfFinishedGame() {
+
+        LoopRecorder recorder = new LoopRecorder();
+
+        recorder.control.onArrow(false);
+
+        recorder.control.checkFinished(true);
+
+        recorder.exit();
+
+        assertEquals(1, recorder.navigationCalls);
+
+        assertTrue(recorder.control.isDisposed());
+
+        assertFalse(recorder.control.onArrow(false));
+
+        assertEquals(
+                List.of("play", "stop", "stop", "navigate"),
+                recorder.events
+        );
+    }
+
+    @Test
+    void shouldNotReactivateDisposedGameThroughFinishOperation() {
+
+        LoopRecorder recorder = new LoopRecorder();
+
+        recorder.control.onArrow(false);
+
+        recorder.exit();
+
+        recorder.control.checkFinished(true);
+
+        assertTrue(recorder.control.isDisposed());
+
+        assertEquals(1, recorder.stopCalls);
+
+        assertFalse(recorder.control.onArrow(false));
+    }
+
+    @Test
+    void shouldNotStopAnimationWhileGameIsUnfinished() {
+
+        LoopRecorder recorder = new LoopRecorder();
+
+        recorder.control.onArrow(false);
+
+        assertFalse(recorder.control.checkFinished(false));
+
+        assertEquals(1, recorder.playCalls);
+        assertEquals(0, recorder.stopCalls);
+    }
+
+    @Test
+    void shouldCompleteNormalMovementTickWithoutStoppingAnimation() {
+
+        LoopRecorder recorder = new LoopRecorder();
+
+        recorder.control.onArrow(false);
+
+        recorder.control.completeTick(
+                () -> recorder.events.add("display"),
+                () -> false
+        );
+
+        assertEquals(
+                List.of("play", "display"),
+                recorder.events
+        );
+
+        assertEquals(0, recorder.stopCalls);
+    }
+
+    @Test
+    void shouldPreventResumingPausedGameAfterFinishing() {
+
+        LoopRecorder recorder = new LoopRecorder();
+
+        recorder.control.onArrow(false);
+
+        recorder.control.onPauseKey(false);
+
+        recorder.control.checkFinished(true);
+
+        recorder.control.onPauseKey(false);
+
+        assertEquals(
+                1,
+                recorder.playCalls,
+                "Finished games must not resume"
+        );
+
+        assertEquals(1, recorder.pauseCalls);
+        assertEquals(1, recorder.stopCalls);
+    }
+
 }

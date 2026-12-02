@@ -1,12 +1,15 @@
 
 package com.comp2042.controller;
 
+import java.util.function.BooleanSupplier;
+
 public class PlaybackControl {
 
     private enum State {
         READY,
         RUNNING,
         PAUSED,
+        FINISHED,
         DISPOSED
     }
 
@@ -30,6 +33,7 @@ public class PlaybackControl {
 
         if (finished
                 || state == State.PAUSED
+                || state == State.FINISHED
                 || state == State.DISPOSED) {
 
             return false;
@@ -47,7 +51,7 @@ public class PlaybackControl {
 
     public void onPauseKey(boolean finished) {
 
-        if (finished || state == State.DISPOSED) {
+        if (finished) {
 
             return;
         }
@@ -69,6 +73,7 @@ public class PlaybackControl {
                 state = State.RUNNING;
                 break;
 
+            case FINISHED:
             case DISPOSED:
                 break;
         }
@@ -76,7 +81,6 @@ public class PlaybackControl {
 
     public void reset() {
 
-        // Disposed sessions cannot be restarted.
         if (state == State.DISPOSED) {
 
             return;
@@ -89,7 +93,6 @@ public class PlaybackControl {
 
     public void onExit(Runnable navigateToMenu) {
 
-        // Navigate only after successful disposal.
         if (dispose()) {
 
             navigateToMenu.run();
@@ -98,7 +101,6 @@ public class PlaybackControl {
 
     public boolean dispose() {
 
-        // Prevent duplicate disposal operations.
         if (state == State.DISPOSED) {
 
             return false;
@@ -114,5 +116,36 @@ public class PlaybackControl {
     public boolean isDisposed() {
 
         return state == State.DISPOSED;
+    }
+
+    // B15 - Terminate animation when gameplay finishes.
+    public boolean checkFinished(boolean finished) {
+
+        if (state == State.DISPOSED
+                || state == State.FINISHED) {
+
+            return true;
+        }
+
+        if (finished) {
+
+            state = State.FINISHED;
+
+            stop.run();
+
+            return true;
+        }
+
+        return false;
+    }
+
+    // B15 - Preserve final display updates before termination.
+    public void completeTick(
+            Runnable updateDisplay,
+            BooleanSupplier finished) {
+
+        updateDisplay.run();
+
+        checkFinished(finished.getAsBoolean());
     }
 }
