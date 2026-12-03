@@ -13,16 +13,18 @@ import com.comp2042.util.ResourceLoader;
 import javafx.scene.image.Image;
 
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 
 public class Coin {
 
-    private GridPoint pos;
+    private final GridPoint pos;
 
-    // B21 - Centralised resource loading.
-    private Image image = ResourceLoader.loadImage(
-            "resources/views/res/redcoin.png"
-    );
+    // R07 - Store coin metadata centrally.
+    private final CoinType type;
+
+    // R07 - Load only the image belonging to this coin type.
+    private final Image image;
 
     public Coin(
             int x,
@@ -45,6 +47,35 @@ public class Coin {
             Snake snek,
             Obstacle obstacle,
             RandomSource randomSource) {
+
+        this(
+                x,
+                y,
+                snek,
+                obstacle,
+                randomSource,
+                CoinType.NORMAL
+        );
+    }
+
+    // R07 - Shared constructor for all coin types.
+    protected Coin(
+            int x,
+            int y,
+            Snake snek,
+            Obstacle obstacle,
+            RandomSource randomSource,
+            CoinType type) {
+
+        this.type = Objects.requireNonNull(
+                type,
+                "Coin type must not be null"
+        );
+
+        // B21/R07 - Centralised resource loading.
+        this.image = ResourceLoader.loadImage(
+                type.getImagePath()
+        );
 
         // B10 - Collect occupied board positions.
         Set<GridPoint> occupied = new HashSet<>(
@@ -75,14 +106,26 @@ public class Coin {
         return pos;
     }
 
+    public CoinType getType() {
+
+        return type;
+    }
+
+    // R07 - Delegate score points to coin metadata.
     public int getPoints() {
 
-        return 5;
+        return type.getPoints();
     }
 
     public Image getImage() {
 
         return image;
+    }
+
+    // R07 - Execute the assigned power-up strategy.
+    public void applyEffect(PowerUpContext context) {
+
+        type.applyEffect(context);
     }
 
     public static final class NoAvailablePositionException

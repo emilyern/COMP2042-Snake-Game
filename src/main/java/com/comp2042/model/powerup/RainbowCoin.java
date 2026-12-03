@@ -6,16 +6,8 @@ import com.comp2042.model.Snake;
 
 import com.comp2042.util.DefaultRandomSource;
 import com.comp2042.util.RandomSource;
-import com.comp2042.util.ResourceLoader;
-
-import javafx.scene.image.Image;
 
 public class RainbowCoin extends Coin {
-
-    // B21 - Centralised resource loading.
-    private Image image = ResourceLoader.loadImage(
-            "resources/views/res/rainbowcoin.png"
-    );
 
     public RainbowCoin(
             int x,
@@ -44,18 +36,14 @@ public class RainbowCoin extends Coin {
                 y,
                 snek,
                 obstacle,
-                randomSource
+                randomSource,
+                CoinType.RAINBOW
         );
     }
 
+    // R07 - Preserve compatibility with existing callers.
     public double getSpeedBonus() {
 
-        return 5;
-    }
-
-    @Override
-    public Image getImage() {
-
-        return image;
+        return CoinType.RAINBOW_SPEED_BONUS;
     }
 }

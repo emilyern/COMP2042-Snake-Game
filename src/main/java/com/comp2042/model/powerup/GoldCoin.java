@@ -6,16 +6,8 @@ import com.comp2042.model.Snake;
 
 import com.comp2042.util.DefaultRandomSource;
 import com.comp2042.util.RandomSource;
-import com.comp2042.util.ResourceLoader;
-
-import javafx.scene.image.Image;
 
 public class GoldCoin extends Coin {
-
-    // B21 - Centralised resource loading.
-    private Image image = ResourceLoader.loadImage(
-            "resources/views/res/goldcoin.png"
-    );
 
     public GoldCoin(
             int x,
@@ -44,19 +36,8 @@ public class GoldCoin extends Coin {
                 y,
                 snek,
                 obstacle,
-                randomSource
+                randomSource,
+                CoinType.GOLD
         );
-    }
-
-    @Override
-    public Image getImage() {
-
-        return image;
-    }
-
-    @Override
-    public int getPoints() {
-
-        return 15;
     }
 }
