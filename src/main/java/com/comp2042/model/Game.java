@@ -7,15 +7,8 @@ import java.util.Objects;
 
 public class Game {
 
-    // B22 - Replace magic numbers with named constants.
     private static final Color BOARD_COLOR =
             Color.web("feffe4");
-
-    private static final double EASY_SPEED = 8.5;
-
-    private static final double NORMAL_SPEED = 8.5;
-
-    private static final double HARD_SPEED = 13.0;
 
     private static final int LARGE_BOARD_HEIGHT_THRESHOLD = 50;
 
@@ -25,14 +18,10 @@ public class Game {
 
     private static final int INITIAL_SNAKE_LENGTH = 2;
 
-    // B22 - Single source of game-session configuration.
+    // B22/R08 - Immutable game-session configuration.
     private final GameConfig config;
 
     private final double multiplier;
-
-    private final double speed;
-
-    private final boolean noBorder;
 
     private int score;
 
@@ -40,7 +29,7 @@ public class Game {
 
     private int scorePoints;
 
-    // B22 - Preserve backward compatibility.
+    // Preserve the original constructor.
     public Game(
             int x,
             int y,
@@ -57,7 +46,7 @@ public class Game {
         );
     }
 
-    // B22 - Configuration-based game initialisation.
+    // Configuration-based game initialisation.
     public Game(GameConfig config) {
 
         this.config = Objects.requireNonNull(
@@ -65,45 +54,7 @@ public class Game {
                 "Game configuration must not be null"
         );
 
-        char difficulty = config.getDifficulty();
-
-        // B22 - Use descriptive speed constants.
-        switch (difficulty) {
-
-            case 'E':
-
-                speed = EASY_SPEED;
-
-                noBorder = true;
-
-                break;
-
-            case 'N':
-
-                speed = NORMAL_SPEED;
-
-                noBorder = false;
-
-                break;
-
-            case 'H':
-
-                speed = HARD_SPEED;
-
-                noBorder = false;
-
-                break;
-
-            default:
-
-                throw new IllegalArgumentException(
-                        "Invalid difficulty: "
-                                + difficulty
-                                + ". Expected E, N or H."
-                );
-        }
-
-        // B22 - Centralise cell-size calculation.
+        // B22 - Preserve the original cell-size calculation.
         multiplier = config.getHeight()
                 > LARGE_BOARD_HEIGHT_THRESHOLD
                 ? LARGE_BOARD_CELL_SIZE
@@ -117,7 +68,7 @@ public class Game {
         return config;
     }
 
-    // B22 - Centralise initial maximum-score calculation.
+    // B22 - Centralised maximum-score calculation.
     private int calculateInitialMaxScore() {
 
         return config.getWidth()
@@ -125,7 +76,7 @@ public class Game {
                 - INITIAL_SNAKE_LENGTH;
     }
 
-    // B04 - Correct win-threshold comparison.
+    // B04 - Preserve win-threshold correction.
     public boolean gameWon() {
 
         return score >= maxScore;
@@ -136,7 +87,7 @@ public class Game {
         score++;
     }
 
-    // B04 - Recalculate maximum score using
+    // B04 - Recalculate maximum score based on
     // the total number of obstacles.
     public void decMaxScore(int num) {
 
@@ -153,7 +104,7 @@ public class Game {
         return config.getHeight();
     }
 
-    // B05 - Restore maximum score when restarting.
+    // B05 - Restore the initial maximum score during reset.
     public void resetScore() {
 
         score = 0;
@@ -188,13 +139,17 @@ public class Game {
         return config.isPowerUp();
     }
 
+    // R08 - Delegate movement speed to Difficulty.
     public double getSpeed() {
 
-        return speed;
+        return config.getDifficultyProfile()
+                .getSpeed();
     }
 
+    // R08 - Delegate border behaviour to Difficulty.
     public boolean isNoBorder() {
 
-        return noBorder;
+        return config.getDifficultyProfile()
+                .isNoBorder();
     }
 }
