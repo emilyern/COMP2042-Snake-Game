@@ -1,6 +1,8 @@
 
 package com.comp2042.model;
 
+import java.util.Objects;
+
 public final class GameConfig {
 
     public static final int DEFAULT_WIDTH = 20;
@@ -9,10 +11,13 @@ public final class GameConfig {
 
     public static final boolean DEFAULT_POWER_UP = true;
 
+    // R08 - Preserve the existing legacy constant.
     public static final char DEFAULT_DIFFICULTY = 'N';
 
-    // B22 - Minimum dimensions required for initial
-    // snake placement and coin generation.
+    public static final Difficulty DEFAULT_DIFFICULTY_PROFILE =
+            Difficulty.fromCode(DEFAULT_DIFFICULTY);
+
+    // B22 - Minimum board dimensions.
     private static final int MIN_WIDTH = 3;
 
     private static final int MIN_HEIGHT = 1;
@@ -23,26 +28,44 @@ public final class GameConfig {
 
     private final boolean powerUp;
 
-    private final char difficulty;
+    // R08 - Replace primitive character with enum.
+    private final Difficulty difficulty;
 
+    // R08 - Preserve the legacy constructor.
     public GameConfig(
             int width,
             int height,
             boolean powerUp,
             char difficulty) {
 
-        // B22 - Validate configuration before assignment.
+        this(
+                width,
+                height,
+                powerUp,
+                Difficulty.fromCode(difficulty)
+        );
+    }
+
+    // R08 - Introduce type-safe configuration construction.
+    public GameConfig(
+            int width,
+            int height,
+            boolean powerUp,
+            Difficulty difficulty) {
+
+        // B22 - Preserve board-dimension validation.
         validateDimensions(width, height);
 
-        validateDifficulty(difficulty);
+        this.difficulty = Objects.requireNonNull(
+                difficulty,
+                "Difficulty must not be null"
+        );
 
         this.width = width;
 
         this.height = height;
 
         this.powerUp = powerUp;
-
-        this.difficulty = difficulty;
     }
 
     public static GameConfig defaults() {
@@ -51,7 +74,7 @@ public final class GameConfig {
                 DEFAULT_WIDTH,
                 DEFAULT_HEIGHT,
                 DEFAULT_POWER_UP,
-                DEFAULT_DIFFICULTY
+                DEFAULT_DIFFICULTY_PROFILE
         );
     }
 
@@ -76,7 +99,6 @@ public final class GameConfig {
             );
         }
 
-        // Use long multiplication to prevent integer overflow.
         long boardArea = (long) width * height;
 
         if (boardArea > Integer.MAX_VALUE) {
@@ -84,28 +106,6 @@ public final class GameConfig {
             throw new IllegalArgumentException(
                     "Board area exceeds the supported integer range"
             );
-        }
-    }
-
-    // B11/B22 - Centralise difficulty validation.
-    private static void validateDifficulty(
-            char difficulty) {
-
-        switch (difficulty) {
-
-            case 'E':
-            case 'N':
-            case 'H':
-
-                break;
-
-            default:
-
-                throw new IllegalArgumentException(
-                        "Invalid difficulty: "
-                                + difficulty
-                                + ". Expected E, N or H."
-                );
         }
     }
 
@@ -124,7 +124,14 @@ public final class GameConfig {
         return powerUp;
     }
 
+    // R08 - Preserve the existing character-based API.
     public char getDifficulty() {
+
+        return difficulty.getCode();
+    }
+
+    // R08 - Provide the new type-safe difficulty API.
+    public Difficulty getDifficultyProfile() {
 
         return difficulty;
     }
