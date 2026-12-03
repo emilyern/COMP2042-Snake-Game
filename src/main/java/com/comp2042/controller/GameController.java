@@ -5,25 +5,30 @@ import com.comp2042.model.Direction;
 import com.comp2042.model.Game;
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.Snake;
-import com.comp2042.model.powerup.BlueCoin;
+
 import com.comp2042.model.powerup.Coin;
 import com.comp2042.model.powerup.CoinFactory;
-import com.comp2042.model.powerup.RainbowCoin;
-import com.comp2042.model.powerup.SilverCoin;
+import com.comp2042.model.powerup.PowerUpContext;
+
 import com.comp2042.util.DefaultRandomSource;
 import com.comp2042.util.RandomSource;
+
 import com.comp2042.view.GameView;
 
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+
 import javafx.beans.value.ChangeListener;
 import javafx.event.EventHandler;
+
 import javafx.scene.control.Alert;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+
 import javafx.stage.Stage;
 import javafx.stage.WindowEvent;
+
 import javafx.util.Duration;
 
 import java.util.function.BooleanSupplier;
@@ -31,13 +36,19 @@ import java.util.function.BooleanSupplier;
 public class GameController {
 
     private Snake snek;
+
     private Coin coin;
+
     private GameView gameView;
+
     private Game game;
+
     private Stage stage;
+
     private Obstacle obstacle;
 
     private final RandomSource randomSource;
+
     private final CoinFactory coinFactory;
 
     private final InputState inputState =
@@ -45,7 +56,8 @@ public class GameController {
 
     private final FullscreenControl fullscreenControl;
 
-    private final ChangeListener<Boolean> fullscreenListener;
+    private final ChangeListener<Boolean>
+            fullscreenListener;
 
     private boolean placementExhausted = false;
 
@@ -78,32 +90,36 @@ public class GameController {
             RandomSource randomSource) {
 
         this.snek = snek;
+
         this.coin = coin;
+
         this.game = game;
+
         this.gameView = gameView;
-        this.stage = stage;
+
         this.obstacle = obstacle;
+
+        this.stage = stage;
 
         this.randomSource = randomSource;
 
         this.coinFactory =
                 new CoinFactory(randomSource);
 
-        // B19 - Separate stage requests from layout updates.
-        this.fullscreenControl = new FullscreenControl(
-                stage::isFullScreen,
+        // B19 - Centralised fullscreen control.
+        this.fullscreenControl =
+                new FullscreenControl(
+                        stage::isFullScreen,
+                        stage::setFullScreen,
+                        fullscreen ->
+                                this.gameView.applyFullscreenLayout(
+                                        fullscreen,
+                                        this.obstacle,
+                                        this.snek,
+                                        this.coin
+                                )
+                );
 
-                stage::setFullScreen,
-
-                fullscreen -> this.gameView.applyFullscreenLayout(
-                        fullscreen,
-                        this.obstacle,
-                        this.snek,
-                        this.coin
-                )
-        );
-
-        // B19 - Observe actual JavaFX fullscreen state.
         this.fullscreenListener =
                 (observable, oldValue, newValue) -> {
 
@@ -127,48 +143,59 @@ public class GameController {
                 game.getSpeed()
         );
 
+        // B14 - Dispose the session when the window closes.
         stage.addEventHandler(
                 WindowEvent.WINDOW_HIDDEN,
                 windowHiddenHandler
         );
     }
 
-    private final Timeline animation = new Timeline(
-            new KeyFrame(Duration.seconds(1), event -> {
+    private final Timeline animation =
+            new Timeline(
+                    new KeyFrame(
+                            Duration.seconds(1),
+                            event -> {
 
-                if (checkGameTermination()) {
+                                // B15 - Stop finished sessions.
+                                if (checkGameTermination()) {
 
-                    return;
-                }
+                                    return;
+                                }
 
-                boolean collected = snek.move(
-                        inputState.getDirection(),
-                        coin.getPos()
-                );
+                                // B09 - Atomic snake movement.
+                                boolean collected =
+                                        snek.move(
+                                                inputState.getDirection(),
+                                                coin.getPos()
+                                        );
 
-                boolean wonAfterCollection = false;
+                                boolean wonAfterCollection =
+                                        false;
 
-                if (collected) {
+                                if (collected) {
 
-                    powerCoin();
+                                    powerCoin();
 
-                    game.incScore();
+                                    game.incScore();
 
-                    wonAfterCollection =
-                            game.gameWon();
+                                    // B03 - Detect winning collection.
+                                    wonAfterCollection =
+                                            game.gameWon();
 
-                    if (!wonAfterCollection) {
+                                    if (!wonAfterCollection) {
 
-                        newCoin();
-                    }
-                }
+                                        newCoin();
+                                    }
+                                }
 
-                completeMovementTick(
-                        wonAfterCollection
-                );
-            })
-    );
+                                completeMovementTick(
+                                        wonAfterCollection
+                                );
+                            }
+                    )
+            );
 
+    // B13/B14/B15 - Playback lifecycle management.
     private final PlaybackControl playbackControl =
             new PlaybackControl(
                     animation::play,
@@ -180,6 +207,49 @@ public class GameController {
             windowHiddenHandler =
             event -> disposeSession();
 
+    // R07 - Adapt the current game session to the
+    // operations required by power-up strategies.
+    private final PowerUpContext powerUpContext =
+            new PowerUpContext() {
+
+                @Override
+                public void addSpeedBonus(double bonus) {
+
+                    animation.setRate(
+                            game.getSpeed() + bonus
+                    );
+                }
+
+                @Override
+                public void enableBorderWrapping() {
+
+                    snek.ignoreBorders(true);
+                }
+
+                @Override
+                public void generateObstacles() {
+
+                    // Preserve the existing obstacle
+                    // generation parameters.
+                    int amount = randomSource.nextInt(
+                            game.getWidth()
+                                    * game.getHeight() / 20
+                    ) + 3;
+
+                    obstacle.newObstacles(
+                            snek,
+                            coin,
+                            amount
+                    );
+
+                    // B04 - Recalculate using total obstacles.
+                    game.decMaxScore(
+                            obstacle.getObstacles().size()
+                    );
+                }
+            };
+
+    // B03 - Preserve testable movement-tick completion.
     static void finishMovementTick(
             boolean wonAfterCollection,
             Runnable clearInput,
@@ -211,19 +281,15 @@ public class GameController {
         playbackControl.completeTick(
                 () -> finishMovementTick(
                         wonAfterCollection,
-
                         inputState::clearKeyPressed,
-
                         () -> !snek.getDead()
                                 || snek.hitSelf(),
-
                         () -> gameView.drawGrid(
                                 coin,
                                 snek,
                                 obstacle,
                                 gameView.gc
                         ),
-
                         () -> {
 
                             gameView.gameWon();
@@ -233,7 +299,6 @@ public class GameController {
                             gameView.updateScoreLabel();
                         }
                 ),
-
                 this::isGameFinished
         );
     }
@@ -253,7 +318,7 @@ public class GameController {
             return;
         }
 
-        // Pause and resume gameplay.
+        // B13 - Explicit pause and resume.
         if (event.getCode().equals(KeyCode.P)) {
 
             playbackControl.onPauseKey(
@@ -263,21 +328,21 @@ public class GameController {
             return;
         }
 
-        // Process directional input.
         if (event.getCode().isArrowKey()) {
 
             if (!playbackControl.onArrow(
-                    isGameFinished())) {
+                    isGameFinished()
+            )) {
 
                 return;
             }
 
-            Direction inputDirection = toDirection(
-                    event.getCode()
-            );
+            Direction inputDirection =
+                    toDirection(event.getCode());
 
             if (inputState.tryChangeDirection(
-                    inputDirection)) {
+                    inputDirection
+            )) {
 
                 gameView.turnDir(
                         snek,
@@ -287,7 +352,6 @@ public class GameController {
             }
         }
 
-        // Reset the current game.
         if (event.getCode().equals(KeyCode.TAB)) {
 
             reset();
@@ -297,10 +361,11 @@ public class GameController {
             );
         }
 
-        // B19 - Handle fullscreen keyboard commands.
+        // B19 - Fullscreen keyboard controls.
         if (fullscreenControl.handleKey(
                 event.getCode(),
-                event.isShiftDown())) {
+                event.isShiftDown()
+        )) {
 
             event.consume();
 
@@ -309,8 +374,6 @@ public class GameController {
 
         if (event.getCode().equals(KeyCode.ESCAPE)) {
 
-            // Exit fullscreen first if ESC reaches
-            // the controller while fullscreen is active.
             if (stage.isFullScreen()) {
 
                 stage.setFullScreen(false);
@@ -320,7 +383,6 @@ public class GameController {
                 return;
             }
 
-            // Return to the menu from windowed mode.
             playbackControl.onExit(
                     this::returnToMenu
             );
@@ -351,8 +413,6 @@ public class GameController {
 
     private void detachSessionHandlers() {
 
-        // B19 - Remove fullscreen listener when
-        // the current game session ends.
         stage.fullScreenProperty().removeListener(
                 fullscreenListener
         );
@@ -420,7 +480,6 @@ public class GameController {
 
         inputState.reset();
 
-        // B17 - Clear previous turn information.
         gameView.resetTurns();
 
         game.resetScore();
@@ -439,44 +498,18 @@ public class GameController {
         );
     }
 
+    // R07 - Execute power-ups through polymorphic strategies.
     private void powerCoin() {
 
+        // Reset previous temporary power-up effects.
         animation.setRate(
                 game.getSpeed()
         );
 
         snek.ignoreBorders(false);
 
-        if (coin.getClass().equals(RainbowCoin.class)) {
-
-            RainbowCoin tempCoin =
-                    (RainbowCoin) coin;
-
-            animation.setRate(
-                    game.getSpeed()
-                            + tempCoin.getSpeedBonus()
-            );
-
-        } else if (coin.getClass().equals(SilverCoin.class)) {
-
-            obstacle.newObstacles(
-                    snek,
-                    coin,
-                    randomSource.nextInt(
-                            game.getWidth()
-                                    * game.getHeight()
-                                    / 20
-                    ) + 3
-            );
-
-            game.decMaxScore(
-                    obstacle.getObstacles().size()
-            );
-
-        } else if (coin.getClass().equals(BlueCoin.class)) {
-
-            snek.ignoreBorders(true);
-        }
+        // Delegate effect selection and execution.
+        coin.applyEffect(powerUpContext);
 
         game.addPoints(
                 coin.getPoints()
@@ -495,7 +528,9 @@ public class GameController {
                     game.isPowerUp()
             );
 
-        } catch (Coin.NoAvailablePositionException exception) {
+        } catch (
+                Coin.NoAvailablePositionException exception
+        ) {
 
             placementExhausted = true;
 
