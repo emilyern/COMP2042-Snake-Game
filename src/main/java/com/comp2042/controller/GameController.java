@@ -111,8 +111,7 @@ public class GameController {
         this.coinFactory =
                 new CoinFactory(randomSource);
 
-        // R11 - Inject gameplay operations into
-        // the independent game loop.
+        // R11 - Independent gameplay execution.
         this.gameLoop =
                 new GameLoop(
                         this::checkGameTermination,
@@ -138,8 +137,7 @@ public class GameController {
                                 )
                 );
 
-        // R10 - Inject gameplay operations into
-        // the independent keyboard input handler.
+        // R10/R12 - Delegate keyboard handling.
         this.inputHandler =
                 new InputHandler(
                         inputState,
@@ -148,7 +146,7 @@ public class GameController {
                         this::isGameFinished,
                         stage::isFullScreen,
                         () -> stage.setFullScreen(false),
-                        this::resetFromInput,
+                        this::reset,
                         this::recordTurn,
                         this::returnToMenu
                 );
@@ -183,8 +181,7 @@ public class GameController {
         );
     }
 
-    // R11 - JavaFX is responsible only for
-    // scheduling gameplay updates.
+    // R11 - JavaFX schedules gameplay updates.
     private final Timeline animation =
             new Timeline(
                     new KeyFrame(
@@ -205,8 +202,7 @@ public class GameController {
             windowHiddenHandler =
             event -> disposeSession();
 
-    // R07 - Adapt gameplay operations for
-    // independent power-up strategies.
+    // R07 - Adapt gameplay operations for power-up strategies.
     private final PowerUpContext powerUpContext =
             new PowerUpContext() {
 
@@ -238,7 +234,7 @@ public class GameController {
                             amount
                     );
 
-                    // B04 - Recalculate using total obstacles.
+                    // B04 - Recalculate total obstacle count.
                     game.decMaxScore(
                             obstacle.getObstacles().size()
                     );
@@ -251,8 +247,6 @@ public class GameController {
         gameLoop.tick();
     }
 
-    // R11 - Always use the current snake and coin,
-    // including after resetting the game.
     private boolean moveSnake() {
 
         return snek.move(
@@ -261,8 +255,7 @@ public class GameController {
         );
     }
 
-    // B03/R11 - Preserve the existing test interface
-    // while delegating the implementation to GameLoop.
+    // B03/R11 - Preserve existing regression-test interface.
     static void finishMovementTick(
             boolean wonAfterCollection,
             Runnable clearInput,
@@ -295,23 +288,30 @@ public class GameController {
                         inputState::clearKeyPressed,
                         () -> !snek.getDead()
                                 || snek.hitSelf(),
-                        () -> gameView.drawGrid(
+
+                        // R12 - Request rendering without
+                        // accessing GraphicsContext.
+                        () -> gameView.render(
                                 coin,
                                 snek,
-                                obstacle,
-                                gameView.gc
+                                obstacle
                         ),
-                        () -> {
 
-                            gameView.gameWon();
-
-                            gameView.gameOver(snek);
-
-                            gameView.updateScoreLabel();
-                        }
+                        // R12 - Request presentation updates.
+                        this::updateGamePresentation
                 ),
                 this::isGameFinished
         );
+    }
+
+    // R12 - Centralise presentation updates.
+    private void updateGamePresentation() {
+
+        gameView.gameWon();
+
+        gameView.gameOver(snek);
+
+        gameView.updateScoreLabel();
     }
 
     private boolean isGameFinished() {
@@ -322,8 +322,7 @@ public class GameController {
                 || playbackControl.isDisposed();
     }
 
-    // R10 - Delegate keyboard interpretation and
-    // command routing to InputHandler.
+    // R10 - Delegate keyboard-event interpretation.
     public void handle(KeyEvent event) {
 
         boolean consumed = inputHandler.handle(
@@ -337,7 +336,6 @@ public class GameController {
         }
     }
 
-    // R10 - Record only accepted direction changes.
     private void recordTurn(
             Direction previous,
             Direction current) {
@@ -346,16 +344,6 @@ public class GameController {
                 snek,
                 previous,
                 current
-        );
-    }
-
-    // R10 - Execute existing keyboard-reset behaviour.
-    private void resetFromInput() {
-
-        reset();
-
-        gameView.scoreLabel.setText(
-                "Score: " + game.getScorePoints()
         );
     }
 
@@ -438,17 +426,14 @@ public class GameController {
 
         game.resetScore();
 
-        gameView.gameWon();
+        // R12 - Reuse presentation-update logic.
+        updateGamePresentation();
 
-        gameView.gameOver(snek);
-
-        gameView.updateScoreLabel();
-
-        gameView.drawGrid(
+        // R12 - No direct GraphicsContext access.
+        gameView.render(
                 coin,
                 snek,
-                obstacle,
-                gameView.gc
+                obstacle
         );
     }
 
