@@ -1,5 +1,6 @@
-
 package com.comp2042.model.powerup;
+
+import com.comp2042.util.GameResources;
 
 import java.util.Objects;
 
@@ -7,35 +8,36 @@ public enum CoinType {
 
     NORMAL(
             5,
-            "/resources/views/res/redcoin.png",
+            GameResources.NORMAL_COIN,
             PowerUpEffect.NONE
     ),
 
     GOLD(
             15,
-            "/resources/views/res/goldcoin.png",
+            GameResources.GOLD_COIN,
             PowerUpEffect.NONE
     ),
 
     RAINBOW(
             5,
-            "/resources/views/res/rainbowcoin.png",
+            GameResources.RAINBOW_COIN,
             CoinType::applyRainbowEffect
     ),
 
     BLUE(
             5,
-            "/resources/views/res/bluecoin.png",
+            GameResources.BLUE_COIN,
             PowerUpContext::enableBorderWrapping
     ),
 
     SILVER(
             5,
-            "/resources/views/res/silvercoin.png",
+            GameResources.SILVER_COIN,
             PowerUpContext::generateObstacles
     );
 
-    public static final double RAINBOW_SPEED_BONUS = 5.0;
+    public static final double RAINBOW_SPEED_BONUS =
+            5.0;
 
     private final int points;
 
@@ -67,12 +69,9 @@ public enum CoinType {
 
     public void applyEffect(PowerUpContext context) {
 
-        effect.apply(
-                Objects.requireNonNull(
-                        context,
-                        "Power-up context must not be null"
-                )
-        );
+        Objects.requireNonNull(context);
+
+        effect.apply(context);
     }
 
     private static void applyRainbowEffect(
