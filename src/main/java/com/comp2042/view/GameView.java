@@ -1,6 +1,10 @@
 
 package com.comp2042.view;
 
+import com.comp2042.event.GameEvent;
+import com.comp2042.event.GameEventListener;
+import com.comp2042.event.GameEventType;
+
 import com.comp2042.model.Direction;
 import com.comp2042.model.Game;
 import com.comp2042.model.Obstacle;
@@ -11,17 +15,17 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 
 import javafx.scene.Scene;
-
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 
 import javafx.stage.Screen;
 
-public class GameView {
+// R13 - GameView implements the Observer interface.
+public class GameView implements GameEventListener {
 
     private final Game game;
 
-    // R12 - Dedicated rendering component.
+    // R12 - Dedicated board-rendering component.
     private final BoardRenderer boardRenderer;
 
     // R12 - Dedicated HUD presentation component.
@@ -35,7 +39,7 @@ public class GameView {
                 new BoardRenderer(game);
     }
 
-    // R12 - Coordinate scene layout.
+    // R12 - Coordinate scene creation and layout.
     public Scene createScene(
             Snake snek,
             Coin coin) {
@@ -69,7 +73,7 @@ public class GameView {
                 coin
         );
 
-        // R12 - Delegate HUD construction.
+        // R12 - Delegate HUD presentation.
         root.setTop(
                 hudView.getContainer()
         );
@@ -152,7 +156,7 @@ public class GameView {
         );
     }
 
-    // R12 - High-level rendering interface.
+    // R12 - High-level board-rendering interface.
     public void render(
             Coin coin,
             Snake snek,
@@ -178,12 +182,46 @@ public class GameView {
         );
     }
 
+    // B17/R12 - Clear previous turning information.
     public void resetTurns() {
 
         boardRenderer.resetTurns();
     }
 
-    // R12 - Delegate game-over presentation.
+    // =====================================================
+    // R13 - Observer Pattern integration
+    // =====================================================
+
+    // Receive immutable gameplay-presentation information.
+    @Override
+    public void onGameEvent(GameEvent event) {
+
+        // Only handle presentation-related notifications.
+        if (event.type()
+                != GameEventType.PRESENTATION_UPDATED) {
+
+            return;
+        }
+
+        // Preserve the existing presentation-update order.
+        hudView.showGameWon(
+                event.won()
+        );
+
+        hudView.showGameOver(
+                event.dead()
+        );
+
+        hudView.updateScore(
+                event.score()
+        );
+    }
+
+    // =====================================================
+    // Existing presentation compatibility methods
+    // =====================================================
+
+    // Preserve the existing game-over presentation interface.
     public void gameOver(Snake snek) {
 
         hudView.showGameOver(
@@ -191,7 +229,7 @@ public class GameView {
         );
     }
 
-    // R12 - Delegate victory presentation.
+    // Preserve the existing victory presentation interface.
     public void gameWon() {
 
         hudView.showGameWon(
@@ -199,7 +237,7 @@ public class GameView {
         );
     }
 
-    // R12 - Delegate score presentation.
+    // Preserve the existing score-presentation interface.
     public void updateScoreLabel() {
 
         hudView.updateScore(

@@ -1,8 +1,14 @@
 
 package com.comp2042.controller;
 
+import com.comp2042.event.GameEventDispatcher;
+import com.comp2042.event.GameEventListener;
+import com.comp2042.event.GameEventPublisher;
+import com.comp2042.event.GameEventType;
+
 import com.comp2042.model.Direction;
 import com.comp2042.model.Game;
+import com.comp2042.model.GameState;
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.Snake;
 
@@ -61,6 +67,13 @@ public class GameController {
     // R11 - Dedicated gameplay-tick execution.
     private final GameLoop gameLoop;
 
+    // R13 - Session-specific event dispatcher.
+    private final GameEventDispatcher eventDispatcher =
+            new GameEventDispatcher();
+
+    // R13 - Centralised gameplay-event publication.
+    private final GameEventPublisher eventPublisher;
+
     private final ChangeListener<Boolean>
             fullscreenListener;
 
@@ -111,13 +124,27 @@ public class GameController {
         this.coinFactory =
                 new CoinFactory(randomSource);
 
-        // R11 - Independent gameplay execution.
+        // R13 - Retrieve current gameplay information
+        // whenever an event is published.
+        this.eventPublisher =
+                new GameEventPublisher(
+                        eventDispatcher,
+                        () -> this.game.getScorePoints(),
+                        playbackControl::getState,
+                        () -> this.game.gameWon(),
+                        () -> this.snek.getDead()
+                );
+
+        // R13 - Register the presentation observer.
+        registerPresentationObservers();
+
+        // R11/R13 - Independent gameplay execution.
         this.gameLoop =
                 new GameLoop(
                         this::checkGameTermination,
                         this::moveSnake,
                         this::powerCoin,
-                        () -> this.game.incScore(),
+                        this::incrementCollectionScore,
                         () -> this.game.gameWon(),
                         this::newCoin,
                         this::completeMovementTick
@@ -137,7 +164,7 @@ public class GameController {
                                 )
                 );
 
-        // R10/R12 - Delegate keyboard handling.
+        // R10 - Delegate keyboard handling.
         this.inputHandler =
                 new InputHandler(
                         inputState,
@@ -234,14 +261,56 @@ public class GameController {
                             amount
                     );
 
-                    // B04 - Recalculate total obstacle count.
+                    // B04 - Recalculate using total obstacles.
                     game.decMaxScore(
                             obstacle.getObstacles().size()
                     );
                 }
             };
 
-    // R11 - Delegate each scheduled gameplay update.
+    // =====================================================
+    // R13 - Event subscriptions and presentation observers
+    // =====================================================
+
+    private void registerPresentationObservers() {
+
+        eventDispatcher.subscribe(
+                GameEventType.PRESENTATION_UPDATED,
+                gameView::onGameEvent
+        );
+    }
+
+    // R13 - Allow future features to register observers
+    // without exposing the dispatcher itself.
+    public boolean subscribe(
+            GameEventType type,
+            GameEventListener listener) {
+
+        if (playbackControl.isDisposed()) {
+
+            return false;
+        }
+
+        return eventDispatcher.subscribe(
+                type,
+                listener
+        );
+    }
+
+    public boolean unsubscribe(
+            GameEventType type,
+            GameEventListener listener) {
+
+        return eventDispatcher.unsubscribe(
+                type,
+                listener
+        );
+    }
+
+    // =====================================================
+    // R11 - Gameplay execution
+    // =====================================================
+
     private void runMovementTick() {
 
         gameLoop.tick();
@@ -252,6 +321,21 @@ public class GameController {
         return snek.move(
                 inputState.getDirection(),
                 coin.getPos()
+        );
+    }
+
+    // R13 - Publish collection notifications after the
+    // power-up and scoring operations have completed.
+    private void incrementCollectionScore() {
+
+        game.incScore();
+
+        eventPublisher.coinCollected(
+                coin.getType()
+        );
+
+        eventPublisher.publish(
+                GameEventType.SCORE_CHANGED
         );
     }
 
@@ -272,15 +356,32 @@ public class GameController {
         );
     }
 
+    // =====================================================
+    // B15/R13 - Game termination and lifecycle notifications
+    // =====================================================
+
     private boolean checkGameTermination() {
 
-        return playbackControl.checkFinished(
-                isGameFinished()
+        GameState previous =
+                playbackControl.getState();
+
+        boolean terminated =
+                playbackControl.checkFinished(
+                        isGameFinished()
+                );
+
+        eventPublisher.publishTransition(
+                previous
         );
+
+        return terminated;
     }
 
     private void completeMovementTick(
             boolean wonAfterCollection) {
+
+        GameState previous =
+                playbackControl.getState();
 
         playbackControl.completeTick(
                 () -> finishMovementTick(
@@ -289,29 +390,32 @@ public class GameController {
                         () -> !snek.getDead()
                                 || snek.hitSelf(),
 
-                        // R12 - Request rendering without
-                        // accessing GraphicsContext.
+                        // R12 - High-level rendering request.
                         () -> gameView.render(
                                 coin,
                                 snek,
                                 obstacle
                         ),
 
-                        // R12 - Request presentation updates.
+                        // R13 - Notify presentation observers.
                         this::updateGamePresentation
                 ),
                 this::isGameFinished
         );
+
+        // R13 - Publish the terminal event only after
+        // the final display update and lifecycle transition.
+        eventPublisher.publishTransition(
+                previous
+        );
     }
 
-    // R12 - Centralise presentation updates.
+    // R13 - Replace direct HUD updates with an event.
     private void updateGamePresentation() {
 
-        gameView.gameWon();
-
-        gameView.gameOver(snek);
-
-        gameView.updateScoreLabel();
+        eventPublisher.publish(
+                GameEventType.PRESENTATION_UPDATED
+        );
     }
 
     private boolean isGameFinished() {
@@ -322,8 +426,14 @@ public class GameController {
                 || playbackControl.isDisposed();
     }
 
-    // R10 - Delegate keyboard-event interpretation.
+    // =====================================================
+    // R10/R13 - Keyboard input and lifecycle events
+    // =====================================================
+
     public void handle(KeyEvent event) {
+
+        GameState previous =
+                playbackControl.getState();
 
         boolean consumed = inputHandler.handle(
                 event.getCode(),
@@ -334,6 +444,12 @@ public class GameController {
 
             event.consume();
         }
+
+        // R13 - Notify observers after successful
+        // start, pause or resume transitions.
+        eventPublisher.publishTransition(
+                previous
+        );
     }
 
     private void recordTurn(
@@ -347,9 +463,17 @@ public class GameController {
         );
     }
 
+    // =====================================================
+    // B14/R13 - Navigation and session disposal
+    // =====================================================
+
     private void returnToMenu() {
 
         detachSessionHandlers();
+
+        // InputHandler has already disposed PlaybackControl
+        // before invoking this navigation callback.
+        publishDisposalAndClear();
 
         MainMenuController mainMenuController =
                 new MainMenuController();
@@ -364,9 +488,33 @@ public class GameController {
 
     private void disposeSession() {
 
-        playbackControl.dispose();
+        try {
 
-        detachSessionHandlers();
+            // B14 - Dispose only once.
+            if (playbackControl.dispose()) {
+
+                publishDisposalAndClear();
+            }
+
+        } finally {
+
+            detachSessionHandlers();
+        }
+    }
+
+    // R13 - Notify observers before clearing subscriptions.
+    private void publishDisposalAndClear() {
+
+        try {
+
+            eventPublisher.publish(
+                    GameEventType.GAME_DISPOSED
+            );
+
+        } finally {
+
+            eventDispatcher.clear();
+        }
     }
 
     private void detachSessionHandlers() {
@@ -386,12 +534,19 @@ public class GameController {
         }
     }
 
+    // =====================================================
+    // Game reset
+    // =====================================================
+
     private void reset() {
 
         if (playbackControl.isDisposed()) {
 
             return;
         }
+
+        int previousScore =
+                game.getScorePoints();
 
         animation.jumpTo(Duration.ZERO);
 
@@ -426,18 +581,35 @@ public class GameController {
 
         game.resetScore();
 
-        // R12 - Reuse presentation-update logic.
+        // R13 - Publish the reset presentation snapshot.
         updateGamePresentation();
 
-        // R12 - No direct GraphicsContext access.
+        // R12 - Render the reset board.
         gameView.render(
                 coin,
                 snek,
                 obstacle
         );
+
+        // R13 - Notify score observers only when the
+        // reset operation changes the score.
+        if (previousScore != game.getScorePoints()) {
+
+            eventPublisher.publish(
+                    GameEventType.SCORE_CHANGED
+            );
+        }
+
+        // R13 - Publish reset after the session is ready.
+        eventPublisher.publish(
+                GameEventType.GAME_RESET
+        );
     }
 
-    // R07 - Execute polymorphic power-up strategies.
+    // =====================================================
+    // R07 - Power-up strategies
+    // =====================================================
+
     private void powerCoin() {
 
         animation.setRate(
@@ -452,6 +624,10 @@ public class GameController {
                 coin.getPoints()
         );
     }
+
+    // =====================================================
+    // Coin generation
+    // =====================================================
 
     private void newCoin() {
 
@@ -471,7 +647,15 @@ public class GameController {
 
             placementExhausted = true;
 
+            GameState previous =
+                    playbackControl.getState();
+
             playbackControl.checkFinished(true);
+
+            // R13 - Preserve lifecycle notification rules.
+            eventPublisher.publishTransition(
+                    previous
+            );
 
             Alert alert = new Alert(
                     Alert.AlertType.WARNING
