@@ -1,6 +1,7 @@
-
 package com.comp2042.app;
 
+import com.comp2042.util.GameLogger;
+import com.comp2042.util.GameResources;
 import com.comp2042.util.ResourceLoader;
 
 import javafx.fxml.FXMLLoader;
@@ -10,33 +11,36 @@ import javafx.scene.layout.AnchorPane;
 import javafx.stage.Stage;
 
 import java.io.IOException;
+import java.util.logging.Logger;
 
 public class ViewManager {
 
-    private Stage primaryStage = new Stage();
+    // R16 - Application initialisation diagnostics.
+    private static final Logger LOGGER =
+            GameLogger.getLogger(ViewManager.class);
+
+    private final Stage primaryStage =
+            new Stage();
 
     private AnchorPane root;
 
     private Stage gameStage;
 
-    // B21 - Load the application logo through
-    // the validated resource-loading utility.
-    private Image snakeLogo = ResourceLoader.loadImage(
-            "resources/views/res/SnakeLogoWhite.png"
-    );
+    private final Image snakeLogo =
+            ResourceLoader.loadImage(
+                    GameResources.APPLICATION_ICON
+            );
 
     public ViewManager() {
-
     }
 
     public void initalizeMainMenu() {
 
         try {
 
-            // B21 - Resolve and validate the FXML resource.
             FXMLLoader loader = new FXMLLoader(
                     ResourceLoader.requireUrl(
-                            "/resources/views/MainMenu.fxml"
+                            GameResources.MAIN_MENU_FXML
                     )
             );
 
@@ -44,15 +48,22 @@ public class ViewManager {
 
         } catch (IOException exception) {
 
-            // B21 - Stop initialisation when FXML loading fails.
+            // R16 - Report FXML loading failure.
+            GameLogger.error(
+                    LOGGER,
+                    "Unable to load main menu FXML: "
+                            + GameResources.MAIN_MENU_FXML,
+                    exception
+            );
+
             throw new IllegalStateException(
-                    "Failed to load main menu FXML: "
-                            + "/resources/views/MainMenu.fxml",
+                    "Unable to load main menu FXML",
                     exception
             );
         }
 
-        Scene mainScene = new Scene(root);
+        Scene mainScene =
+                new Scene(root);
 
         primaryStage.setScene(mainScene);
 
@@ -63,6 +74,12 @@ public class ViewManager {
         primaryStage.setTitle("Snake Game");
 
         primaryStage.show();
+
+        // R16 - Record successful initialisation.
+        GameLogger.info(
+                LOGGER,
+                "Main menu initialised successfully"
+        );
     }
 
     public Stage getPrimaryStage() {
