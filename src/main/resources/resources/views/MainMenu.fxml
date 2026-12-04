@@ -1,16 +1,179 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import java.net.URL?>
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.SVGPath?>
 
-<AnchorPane id="backgroundPane" maxHeight="400.0" maxWidth="550.0" minHeight="400.0" minWidth="550.0" prefHeight="400.0" prefWidth="550.0" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.comp2042.controller.MainMenuController">
-    <stylesheets>
-        <URL value="@styling.css" />
-    </stylesheets>
+<AnchorPane
+        prefWidth="560.0"
+        prefHeight="510.0"
+        styleClass="menu-root"
+        xmlns="http://javafx.com/javafx/25"
+        xmlns:fx="http://javafx.com/fxml/1"
+        fx:controller="com.comp2042.controller.MainMenuController">
+
     <children>
-        <Label id="title" alignment="CENTER" contentDisplay="CENTER" layoutY="110.0" prefHeight="35.0" prefWidth="550.0" text="Snake Game" textAlignment="CENTER" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" />
-        <Button fx:id="btn_start" layoutY="180.0" minHeight="40.0" minWidth="115.0" mnemonicParsing="false" onAction="#handleStart" prefHeight="40.0" prefWidth="115.0" styleClass="startAndQuitBtn" text="Start" textFill="WHITE" AnchorPane.leftAnchor="217.5" />
+
+        <VBox
+                alignment="CENTER"
+                spacing="14.0"
+                AnchorPane.topAnchor="0.0"
+                AnchorPane.bottomAnchor="0.0"
+                AnchorPane.leftAnchor="0.0"
+                AnchorPane.rightAnchor="0.0">
+
+            <padding>
+                <Insets
+                        top="28.0"
+                        right="30.0"
+                        bottom="28.0"
+                        left="30.0"/>
+            </padding>
+
+            <children>
+
+                <!-- F02 - Existing application icon -->
+
+                <StackPane
+                        maxWidth="126.0"
+                        maxHeight="126.0"
+                        styleClass="menu-logo-frame">
+
+                    <children>
+
+                        <ImageView
+                                fitWidth="100.0"
+                                fitHeight="100.0"
+                                preserveRatio="true"
+                                smooth="false">
+
+                            <image>
+                                <Image
+                                        url="@res/SnakeLogoWhite.png"/>
+                            </image>
+
+                        </ImageView>
+
+                    </children>
+
+                </StackPane>
+
+
+                <!-- F02 - Application title -->
+
+                <Label
+                        text="SNAKE GAME"
+                        styleClass="menu-title">
+
+                    <VBox.margin>
+                        <Insets
+                                top="5.0"
+                                bottom="15.0"/>
+                    </VBox.margin>
+
+                </Label>
+
+
+                <!-- Play Game -->
+
+                <Button
+                        id="playButton"
+                        text="Play Game"
+                        prefWidth="300.0"
+                        prefHeight="54.0"
+                        styleClass="menu-button"
+                        onAction="#handleStart">
+
+                    <graphic>
+
+                        <SVGPath
+                                id="playIcon"
+                                styleClass="menu-icon"
+                                content="M 5 3 L 19 12 L 5 21 Z"/>
+
+                    </graphic>
+
+                </Button>
+
+
+                <!-- How to Play -->
+
+                <Button
+                        id="instructionsButton"
+                        text="How to Play"
+                        prefWidth="300.0"
+                        prefHeight="54.0"
+                        styleClass="menu-button"
+                        onAction="#handleHowToPlay">
+
+                    <graphic>
+
+                        <SVGPath
+                                styleClass="menu-icon"
+                                content="M 12 2
+                                         A 10 10 0 1 1 12 22
+                                         A 10 10 0 1 1 12 2
+                                         M 9 9
+                                         C 9 5 16 5 16 9
+                                         C 16 12 12 12 12 15
+                                         M 12 18 L 12 18.2"/>
+
+                    </graphic>
+
+                </Button>
+
+
+                <!-- Settings -->
+
+                <Button
+                        id="settingsButton"
+                        text="Settings"
+                        prefWidth="300.0"
+                        prefHeight="54.0"
+                        styleClass="menu-button"
+                        onAction="#handleSettings">
+
+                    <graphic>
+
+                        <SVGPath
+                                styleClass="menu-icon"
+                                content="M 9 2
+                                         L 15 2
+                                         L 16 5
+                                         L 19 6
+                                         L 22 9
+                                         L 20 12
+                                         L 22 15
+                                         L 19 18
+                                         L 16 19
+                                         L 15 22
+                                         L 9 22
+                                         L 8 19
+                                         L 5 18
+                                         L 2 15
+                                         L 4 12
+                                         L 2 9
+                                         L 5 6
+                                         L 8 5
+                                         Z
+                                         M 12 8
+                                         A 4 4 0 1 1 12 16
+                                         A 4 4 0 1 1 12 8"/>
+
+                    </graphic>
+
+                </Button>
+
+            </children>
+
+        </VBox>
+
     </children>
+
 </AnchorPane>
