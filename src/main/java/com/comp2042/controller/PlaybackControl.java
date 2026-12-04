@@ -4,11 +4,12 @@ package com.comp2042.controller;
 import com.comp2042.model.GameState;
 import com.comp2042.model.GameStateMachine;
 
+import java.util.Objects;
+import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 
 public class PlaybackControl {
 
-    // R09 - Delegate lifecycle state management.
     private final GameStateMachine stateMachine =
             new GameStateMachine();
 
@@ -18,22 +19,57 @@ public class PlaybackControl {
 
     private final Runnable stop;
 
+    // R13 - Observe successful lifecycle transitions.
+    private final BiConsumer<GameState, GameState>
+            stateChanged;
+
+    // Preserve the existing constructor and regression tests.
     public PlaybackControl(
             Runnable play,
             Runnable pause,
             Runnable stop) {
+
+        this(
+                play,
+                pause,
+                stop,
+                (previous, current) -> {
+                    // No observer registered.
+                }
+        );
+    }
+
+    // R13 - Optional lifecycle observer.
+    public PlaybackControl(
+            Runnable play,
+            Runnable pause,
+            Runnable stop,
+            BiConsumer<GameState, GameState> stateChanged) {
 
         this.play = play;
 
         this.pause = pause;
 
         this.stop = stop;
+
+        this.stateChanged =
+                Objects.requireNonNull(stateChanged);
     }
 
-    // R09 - Expose the current lifecycle state.
     public GameState getState() {
 
         return stateMachine.getState();
+    }
+
+    // R13 - Notify only when the lifecycle state changes.
+    private void notifyStateChange(GameState previous) {
+
+        GameState current = stateMachine.getState();
+
+        if (previous != current) {
+
+            stateChanged.accept(previous, current);
+        }
     }
 
     // B13/R09 - Preserve movement-input acceptance.
@@ -45,12 +81,15 @@ public class PlaybackControl {
             return false;
         }
 
-        // Start only when the session is ready.
         if (stateMachine.canStart()) {
+
+            GameState previous = getState();
 
             play.run();
 
             stateMachine.start();
+
+            notifyStateChange(previous);
         }
 
         return true;
@@ -64,17 +103,23 @@ public class PlaybackControl {
             return;
         }
 
+        GameState previous = getState();
+
         if (stateMachine.canPause()) {
 
             pause.run();
 
             stateMachine.pause();
 
+            notifyStateChange(previous);
+
         } else if (stateMachine.canResume()) {
 
             play.run();
 
             stateMachine.resume();
+
+            notifyStateChange(previous);
         }
     }
 
@@ -86,12 +131,16 @@ public class PlaybackControl {
             return;
         }
 
+        GameState previous = getState();
+
         stop.run();
 
         stateMachine.reset();
+
+        notifyStateChange(previous);
     }
 
-    // B14 - Dispose before returning to the menu.
+    // B14 - Dispose before menu navigation.
     public void onExit(Runnable navigateToMenu) {
 
         if (dispose()) {
@@ -103,12 +152,16 @@ public class PlaybackControl {
     // B14/R09 - Preserve idempotent disposal.
     public boolean dispose() {
 
+        GameState previous = getState();
+
         if (!stateMachine.dispose()) {
 
             return false;
         }
 
         stop.run();
+
+        notifyStateChange(previous);
 
         return true;
     }
@@ -128,9 +181,13 @@ public class PlaybackControl {
 
         if (finished) {
 
+            GameState previous = getState();
+
             stateMachine.finish();
 
             stop.run();
+
+            notifyStateChange(previous);
 
             return true;
         }
@@ -138,8 +195,7 @@ public class PlaybackControl {
         return false;
     }
 
-    // B15 - Preserve display-update and
-    // termination-check ordering.
+    // B15 - Preserve display-update ordering.
     public void completeTick(
             Runnable updateDisplay,
             BooleanSupplier finished) {
