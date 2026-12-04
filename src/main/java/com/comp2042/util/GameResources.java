@@ -14,6 +14,9 @@ public final class GameResources {
     public static final String STYLESHEET =
             VIEW_ROOT + "styling.css";
 
+    public static final String HUD_STYLESHEET =
+            VIEW_ROOT + "hud.css";
+
     public static final String APPLICATION_ICON =
             IMAGE_ROOT + "SnakeLogoWhite.png";
 

@@ -1,6 +1,6 @@
-
 package com.comp2042.view;
 
+import com.comp2042.util.GameResources;
 import com.comp2042.util.ResourceLoader;
 
 import javafx.geometry.Pos;
@@ -11,7 +11,6 @@ import javafx.scene.layout.StackPane;
 
 public final class HudView {
 
-    // R12 - Encapsulate HUD components.
     private final Label scoreLabel;
 
     private final Label gameOverLabel;
@@ -22,38 +21,54 @@ public final class HudView {
 
     public HudView(int initialScore) {
 
-        // B21 - Preserve validated CSS loading.
+        // R15 - Centralised stylesheet definitions.
         String css = ResourceLoader.requireUrl(
-                "/resources/views/styling.css"
+                GameResources.STYLESHEET
         ).toExternalForm();
 
-        gameOverLabel = new Label("GAME OVER");
+        String hudCss = ResourceLoader.requireUrl(
+                GameResources.HUD_STYLESHEET
+        ).toExternalForm();
 
-        gameOverLabel.setId("gameOverLabel");
+        gameOverLabel =
+                new Label("GAME OVER");
+
+        gameOverLabel.setId(
+                "gameOverLabel"
+        );
 
         gameOverLabel.getStylesheets().add(css);
 
         gameOverLabel.setVisible(false);
 
-        gameWonLabel = new Label("YOU WON!");
+        gameWonLabel =
+                new Label("YOU WON!");
 
-        gameWonLabel.setId("gameWonLabel");
+        gameWonLabel.setId(
+                "gameWonLabel"
+        );
 
         gameWonLabel.getStylesheets().add(css);
 
         gameWonLabel.setVisible(false);
 
-        scoreLabel = new Label(
-                "Score: " + initialScore
+        scoreLabel =
+                new Label(
+                        "Score: " + initialScore
+                );
+
+        scoreLabel.setId(
+                "scoreLabel"
         );
 
-        scoreLabel.setId("scoreLabel");
-
-        scoreLabel.getStylesheets().add(css);
+        // R15 - Static font styling is defined in CSS.
+        scoreLabel.getStylesheets().addAll(
+                css,
+                hudCss
+        );
 
         scoreLabel.setVisible(true);
 
-        // B18 - Preserve HUD positioning.
         StackPane statusPane = new StackPane(
                 gameOverLabel,
                 gameWonLabel
@@ -98,7 +113,6 @@ public final class HudView {
         return container;
     }
 
-    // R12 - Update presentation without modifying game state.
     public void updateScore(int score) {
 
         scoreLabel.setText(
@@ -116,7 +130,7 @@ public final class HudView {
         gameWonLabel.setVisible(visible);
     }
 
-    // B18 - Preserve existing HUD font sizes.
+    // R15 - Retain dynamic fullscreen font sizing.
     public void applyFonts(boolean fullscreen) {
 
         double scoreSize =
@@ -130,8 +144,7 @@ public final class HudView {
                 );
 
         scoreLabel.setStyle(
-                "-fx-font-family: Arial;"
-                        + "-fx-font-size: "
+                "-fx-font-size: "
                         + scoreSize
                         + "px;"
         );

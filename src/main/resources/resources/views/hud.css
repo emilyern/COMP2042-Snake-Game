@@ -1,0 +1,5 @@
+/* R15 - Static HUD presentation styling. */
+
+#scoreLabel {
+    -fx-font-family: "Arial";
+}
