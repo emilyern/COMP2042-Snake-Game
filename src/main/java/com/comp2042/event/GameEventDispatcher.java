@@ -1,5 +1,6 @@
-
 package com.comp2042.event;
+
+import com.comp2042.util.GameLogger;
 
 import java.util.EnumMap;
 import java.util.LinkedHashSet;
@@ -7,21 +8,32 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.logging.Logger;
 
 public final class GameEventDispatcher {
 
-    // R13 - Group observers by their subscribed event type.
+    // R16 - Centralised event failure diagnostics.
+    private static final Logger LOGGER =
+            GameLogger.getLogger(
+                    GameEventDispatcher.class
+            );
+
     private final Map<GameEventType, Set<GameEventListener>>
             listeners = new EnumMap<>(GameEventType.class);
 
-    // R13 - Register an observer for a specific event.
     public boolean subscribe(
             GameEventType type,
             GameEventListener listener) {
 
-        Objects.requireNonNull(type, "Event type must not be null");
+        Objects.requireNonNull(
+                type,
+                "Event type must not be null"
+        );
 
-        Objects.requireNonNull(listener, "Listener must not be null");
+        Objects.requireNonNull(
+                listener,
+                "Listener must not be null"
+        );
 
         return listeners.computeIfAbsent(
                 type,
@@ -29,14 +41,19 @@ public final class GameEventDispatcher {
         ).add(listener);
     }
 
-    // R13 - Remove an existing subscription.
     public boolean unsubscribe(
             GameEventType type,
             GameEventListener listener) {
 
-        Objects.requireNonNull(type, "Event type must not be null");
+        Objects.requireNonNull(
+                type,
+                "Event type must not be null"
+        );
 
-        Objects.requireNonNull(listener, "Listener must not be null");
+        Objects.requireNonNull(
+                listener,
+                "Listener must not be null"
+        );
 
         Set<GameEventListener> registered =
                 listeners.get(type);
@@ -46,7 +63,8 @@ public final class GameEventDispatcher {
             return false;
         }
 
-        boolean removed = registered.remove(listener);
+        boolean removed =
+                registered.remove(listener);
 
         if (registered.isEmpty()) {
 
@@ -56,10 +74,12 @@ public final class GameEventDispatcher {
         return removed;
     }
 
-    // R13 - Notify observers synchronously.
     public void publish(GameEvent event) {
 
-        Objects.requireNonNull(event, "Event must not be null");
+        Objects.requireNonNull(
+                event,
+                "Event must not be null"
+        );
 
         Set<GameEventListener> registered =
                 listeners.get(event.type());
@@ -69,19 +89,38 @@ public final class GameEventDispatcher {
             return;
         }
 
-        // Use a snapshot so that subscriptions can be
-        // changed safely during event notification.
+        // R13 - Stable snapshot of registered observers.
         for (GameEventListener listener
                 : List.copyOf(registered)) {
 
-            listener.onGameEvent(event);
+            try {
+
+                listener.onGameEvent(event);
+
+            } catch (RuntimeException exception) {
+
+                // R16 - Report observer failures with context.
+                GameLogger.error(
+                        LOGGER,
+                        "Event listener failed for event: "
+                                + event.type()
+                                + ", listener: "
+                                + listener.getClass().getName(),
+                        exception
+                );
+
+                // Preserve the R13 fail-fast exception contract.
+                throw exception;
+            }
         }
     }
 
-    // R13 - Query the number of registered observers.
     public int listenerCount(GameEventType type) {
 
-        Objects.requireNonNull(type, "Event type must not be null");
+        Objects.requireNonNull(
+                type,
+                "Event type must not be null"
+        );
 
         Set<GameEventListener> registered =
                 listeners.get(type);
@@ -91,7 +130,6 @@ public final class GameEventDispatcher {
                 : registered.size();
     }
 
-    // R13 - Remove all session subscriptions.
     public void clear() {
 
         listeners.clear();
