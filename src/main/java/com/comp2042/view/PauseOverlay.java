@@ -37,13 +37,6 @@ public final class PauseOverlay extends StackPane {
                 "pause-title"
         );
 
-        Label subtitle =
-                new Label("Take a break!");
-
-        subtitle.getStyleClass().add(
-                "pause-subtitle"
-        );
-
         Button resumeButton =
                 new Button("Resume Game");
 
@@ -89,7 +82,6 @@ public final class PauseOverlay extends StackPane {
                 12,
                 pauseIcon,
                 title,
-                subtitle,
                 resumeButton,
                 menuButton,
                 instructions
@@ -112,7 +104,7 @@ public final class PauseOverlay extends StackPane {
         setPaused(false);
     }
 
-    // F01 - Attach the overlay to the existing board area.
+    // F01 - Attach the overlay to the game board.
     public void attachTo(Scene scene) {
 
         Objects.requireNonNull(scene);
