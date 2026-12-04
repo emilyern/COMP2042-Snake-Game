@@ -1,4 +1,3 @@
-
 package com.comp2042.view;
 
 import com.comp2042.model.Direction;
@@ -8,6 +7,7 @@ import com.comp2042.model.Obstacle;
 import com.comp2042.model.Snake;
 import com.comp2042.model.powerup.Coin;
 
+import com.comp2042.util.GameResources;
 import com.comp2042.util.ResourceLoader;
 import com.comp2042.util.ScaleCalculator;
 
@@ -30,39 +30,36 @@ public final class BoardRenderer {
 
     private double fullScale = 1.0;
 
-    // B21 - Preserve validated resource loading.
+    // R15 - Centralised sprite resource definitions.
     private final ImageView imageHead = new ImageView(
             ResourceLoader.loadImage(
-                    "resources/views/res/snakehead.png"
+                    GameResources.SNAKE_HEAD
             )
     );
 
     private final ImageView imageBody = new ImageView(
             ResourceLoader.loadImage(
-                    "resources/views/res/snakebody.png"
+                    GameResources.SNAKE_BODY
             )
     );
 
     private final ImageView imageTurn = new ImageView(
             ResourceLoader.loadImage(
-                    "resources/views/res/snaketurnleft.png"
+                    GameResources.SNAKE_TURN
             )
     );
 
     private final ImageView imageTail = new ImageView(
             ResourceLoader.loadImage(
-                    "resources/views/res/snaketail.png"
+                    GameResources.SNAKE_TAIL
             )
     );
 
-    // B17 - Preserve independent turn tracking.
     private final TurnTracker turnTracker;
 
-    // B20 - Reuse snapshot parameters.
     private final SnapshotParameters snapshotParameters =
             new SnapshotParameters();
 
-    // B20 - Preserve rotated sprite caching.
     private final SpriteCache<Image> spriteCache =
             new SpriteCache<>(this::generateSprite);
 
@@ -80,7 +77,6 @@ public final class BoardRenderer {
         );
     }
 
-    // R12 - Encapsulate canvas initialisation.
     public void initialiseCanvas() {
 
         canvas = new Canvas(
@@ -108,7 +104,6 @@ public final class BoardRenderer {
                 * game.getMultiplier();
     }
 
-    // R12 - Resize the rendering surface.
     public void resize(double scale) {
 
         fullScale = scale;
@@ -124,10 +119,10 @@ public final class BoardRenderer {
 
     private double getCellSize() {
 
-        return game.getMultiplier() * fullScale;
+        return game.getMultiplier()
+                * fullScale;
     }
 
-    // R12 - Render the complete board.
     public void render(
             Coin coin,
             Snake snek,
@@ -138,7 +133,6 @@ public final class BoardRenderer {
         drawObstacles(obstacle);
     }
 
-    // Preserve initial rendering without obstacles.
     public void render(
             Coin coin,
             Snake snek) {
@@ -180,11 +174,14 @@ public final class BoardRenderer {
 
     private void drawObstacles(Obstacle obstacle) {
 
-        gc.setFill(obstacle.getColor());
+        gc.setFill(
+                obstacle.getColor()
+        );
 
         double cellSize = getCellSize();
 
-        for (GridPoint point : obstacle.getObstacles()) {
+        for (GridPoint point
+                : obstacle.getObstacles()) {
 
             gc.fillRect(
                     point.x() * cellSize,
@@ -197,8 +194,8 @@ public final class BoardRenderer {
 
     private void drawSnake(Snake snek) {
 
-        // B20 - Retrieve the defensive body copy once.
-        List<GridPoint> body = snek.getBody();
+        List<GridPoint> body =
+                snek.getBody();
 
         for (int index = 0;
              index < body.size();
@@ -212,7 +209,6 @@ public final class BoardRenderer {
             );
         }
 
-        // B17/B20 - Clear the tail turn once per render.
         if (!body.isEmpty()) {
 
             turnTracker.clearTurn(
@@ -223,7 +219,6 @@ public final class BoardRenderer {
         drawHead(snek);
     }
 
-    // B20 - Generate snapshots only on cache misses.
     private Image generateSprite(
             SpriteType spriteType,
             int rotation) {
@@ -249,12 +244,12 @@ public final class BoardRenderer {
 
     private void drawHead(Snake snek) {
 
-        Image rotatedImage = spriteCache.getSprite(
-                SpriteType.HEAD,
-                snek.getSnakeDir()
-        );
+        Image rotatedImage =
+                spriteCache.getSprite(
+                        SpriteType.HEAD,
+                        snek.getSnakeDir()
+                );
 
-        // B16 - Preserve corrected head scaling.
         double headSize =
                 ScaleCalculator.calculateHeadSize(
                         game.getMultiplier(),
@@ -288,8 +283,6 @@ public final class BoardRenderer {
 
         double cellSize = getCellSize();
 
-        // Preserve existing body-sprite sizing.
-        // Further scaling corrections are outside R12.
         gc.drawImage(
                 rotatedImage,
                 point.x() * cellSize,
@@ -299,7 +292,6 @@ public final class BoardRenderer {
         );
     }
 
-    // R12 - Separate sprite selection from drawing.
     private Image selectBodySprite(
             Snake snek,
             List<GridPoint> body,
@@ -322,7 +314,8 @@ public final class BoardRenderer {
             );
         }
 
-        int turn = turnTracker.getTurn(point);
+        int turn =
+                turnTracker.getTurn(point);
 
         if (turn != 0) {
 
@@ -338,7 +331,6 @@ public final class BoardRenderer {
         );
     }
 
-    // R12 - Extract existing tail-rotation logic.
     private int calculateTailRotation(
             List<GridPoint> body) {
 

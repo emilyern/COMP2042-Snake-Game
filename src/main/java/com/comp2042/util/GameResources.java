@@ -1,0 +1,52 @@
+package com.comp2042.util;
+
+public final class GameResources {
+
+    private static final String VIEW_ROOT =
+            "/resources/views/";
+
+    private static final String IMAGE_ROOT =
+            VIEW_ROOT + "res/";
+
+    public static final String MAIN_MENU_FXML =
+            VIEW_ROOT + "MainMenu.fxml";
+
+    public static final String STYLESHEET =
+            VIEW_ROOT + "styling.css";
+
+    public static final String HUD_STYLESHEET =
+            VIEW_ROOT + "hud.css";
+
+    public static final String APPLICATION_ICON =
+            IMAGE_ROOT + "SnakeLogoWhite.png";
+
+    public static final String SNAKE_HEAD =
+            IMAGE_ROOT + "snakehead.png";
+
+    public static final String SNAKE_BODY =
+            IMAGE_ROOT + "snakebody.png";
+
+    public static final String SNAKE_TURN =
+            IMAGE_ROOT + "snaketurnleft.png";
+
+    public static final String SNAKE_TAIL =
+            IMAGE_ROOT + "snaketail.png";
+
+    public static final String NORMAL_COIN =
+            IMAGE_ROOT + "redcoin.png";
+
+    public static final String GOLD_COIN =
+            IMAGE_ROOT + "goldcoin.png";
+
+    public static final String RAINBOW_COIN =
+            IMAGE_ROOT + "rainbowcoin.png";
+
+    public static final String BLUE_COIN =
+            IMAGE_ROOT + "bluecoin.png";
+
+    public static final String SILVER_COIN =
+            IMAGE_ROOT + "silvercoin.png";
+
+    private GameResources() {
+    }
+}
