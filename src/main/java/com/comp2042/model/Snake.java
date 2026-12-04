@@ -1,4 +1,3 @@
-
 package com.comp2042.model;
 
 import com.comp2042.model.powerup.Coin;
@@ -6,116 +5,138 @@ import com.comp2042.model.powerup.Coin;
 import java.util.ArrayList;
 
 public class Snake {
+
     private boolean dead = false;
+
     private GridPoint head;
+
     private final ArrayList<GridPoint> body =
             new ArrayList<>();
 
-    // R06 - Delegate board geometry and wrapping.
     private final Board board;
+
+    private final Obstacle obstacle;
+
+    private final boolean noBorder;
+
     private boolean ignoreBorders = false;
-    private boolean noBorder;
-    private Obstacle obstacle;
-    private int snakeDir = 270;
+
+    // R17 - Descriptive field naming.
+    private int headRotation = 270;
 
     public Snake(
-            int x,
-            int y,
+            int width,
+            int height,
             boolean noBorder,
             Obstacle obstacle) {
 
-        // R06 - Replace separate board dimensions
-        // with a dedicated Board object.
-        this.board = new Board(x, y);
+        this.board = new Board(width, height);
+
         this.noBorder = noBorder;
+
         this.obstacle = obstacle;
+
         head = new GridPoint(
-                x / 2,
-                y / 2
+                width / 2,
+                height / 2
         );
 
         body.add(
                 new GridPoint(
-                        x / 2 + 1,
-                        y / 2
+                        width / 2 + 1,
+                        height / 2
                 )
         );
     }
 
-    // B09 - Preserve existing movement compatibility.
-    public void move(Direction dir) {
-        move(dir, null);
+    public void move(Direction direction) {
+
+        move(direction, null);
     }
 
     public boolean move(
-            Direction dir,
+            Direction direction,
             GridPoint coinPosition) {
+
         if (dead) {
+
             return false;
         }
 
         GridPoint nextHead = head.translate(
-                dir.getDx(),
-                dir.getDy()
+                direction.getDx(),
+                direction.getDy()
         );
 
-        // R06 - Delegate board-boundary checking.
+        // R06 - Delegate boundary handling to Board.
         if (board.isOutside(nextHead)) {
+
             if (!ignoreBorders && !noBorder) {
+
                 dead = true;
+
                 return false;
             }
 
-            // R06 - Delegate coordinate wrapping.
             nextHead = board.wrap(nextHead);
         }
 
-        // B08/R06 - Check obstacles after wrapping.
+        // R06 - Delegate obstacle collision checking.
         if (CollisionChecker.hitsObstacle(
                 nextHead,
-                obstacle.getObstacles()
-        )) {
+                obstacle.getObstacles())) {
 
             dead = true;
+
             return false;
         }
 
-        // B09 - Determine whether the snake will grow.
-        boolean collected =
+        // Determine whether this movement collects a coin.
+        boolean coinCollected =
                 nextHead.equals(coinPosition);
 
         // R06 - Delegate self-collision checking.
         if (CollisionChecker.hitsSelf(
                 nextHead,
                 body,
-                collected
-        )) {
+                coinCollected)) {
+
             dead = true;
+
             return false;
         }
 
-        // B09 - Remove the tail only when not growing.
-        if (!collected) {
+        // Remove the tail only when the snake is not growing.
+        if (!coinCollected) {
+
             body.remove(0);
         }
 
         body.add(head);
+
         head = nextHead;
-        snakeDir = dir.getRotation();
-        return collected;
+
+        headRotation =
+                direction.getRotation();
+
+        return coinCollected;
     }
 
     public boolean ateCoin(Coin coin) {
-        return ateCoinAt(coin.getPos());
+
+        return ateCoinAt(
+                coin.getPos()
+        );
     }
 
-    // B09 - Coin detection remains a pure query.
+    // Preserve the existing regression-test interface.
     boolean ateCoinAt(GridPoint coinPosition) {
+
         return head.equals(coinPosition);
     }
 
     public boolean hitSelf() {
-        // R06 - Check all currently occupied body positions.
+
         return CollisionChecker.hitsSelf(
                 head,
                 body,
@@ -123,42 +144,49 @@ public class Snake {
         );
     }
 
-    public int getBodyDir(int bodyCount) {
+    public int getBodyDir(int index) {
 
-        if (bodyCount == 0) {
+        if (index == 0) {
+
             return 0;
         }
 
-        GridPoint current = body.get(bodyCount);
-        GridPoint previous = body.get(
-                bodyCount - 1
-        );
+        GridPoint currentSegment =
+                body.get(index);
 
-        if (current.y() == previous.y()) {
-            return 270;
-        }
+        GridPoint previousSegment =
+                body.get(index - 1);
 
-        return 0;
+        return currentSegment.y()
+                == previousSegment.y()
+                ? 270
+                : 0;
     }
 
+    // R17 - Preserve defensive copying of body coordinates.
     public ArrayList<GridPoint> getBody() {
-        // R04 - Preserve defensive copying.
+
         return new ArrayList<>(body);
     }
 
     public GridPoint getHead() {
+
         return head;
     }
 
     public boolean getDead() {
+
         return dead;
     }
 
-    public void ignoreBorders(boolean ign) {
-        ignoreBorders = ign;
+    public void ignoreBorders(boolean enabled) {
+
+        this.ignoreBorders = enabled;
     }
 
+    // Preserve existing rendering interface.
     public int getSnakeDir() {
-        return snakeDir;
+
+        return headRotation;
     }
 }

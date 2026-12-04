@@ -1,4 +1,3 @@
-
 package com.comp2042.model;
 
 import com.comp2042.model.powerup.Coin;
@@ -9,114 +8,146 @@ import com.comp2042.util.RandomSource;
 import javafx.scene.paint.Color;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
 public class Obstacle {
 
-    private static final int MAX_OBSTACLES = 50;
+    private static final Color OBSTACLE_COLOR =
+            Color.BLACK;
 
-    private final Color color = Color.BLACK;
+    private static final int MAX_OBSTACLES = 50;
 
     private final ArrayList<GridPoint> obstacles =
             new ArrayList<>();
 
-    private final int x;
-    private final int y;
+    private final int width;
+
+    private final int height;
 
     private final RandomSource randomSource;
 
-    public Obstacle(int x, int y) {
+    public Obstacle(int width, int height) {
 
-        this(x, y, new DefaultRandomSource());
+        this(
+                width,
+                height,
+                new DefaultRandomSource()
+        );
     }
 
-    public Obstacle(int x, int y,
-                    RandomSource randomSource) {
+    public Obstacle(
+            int width,
+            int height,
+            RandomSource randomSource) {
 
-        this.x = x;
-        this.y = y;
+        this.width = width;
+
+        this.height = height;
+
         this.randomSource = randomSource;
     }
 
     public void newObstacles(
-            Snake snek,
+            Snake snake,
             Coin coin,
             int amount) {
 
         generateObstacles(
-                snek,
+                snake,
                 coin.getPos(),
                 amount
         );
     }
 
-    void generateObstacles(
-            Snake snek,
+    // B06/B07/B10 - Preserve bounded obstacle placement.
+    public void generateObstacles(
+            Snake snake,
             GridPoint coinPosition,
             int amount) {
 
-        // Calculate remaining obstacle capacity.
         int remainingCapacity =
                 MAX_OBSTACLES - obstacles.size();
 
-        int allowedAmount = Math.min(
-                amount,
-                remainingCapacity
-        );
+        int allowedAmount =
+                Math.min(amount, remainingCapacity);
 
-        // Stop if no additional obstacles are permitted.
         if (allowedAmount <= 0) {
 
             return;
         }
 
-        // Collect all occupied board positions.
-        Set<GridPoint> occupied = new HashSet<>(
-                snek.getBody()
+        Set<GridPoint> occupiedPositions =
+                new HashSet<>(snake.getBody());
+
+        occupiedPositions.add(
+                snake.getHead()
         );
 
-        occupied.add(snek.getHead());
+        occupiedPositions.add(
+                coinPosition
+        );
 
-        occupied.add(coinPosition);
+        occupiedPositions.addAll(
+                obstacles
+        );
 
-        occupied.addAll(obstacles);
-
-        // Generate obstacles within available capacity.
-        for (int i = 0; i < allowedAmount; i++) {
+        for (int index = 0;
+             index < allowedAmount;
+             index++) {
 
             Optional<GridPoint> availablePosition =
                     PlacementFinder.findAvailablePosition(
-                            x,
-                            y,
-                            occupied,
+                            width,
+                            height,
+                            occupiedPositions,
                             randomSource
                     );
 
-            // Stop if no available positions remain.
             if (availablePosition.isEmpty()) {
 
                 break;
             }
 
-            GridPoint position = availablePosition.get();
+            GridPoint position =
+                    availablePosition.get();
 
-            obstacles.add(position);
+            addObstacle(position);
 
-            // Prevent duplicate obstacle placement.
-            occupied.add(position);
+            occupiedPositions.add(position);
         }
     }
 
-    public ArrayList<GridPoint> getObstacles() {
+    // R17 - Package-private controlled insertion.
+    void addObstacle(GridPoint position) {
 
-        return obstacles;
+        obstacles.add(
+                Objects.requireNonNull(position)
+        );
+    }
+
+    // R17 - Package-private bulk insertion for model setup.
+    void addObstacles(Collection<GridPoint> positions) {
+
+        for (GridPoint position : positions) {
+
+            addObstacle(position);
+        }
     }
 
     public Color getColor() {
 
-        return color;
+        return OBSTACLE_COLOR;
+    }
+
+    // R17 - Return a defensive copy rather than
+    // exposing the internal mutable collection.
+    public ArrayList<GridPoint> getObstacles() {
+
+        return new ArrayList<>(obstacles);
     }
 
     public void reset() {

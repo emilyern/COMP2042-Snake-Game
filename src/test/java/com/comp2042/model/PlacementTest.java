@@ -71,7 +71,7 @@ class PlacementTest {
                     && !snake.getHead().equals(position)
                     && !snake.getBody().contains(position)) {
 
-                obstacle.getObstacles().add(position);
+                obstacle.addObstacle(position);
             }
         }
     }
@@ -87,7 +87,7 @@ class PlacementTest {
                 // Reserve the current coin position.
                 if (!position.equals(new GridPoint(0, 0))) {
 
-                    obstacle.getObstacles().add(position);
+                    obstacle.addObstacle(position);
                 }
             }
         }
@@ -333,7 +333,7 @@ class PlacementTest {
 
         add49Obstacles(obstacle);
 
-        obstacle.getObstacles().add(
+        obstacle.addObstacle(
                 new GridPoint(8, 8)
         );
 

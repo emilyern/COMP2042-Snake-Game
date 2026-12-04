@@ -15,14 +15,11 @@ import java.util.logging.Logger;
 
 public class ViewManager {
 
-    // R16 - Application initialisation diagnostics.
     private static final Logger LOGGER =
             GameLogger.getLogger(ViewManager.class);
 
     private final Stage primaryStage =
             new Stage();
-
-    private AnchorPane root;
 
     private Stage gameStage;
 
@@ -34,7 +31,10 @@ public class ViewManager {
     public ViewManager() {
     }
 
-    public void initalizeMainMenu() {
+    // R17 - Correct method naming and reduce mutable state.
+    public void initialiseMainMenu() {
+
+        AnchorPane menuRoot;
 
         try {
 
@@ -44,11 +44,11 @@ public class ViewManager {
                     )
             );
 
-            root = loader.load();
+            // R17 - Keep the scene root as a local variable.
+            menuRoot = loader.load();
 
         } catch (IOException exception) {
 
-            // R16 - Report FXML loading failure.
             GameLogger.error(
                     LOGGER,
                     "Unable to load main menu FXML: "
@@ -62,10 +62,10 @@ public class ViewManager {
             );
         }
 
-        Scene mainScene =
-                new Scene(root);
+        Scene menuScene =
+                new Scene(menuRoot);
 
-        primaryStage.setScene(mainScene);
+        primaryStage.setScene(menuScene);
 
         primaryStage.setResizable(false);
 
@@ -75,7 +75,6 @@ public class ViewManager {
 
         primaryStage.show();
 
-        // R16 - Record successful initialisation.
         GameLogger.info(
                 LOGGER,
                 "Main menu initialised successfully"
