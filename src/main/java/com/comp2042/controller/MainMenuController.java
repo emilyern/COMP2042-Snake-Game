@@ -25,7 +25,6 @@ public class MainMenuController {
     private final ViewManager viewManager =
             Main.getViewManager();
 
-    // R14 - Coordinate application navigation.
     public void handleStart() {
 
         Stage primaryStage =
@@ -47,11 +46,11 @@ public class MainMenuController {
                 gameStage
         );
 
-        // R17 - Keep the game scene as a local variable.
-        Scene gameScene = createGameScene(
-                gameStage,
-                navigator
-        );
+        Scene gameScene =
+                createGameScene(
+                        gameStage,
+                        navigator
+                );
 
         gameStage.setScene(gameScene);
 
@@ -60,8 +59,6 @@ public class MainMenuController {
         );
     }
 
-    // R17 - Use a descriptive method name and return
-    // the newly created scene directly.
     private Scene createGameScene(
             Stage gameStage,
             SceneNavigator navigator) {
@@ -82,7 +79,6 @@ public class MainMenuController {
                         randomSource
                 );
 
-        // R17 - Consistent snake naming.
         Snake snake =
                 new Snake(
                         game.getWidth(),
@@ -126,6 +122,9 @@ public class MainMenuController {
         gameScene.setOnKeyPressed(
                 controller::handle
         );
+
+        // F01 - Install pause overlay and keyboard protection.
+        controller.installPauseControls(gameScene);
 
         return gameScene;
     }
