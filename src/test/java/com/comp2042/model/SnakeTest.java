@@ -107,7 +107,7 @@ class SnakeTest {
     @Test
     void snakeDiesWhenHittingObstacle() {
 
-        obstacle.getObstacles().add(
+        obstacle.addObstacle(
                 new GridPoint(9, 10)
         );
 
@@ -329,7 +329,7 @@ class SnakeTest {
                 5, 5, true, obstacle
         );
 
-        obstacle.getObstacles().add(
+        obstacle.addObstacle(
                 new GridPoint(x, y)
         );
 
@@ -362,7 +362,7 @@ class SnakeTest {
 
         snake.ignoreBorders(true);
 
-        obstacle.getObstacles().add(
+        obstacle.addObstacle(
                 new GridPoint(4, 2)
         );
 
@@ -416,7 +416,7 @@ class SnakeTest {
                 5, 5, true, obstacle
         );
 
-        obstacle.getObstacles().add(
+        obstacle.addObstacle(
                 new GridPoint(2, 1)
         );
 
@@ -625,7 +625,7 @@ class SnakeTest {
                 5, 5, false, obstacle
         );
 
-        obstacle.getObstacles().add(
+        obstacle.addObstacle(
                 new GridPoint(1, 2)
         );
 
@@ -659,7 +659,7 @@ class SnakeTest {
                 5, 5, true, obstacle
         );
 
-        obstacle.getObstacles().add(
+        obstacle.addObstacle(
                 new GridPoint(4, 2)
         );
 
