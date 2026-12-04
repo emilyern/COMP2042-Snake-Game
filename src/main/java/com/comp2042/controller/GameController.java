@@ -1,4 +1,3 @@
-
 package com.comp2042.controller;
 
 import com.comp2042.event.GameEventDispatcher;
@@ -17,6 +16,7 @@ import com.comp2042.model.powerup.CoinFactory;
 import com.comp2042.model.powerup.PowerUpContext;
 
 import com.comp2042.util.DefaultRandomSource;
+import com.comp2042.util.GameLogger;
 import com.comp2042.util.RandomSource;
 
 import com.comp2042.view.GameView;
@@ -38,8 +38,13 @@ import javafx.util.Duration;
 
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
+import java.util.logging.Logger;
 
 public class GameController {
+
+    // R16 - Centralised gameplay diagnostics.
+    private static final Logger LOGGER =
+            GameLogger.getLogger(GameController.class);
 
     private Snake snek;
 
@@ -72,10 +77,9 @@ public class GameController {
     private final GameEventDispatcher eventDispatcher =
             new GameEventDispatcher();
 
-    // R13 - Centralised gameplay-event publication.
     private final GameEventPublisher eventPublisher;
 
-    // R14 - Inject the navigation operation.
+    // R14 - Injected navigation operation.
     private final Runnable navigateToMenu;
 
     private final ChangeListener<Boolean>
@@ -131,14 +135,12 @@ public class GameController {
         this.coinFactory =
                 new CoinFactory(randomSource);
 
-        // R14 - Depend on an injected navigation operation.
         this.navigateToMenu = Objects.requireNonNull(
                 navigateToMenu,
                 "Navigation operation must not be null"
         );
 
-        // R13 - Retrieve current gameplay information
-        // whenever an event is published.
+        // R13 - Immutable gameplay-event snapshots.
         this.eventPublisher =
                 new GameEventPublisher(
                         eventDispatcher,
@@ -176,7 +178,7 @@ public class GameController {
                                 )
                 );
 
-        // R10 - Delegate keyboard handling.
+        // R10 - Delegate keyboard input.
         this.inputHandler =
                 new InputHandler(
                         inputState,
@@ -217,6 +219,19 @@ public class GameController {
         stage.addEventHandler(
                 WindowEvent.WINDOW_HIDDEN,
                 windowHiddenHandler
+        );
+
+        // R16 - Record session initialisation.
+        GameLogger.info(
+                LOGGER,
+                "Game session initialised: "
+                        + game.getWidth()
+                        + "x"
+                        + game.getHeight()
+                        + ", speed="
+                        + game.getSpeed()
+                        + ", powerUps="
+                        + game.isPowerUp()
         );
     }
 
@@ -273,7 +288,6 @@ public class GameController {
                             amount
                     );
 
-                    // B04 - Recalculate using total obstacles.
                     game.decMaxScore(
                             obstacle.getObstacles().size()
                     );
@@ -281,7 +295,7 @@ public class GameController {
             };
 
     // =====================================================
-    // R13 - Event subscriptions and presentation observers
+    // R13 - Event subscriptions
     // =====================================================
 
     private void registerPresentationObservers() {
@@ -334,7 +348,6 @@ public class GameController {
         );
     }
 
-    // R13 - Publish collection and score notifications.
     private void incrementCollectionScore() {
 
         game.incScore();
@@ -348,7 +361,7 @@ public class GameController {
         );
     }
 
-    // B03/R11 - Preserve existing regression-test interface.
+    // Preserve existing regression-test interface.
     static void finishMovementTick(
             boolean wonAfterCollection,
             Runnable clearInput,
@@ -413,7 +426,6 @@ public class GameController {
         );
     }
 
-    // R13 - Notify presentation observers.
     private void updateGamePresentation() {
 
         eventPublisher.publish(
@@ -465,28 +477,41 @@ public class GameController {
     }
 
     // =====================================================
-    // B14/R13/R14 - Navigation and session disposal
+    // B14/R13/R14/R16 - Navigation and session disposal
     // =====================================================
 
     private void returnToMenu() {
 
-        // B14 - Remove JavaFX session handlers.
         detachSessionHandlers();
 
-        // R13 - Preserve disposal-event publication
-        // and observer cleanup.
         publishDisposalAndClear();
 
-        // R14 - Delegate navigation to the injected operation.
-        // GameController no longer constructs MainMenuController.
-        navigateToMenu.run();
+        try {
+
+            navigateToMenu.run();
+
+            GameLogger.info(
+                    LOGGER,
+                    "Returned to main menu successfully"
+            );
+
+        } catch (RuntimeException exception) {
+
+            // R16 - Report navigation failure.
+            GameLogger.error(
+                    LOGGER,
+                    "Unable to return to the main menu",
+                    exception
+            );
+
+            throw exception;
+        }
     }
 
     private void disposeSession() {
 
         try {
 
-            // B14 - Dispose the session only once.
             if (playbackControl.dispose()) {
 
                 publishDisposalAndClear();
@@ -498,7 +523,6 @@ public class GameController {
         }
     }
 
-    // R13 - Notify observers before clearing subscriptions.
     private void publishDisposalAndClear() {
 
         try {
@@ -510,6 +534,13 @@ public class GameController {
         } finally {
 
             eventDispatcher.clear();
+
+            // R16 - Record observer cleanup.
+            GameLogger.info(
+                    LOGGER,
+                    "Game session disposed; "
+                            + "event subscriptions cleared"
+            );
         }
     }
 
@@ -595,6 +626,13 @@ public class GameController {
         eventPublisher.publish(
                 GameEventType.GAME_RESET
         );
+
+        // R16 - Record successful reset.
+        GameLogger.info(
+                LOGGER,
+                "Game session reset; previous score="
+                        + previousScore
+        );
     }
 
     // =====================================================
@@ -647,6 +685,22 @@ public class GameController {
                     previous
             );
 
+            // R16 - Record placement exhaustion with context.
+            GameLogger.warning(
+                    LOGGER,
+                    "Coin placement exhausted: "
+                            + "board="
+                            + game.getWidth()
+                            + "x"
+                            + game.getHeight()
+                            + ", score="
+                            + game.getScorePoints()
+                            + ", obstacles="
+                            + obstacle.getObstacles().size(),
+                    exception
+            );
+
+            // B10 - Preserve the existing user-facing warning.
             Alert alert = new Alert(
                     Alert.AlertType.WARNING
             );
