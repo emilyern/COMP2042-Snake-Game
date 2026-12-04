@@ -1,22 +1,21 @@
 
 package com.comp2042.controller;
 
+import com.comp2042.model.GameState;
+import com.comp2042.model.GameStateMachine;
+
 import java.util.function.BooleanSupplier;
 
 public class PlaybackControl {
 
-    private enum State {
-        READY,
-        RUNNING,
-        PAUSED,
-        FINISHED,
-        DISPOSED
-    }
-
-    private State state = State.READY;
+    // R09 - Delegate lifecycle state management.
+    private final GameStateMachine stateMachine =
+            new GameStateMachine();
 
     private final Runnable play;
+
     private final Runnable pause;
+
     private final Runnable stop;
 
     public PlaybackControl(
@@ -25,30 +24,39 @@ public class PlaybackControl {
             Runnable stop) {
 
         this.play = play;
+
         this.pause = pause;
+
         this.stop = stop;
     }
 
+    // R09 - Expose the current lifecycle state.
+    public GameState getState() {
+
+        return stateMachine.getState();
+    }
+
+    // B13/R09 - Preserve movement-input acceptance.
     public boolean onArrow(boolean finished) {
 
         if (finished
-                || state == State.PAUSED
-                || state == State.FINISHED
-                || state == State.DISPOSED) {
+                || !stateMachine.acceptsMovementInput()) {
 
             return false;
         }
 
-        if (state == State.READY) {
+        // Start only when the session is ready.
+        if (stateMachine.canStart()) {
 
             play.run();
 
-            state = State.RUNNING;
+            stateMachine.start();
         }
 
         return true;
     }
 
+    // B13/R09 - Preserve pause and resume behaviour.
     public void onPauseKey(boolean finished) {
 
         if (finished) {
@@ -56,41 +64,34 @@ public class PlaybackControl {
             return;
         }
 
-        switch (state) {
+        if (stateMachine.canPause()) {
 
-            case READY:
-                break;
+            pause.run();
 
-            case RUNNING:
-                pause.run();
+            stateMachine.pause();
 
-                state = State.PAUSED;
-                break;
+        } else if (stateMachine.canResume()) {
 
-            case PAUSED:
-                play.run();
+            play.run();
 
-                state = State.RUNNING;
-                break;
-
-            case FINISHED:
-            case DISPOSED:
-                break;
+            stateMachine.resume();
         }
     }
 
+    // B13/R09 - Reset any non-disposed session.
     public void reset() {
 
-        if (state == State.DISPOSED) {
+        if (!stateMachine.canReset()) {
 
             return;
         }
 
         stop.run();
 
-        state = State.READY;
+        stateMachine.reset();
     }
 
+    // B14 - Dispose before returning to the menu.
     public void onExit(Runnable navigateToMenu) {
 
         if (dispose()) {
@@ -99,14 +100,13 @@ public class PlaybackControl {
         }
     }
 
+    // B14/R09 - Preserve idempotent disposal.
     public boolean dispose() {
 
-        if (state == State.DISPOSED) {
+        if (!stateMachine.dispose()) {
 
             return false;
         }
-
-        state = State.DISPOSED;
 
         stop.run();
 
@@ -115,21 +115,20 @@ public class PlaybackControl {
 
     public boolean isDisposed() {
 
-        return state == State.DISPOSED;
+        return stateMachine.isDisposed();
     }
 
-    // B15 - Terminate animation when gameplay finishes.
+    // B15/R09 - Stop completed game sessions.
     public boolean checkFinished(boolean finished) {
 
-        if (state == State.DISPOSED
-                || state == State.FINISHED) {
+        if (stateMachine.isTerminated()) {
 
             return true;
         }
 
         if (finished) {
 
-            state = State.FINISHED;
+            stateMachine.finish();
 
             stop.run();
 
@@ -139,13 +138,16 @@ public class PlaybackControl {
         return false;
     }
 
-    // B15 - Preserve final display updates before termination.
+    // B15 - Preserve display-update and
+    // termination-check ordering.
     public void completeTick(
             Runnable updateDisplay,
             BooleanSupplier finished) {
 
         updateDisplay.run();
 
-        checkFinished(finished.getAsBoolean());
+        checkFinished(
+                finished.getAsBoolean()
+        );
     }
 }
