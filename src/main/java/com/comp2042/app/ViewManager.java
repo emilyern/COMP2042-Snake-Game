@@ -31,7 +31,6 @@ public class ViewManager {
     public ViewManager() {
     }
 
-    // R17 - Correct method naming and reduce mutable state.
     public void initialiseMainMenu() {
 
         AnchorPane menuRoot;
@@ -44,7 +43,6 @@ public class ViewManager {
                     )
             );
 
-            // R17 - Keep the scene root as a local variable.
             menuRoot = loader.load();
 
         } catch (IOException exception) {
@@ -65,11 +63,18 @@ public class ViewManager {
         Scene menuScene =
                 new Scene(menuRoot);
 
+        // F02 - Load the dedicated menu stylesheet.
+        menuScene.getStylesheets().add(
+                ResourceLoader.requireUrl(
+                        GameResources.MAIN_MENU_STYLESHEET
+                ).toExternalForm()
+        );
+
         primaryStage.setScene(menuScene);
 
         primaryStage.setResizable(false);
 
-        primaryStage.getIcons().add(snakeLogo);
+        primaryStage.getIcons().setAll(snakeLogo);
 
         primaryStage.setTitle("Snake Game");
 

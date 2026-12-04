@@ -1,0 +1,71 @@
+/* F02 - Minimalist main menu */
+
+.menu-root {
+    -fx-background-color: #ffffff;
+    -fx-font-family: "Arial";
+}
+
+
+/* Application icon */
+
+.menu-logo-frame {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 18px;
+    -fx-border-color: #174e1c;
+    -fx-border-radius: 18px;
+    -fx-border-width: 2.5px;
+    -fx-padding: 10px;
+}
+
+
+/* Main title */
+
+.menu-title {
+    -fx-font-family: "Arial";
+    -fx-font-size: 38px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #174e1c;
+}
+
+
+/* Shared button design */
+
+.menu-button {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 12px;
+    -fx-border-color: #347c2b;
+    -fx-border-radius: 12px;
+    -fx-border-width: 2px;
+    -fx-text-fill: #174e1c;
+    -fx-font-size: 19px;
+    -fx-font-weight: bold;
+    -fx-alignment: center;
+    -fx-graphic-text-gap: 14px;
+    -fx-padding: 12px 20px;
+    -fx-cursor: hand;
+}
+
+
+/* Primary Play Game button */
+
+#playButton {
+    -fx-background-color: #399c27;
+    -fx-border-color: #246b1d;
+    -fx-text-fill: #ffffff;
+}
+
+
+/* Button icons */
+
+.menu-icon {
+    -fx-fill: transparent;
+    -fx-stroke: #174e1c;
+    -fx-stroke-width: 2px;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+#playIcon {
+    -fx-fill: #ffffff;
+    -fx-stroke: #ffffff;
+}
