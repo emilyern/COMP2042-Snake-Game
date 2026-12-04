@@ -46,17 +46,19 @@ public class GameController {
     private static final Logger LOGGER =
             GameLogger.getLogger(GameController.class);
 
-    private Snake snek;
+    // R17 - Descriptive naming and controlled mutable state.
+    private Snake snake;
 
     private Coin coin;
 
-    private GameView gameView;
+    // R17 - Dependencies remain unchanged during the session.
+    private final GameView gameView;
 
-    private Game game;
+    private final Game game;
 
-    private Stage stage;
+    private final Stage stage;
 
-    private Obstacle obstacle;
+    private final Obstacle obstacle;
 
     private final RandomSource randomSource;
 
@@ -67,10 +69,8 @@ public class GameController {
 
     private final FullscreenControl fullscreenControl;
 
-    // R10 - Dedicated keyboard input handler.
     private final InputHandler inputHandler;
 
-    // R11 - Dedicated gameplay-tick execution.
     private final GameLoop gameLoop;
 
     // R13 - Session-specific event dispatcher.
@@ -88,7 +88,7 @@ public class GameController {
     private boolean placementExhausted = false;
 
     public GameController(
-            Snake snek,
+            Snake snake,
             Coin coin,
             Game game,
             GameView gameView,
@@ -97,7 +97,7 @@ public class GameController {
             Runnable navigateToMenu) {
 
         this(
-                snek,
+                snake,
                 coin,
                 game,
                 gameView,
@@ -109,7 +109,7 @@ public class GameController {
     }
 
     public GameController(
-            Snake snek,
+            Snake snake,
             Coin coin,
             Game game,
             GameView gameView,
@@ -118,7 +118,7 @@ public class GameController {
             RandomSource randomSource,
             Runnable navigateToMenu) {
 
-        this.snek = snek;
+        this.snake = snake;
 
         this.coin = coin;
 
@@ -147,7 +147,7 @@ public class GameController {
                         () -> this.game.getScorePoints(),
                         playbackControl::getState,
                         () -> this.game.gameWon(),
-                        () -> this.snek.getDead()
+                        () -> this.snake.getDead()
                 );
 
         registerPresentationObservers();
@@ -173,7 +173,7 @@ public class GameController {
                                 this.gameView.applyFullscreenLayout(
                                         fullscreen,
                                         this.obstacle,
-                                        this.snek,
+                                        this.snake,
                                         this.coin
                                 )
                 );
@@ -271,21 +271,22 @@ public class GameController {
                 @Override
                 public void enableBorderWrapping() {
 
-                    snek.ignoreBorders(true);
+                    snake.ignoreBorders(true);
                 }
 
                 @Override
                 public void generateObstacles() {
 
-                    int amount = randomSource.nextInt(
-                            game.getWidth()
-                                    * game.getHeight() / 20
-                    ) + 3;
+                    int obstacleCount =
+                            randomSource.nextInt(
+                                    game.getWidth()
+                                            * game.getHeight() / 20
+                            ) + 3;
 
                     obstacle.newObstacles(
-                            snek,
+                            snake,
                             coin,
-                            amount
+                            obstacleCount
                     );
 
                     game.decMaxScore(
@@ -342,7 +343,7 @@ public class GameController {
 
     private boolean moveSnake() {
 
-        return snek.move(
+        return snake.move(
                 inputState.getDirection(),
                 coin.getPos()
         );
@@ -384,7 +385,7 @@ public class GameController {
 
     private boolean checkGameTermination() {
 
-        GameState previous =
+        GameState previousState =
                 playbackControl.getState();
 
         boolean terminated =
@@ -393,7 +394,7 @@ public class GameController {
                 );
 
         eventPublisher.publishTransition(
-                previous
+                previousState
         );
 
         return terminated;
@@ -402,18 +403,18 @@ public class GameController {
     private void completeMovementTick(
             boolean wonAfterCollection) {
 
-        GameState previous =
+        GameState previousState =
                 playbackControl.getState();
 
         playbackControl.completeTick(
                 () -> finishMovementTick(
                         wonAfterCollection,
                         inputState::clearKeyPressed,
-                        () -> !snek.getDead()
-                                || snek.hitSelf(),
+                        () -> !snake.getDead()
+                                || snake.hitSelf(),
                         () -> gameView.render(
                                 coin,
-                                snek,
+                                snake,
                                 obstacle
                         ),
                         this::updateGamePresentation
@@ -422,7 +423,7 @@ public class GameController {
         );
 
         eventPublisher.publishTransition(
-                previous
+                previousState
         );
     }
 
@@ -435,7 +436,7 @@ public class GameController {
 
     private boolean isGameFinished() {
 
-        return snek.getDead()
+        return snake.getDead()
                 || game.gameWon()
                 || placementExhausted
                 || playbackControl.isDisposed();
@@ -447,7 +448,7 @@ public class GameController {
 
     public void handle(KeyEvent event) {
 
-        GameState previous =
+        GameState previousState =
                 playbackControl.getState();
 
         boolean consumed = inputHandler.handle(
@@ -461,18 +462,18 @@ public class GameController {
         }
 
         eventPublisher.publishTransition(
-                previous
+                previousState
         );
     }
 
     private void recordTurn(
-            Direction previous,
-            Direction current) {
+            Direction previousDirection,
+            Direction currentDirection) {
 
         gameView.turnDir(
-                snek,
-                previous,
-                current
+                snake,
+                previousDirection,
+                currentDirection
         );
     }
 
@@ -497,7 +498,6 @@ public class GameController {
 
         } catch (RuntimeException exception) {
 
-            // R16 - Report navigation failure.
             GameLogger.error(
                     LOGGER,
                     "Unable to return to the main menu",
@@ -535,7 +535,6 @@ public class GameController {
 
             eventDispatcher.clear();
 
-            // R16 - Record observer cleanup.
             GameLogger.info(
                     LOGGER,
                     "Game session disposed; "
@@ -583,7 +582,7 @@ public class GameController {
 
         obstacle.reset();
 
-        snek = new Snake(
+        snake = new Snake(
                 game.getWidth(),
                 game.getHeight(),
                 game.isNoBorder(),
@@ -593,7 +592,7 @@ public class GameController {
         coin = new Coin(
                 game.getWidth(),
                 game.getHeight(),
-                snek,
+                snake,
                 obstacle,
                 randomSource
         );
@@ -612,7 +611,7 @@ public class GameController {
 
         gameView.render(
                 coin,
-                snek,
+                snake,
                 obstacle
         );
 
@@ -627,7 +626,6 @@ public class GameController {
                 GameEventType.GAME_RESET
         );
 
-        // R16 - Record successful reset.
         GameLogger.info(
                 LOGGER,
                 "Game session reset; previous score="
@@ -645,7 +643,7 @@ public class GameController {
                 game.getSpeed()
         );
 
-        snek.ignoreBorders(false);
+        snake.ignoreBorders(false);
 
         coin.applyEffect(powerUpContext);
 
@@ -665,7 +663,7 @@ public class GameController {
             coin = coinFactory.createCoin(
                     game.getWidth(),
                     game.getHeight(),
-                    snek,
+                    snake,
                     obstacle,
                     game.isPowerUp()
             );
@@ -676,16 +674,15 @@ public class GameController {
 
             placementExhausted = true;
 
-            GameState previous =
+            GameState previousState =
                     playbackControl.getState();
 
             playbackControl.checkFinished(true);
 
             eventPublisher.publishTransition(
-                    previous
+                    previousState
             );
 
-            // R16 - Record placement exhaustion with context.
             GameLogger.warning(
                     LOGGER,
                     "Coin placement exhausted: "
@@ -700,7 +697,6 @@ public class GameController {
                     exception
             );
 
-            // B10 - Preserve the existing user-facing warning.
             Alert alert = new Alert(
                     Alert.AlertType.WARNING
             );

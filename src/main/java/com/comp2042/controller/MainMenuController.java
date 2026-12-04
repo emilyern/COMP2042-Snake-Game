@@ -1,4 +1,3 @@
-
 package com.comp2042.controller;
 
 import com.comp2042.app.Main;
@@ -23,12 +22,10 @@ import javafx.stage.Stage;
 
 public class MainMenuController {
 
-    private Scene gameScene;
-
     private final ViewManager viewManager =
             Main.getViewManager();
 
-    // R14 - Coordinate navigation through SceneNavigator.
+    // R14 - Coordinate application navigation.
     public void handleStart() {
 
         Stage primaryStage =
@@ -45,37 +42,36 @@ public class MainMenuController {
         Stage gameStage =
                 viewManager.getGameStage();
 
-        // R14 - Standardise window title and icon.
         WindowAppearance.applyFrom(
                 primaryStage,
                 gameStage
         );
 
-        launchSnake(
+        // R17 - Keep the game scene as a local variable.
+        Scene gameScene = createGameScene(
                 gameStage,
                 navigator
         );
 
         gameStage.setScene(gameScene);
 
-        // R14 - Show destination before closing source.
         navigator.showGame(
                 gameStage::show
         );
     }
 
-    private void launchSnake(
+    // R17 - Use a descriptive method name and return
+    // the newly created scene directly.
+    private Scene createGameScene(
             Stage gameStage,
             SceneNavigator navigator) {
 
-        // B22/R08 - Centralised game configuration.
         GameConfig config =
                 GameConfig.defaults();
 
         Game game =
                 new Game(config);
 
-        // R03 - Share an injected random source.
         RandomSource randomSource =
                 new DefaultRandomSource();
 
@@ -86,7 +82,8 @@ public class MainMenuController {
                         randomSource
                 );
 
-        Snake snek =
+        // R17 - Consistent snake naming.
+        Snake snake =
                 new Snake(
                         game.getWidth(),
                         game.getHeight(),
@@ -98,19 +95,17 @@ public class MainMenuController {
                 new Coin(
                         game.getWidth(),
                         game.getHeight(),
-                        snek,
+                        snake,
                         obstacle,
                         randomSource
                 );
 
-        // R12 - Separated presentation layer.
         GameView gameView =
                 new GameView(game);
 
-        // R14 - Inject navigation callback.
         GameController controller =
                 new GameController(
-                        snek,
+                        snake,
                         coin,
                         game,
                         gameView,
@@ -122,17 +117,17 @@ public class MainMenuController {
                         )
                 );
 
-        // B18/R12 - Delegate scene construction.
-        gameScene =
+        Scene gameScene =
                 gameView.createScene(
-                        snek,
+                        snake,
                         coin
                 );
 
-        // R10 - Register keyboard input handler.
         gameScene.setOnKeyPressed(
                 controller::handle
         );
+
+        return gameScene;
     }
 
     public ViewManager getViewManager() {
