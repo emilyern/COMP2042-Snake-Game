@@ -41,7 +41,7 @@ public class GameView implements GameEventListener {
 
     // R12 - Coordinate scene creation and layout.
     public Scene createScene(
-            Snake snek,
+            Snake snake,
             Coin coin) {
 
         BorderPane root = new BorderPane();
@@ -69,7 +69,7 @@ public class GameView implements GameEventListener {
 
         makeScene(
                 scene,
-                snek,
+                snake,
                 coin
         );
 
@@ -97,14 +97,14 @@ public class GameView implements GameEventListener {
     // Preserve existing scene-initialisation interface.
     public void makeScene(
             Scene scene,
-            Snake snek,
+            Snake snake,
             Coin coin) {
 
         boardRenderer.initialiseCanvas();
 
         boardRenderer.render(
                 coin,
-                snek
+                snake
         );
 
         hudView = new HudView(
@@ -116,7 +116,7 @@ public class GameView implements GameEventListener {
     public void applyFullscreenLayout(
             boolean fullscreen,
             Obstacle obstacle,
-            Snake snek,
+            Snake snake,
             Coin coin) {
 
         double scale = 1.0;
@@ -151,7 +151,7 @@ public class GameView implements GameEventListener {
 
         render(
                 coin,
-                snek,
+                snake,
                 obstacle
         );
     }
@@ -159,25 +159,25 @@ public class GameView implements GameEventListener {
     // R12 - High-level board-rendering interface.
     public void render(
             Coin coin,
-            Snake snek,
+            Snake snake,
             Obstacle obstacle) {
 
         boardRenderer.render(
                 coin,
-                snek,
+                snake,
                 obstacle
         );
     }
 
     // R12 - Delegate turn tracking.
     public void turnDir(
-            Snake snek,
-            Direction lastDirection,
+            Snake snake,
+            Direction previousDirection,
             Direction direction) {
 
         boardRenderer.recordTurn(
-                snek,
-                lastDirection,
+                snake,
+                previousDirection,
                 direction
         );
     }
@@ -222,10 +222,10 @@ public class GameView implements GameEventListener {
     // =====================================================
 
     // Preserve the existing game-over presentation interface.
-    public void gameOver(Snake snek) {
+    public void gameOver(Snake snake) {
 
         hudView.showGameOver(
-                snek.getDead()
+                snake.getDead()
         );
     }
 
