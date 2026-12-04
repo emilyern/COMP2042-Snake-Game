@@ -4,6 +4,7 @@ package com.comp2042.controller;
 import com.comp2042.app.Main;
 import com.comp2042.app.ViewManager;
 import com.comp2042.app.SceneNavigator;
+import com.comp2042.app.WindowAppearance;
 
 import com.comp2042.model.Game;
 import com.comp2042.model.GameConfig;
@@ -44,6 +45,12 @@ public class MainMenuController {
         Stage gameStage =
                 viewManager.getGameStage();
 
+        // R14 - Standardise window title and icon.
+        WindowAppearance.applyFrom(
+                primaryStage,
+                gameStage
+        );
+
         launchSnake(
                 gameStage,
                 navigator
@@ -51,8 +58,7 @@ public class MainMenuController {
 
         gameStage.setScene(gameScene);
 
-        // R14 - Show the destination before closing
-        // the source window.
+        // R14 - Show destination before closing source.
         navigator.showGame(
                 gameStage::show
         );
@@ -62,7 +68,7 @@ public class MainMenuController {
             Stage gameStage,
             SceneNavigator navigator) {
 
-        // B22/R08 - Use centralised game configuration.
+        // B22/R08 - Centralised game configuration.
         GameConfig config =
                 GameConfig.defaults();
 
