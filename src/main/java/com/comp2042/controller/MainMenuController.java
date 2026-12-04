@@ -3,6 +3,7 @@ package com.comp2042.controller;
 
 import com.comp2042.app.Main;
 import com.comp2042.app.ViewManager;
+import com.comp2042.app.SceneNavigator;
 
 import com.comp2042.model.Game;
 import com.comp2042.model.GameConfig;
@@ -16,109 +17,120 @@ import com.comp2042.util.RandomSource;
 
 import com.comp2042.view.GameView;
 
-import javafx.fxml.FXML;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 
 public class MainMenuController {
 
-    // B22 - Use centralised default game settings.
-    private final GameConfig config =
-            GameConfig.defaults();
+    private Scene gameScene;
 
     private final ViewManager viewManager =
             Main.getViewManager();
 
-    private Stage gameStage;
-
-    @FXML
+    // R14 - Coordinate navigation through SceneNavigator.
     public void handleStart() {
 
-        gameStage = new Stage();
+        Stage primaryStage =
+                viewManager.getPrimaryStage();
 
-        Scene gameScene = launchGame(gameStage);
+        SceneNavigator navigator =
+                new SceneNavigator(
+                        primaryStage::show,
+                        primaryStage::close
+                );
+
+        viewManager.initGameStage();
+
+        Stage gameStage =
+                viewManager.getGameStage();
+
+        launchSnake(
+                gameStage,
+                navigator
+        );
 
         gameStage.setScene(gameScene);
 
-        viewManager.getPrimaryStage().close();
-
-        gameStage.show();
+        // R14 - Show the destination before closing
+        // the source window.
+        navigator.showGame(
+                gameStage::show
+        );
     }
 
-    private Scene launchGame(Stage stage) {
+    private void launchSnake(
+            Stage gameStage,
+            SceneNavigator navigator) {
 
-        // B22 - Initialise the game using GameConfig.
-        Game game = new Game(config);
+        // B22/R08 - Use centralised game configuration.
+        GameConfig config =
+                GameConfig.defaults();
 
-        // R03 - Shared random-source dependency.
+        Game game =
+                new Game(config);
+
+        // R03 - Share an injected random source.
         RandomSource randomSource =
                 new DefaultRandomSource();
 
-        Obstacle obstacle = new Obstacle(
-                game.getWidth(),
-                game.getHeight(),
-                randomSource
-        );
+        Obstacle obstacle =
+                new Obstacle(
+                        game.getWidth(),
+                        game.getHeight(),
+                        randomSource
+                );
 
-        Snake snek = new Snake(
-                game.getWidth(),
-                game.getHeight(),
-                game.isNoBorder(),
-                obstacle
-        );
+        Snake snek =
+                new Snake(
+                        game.getWidth(),
+                        game.getHeight(),
+                        game.isNoBorder(),
+                        obstacle
+                );
 
-        Coin coin = new Coin(
-                game.getWidth(),
-                game.getHeight(),
-                snek,
-                obstacle,
-                randomSource
-        );
+        Coin coin =
+                new Coin(
+                        game.getWidth(),
+                        game.getHeight(),
+                        snek,
+                        obstacle,
+                        randomSource
+                );
 
-        GameView gameView = new GameView(game);
+        // R12 - Separated presentation layer.
+        GameView gameView =
+                new GameView(game);
 
-        GameController gameController =
+        // R14 - Inject navigation callback.
+        GameController controller =
                 new GameController(
                         snek,
                         coin,
                         game,
                         gameView,
                         obstacle,
-                        stage,
-                        randomSource
+                        gameStage,
+                        randomSource,
+                        () -> navigator.showMainMenu(
+                                gameStage::close
+                        )
                 );
 
-        // B18 - Use the separated HUD and board layout.
-        Scene scene = gameView.createScene(
-                snek,
-                coin
-        );
+        // B18/R12 - Delegate scene construction.
+        gameScene =
+                gameView.createScene(
+                        snek,
+                        coin
+                );
 
-        scene.setOnKeyPressed(
-                gameController::handle
+        // R10 - Register keyboard input handler.
+        gameScene.setOnKeyPressed(
+                controller::handle
         );
-
-        return scene;
     }
 
     public ViewManager getViewManager() {
 
         return viewManager;
-    }
-
-    public Stage getGameStage() {
-
-        return gameStage;
-    }
-
-    // B22 - Preserve compatibility with existing callers.
-    public static int getxValue() {
-
-        return GameConfig.DEFAULT_WIDTH;
-    }
-
-    public static int getyValue() {
-
-        return GameConfig.DEFAULT_HEIGHT;
     }
 }

@@ -36,6 +36,7 @@ import javafx.stage.WindowEvent;
 
 import javafx.util.Duration;
 
+import java.util.Objects;
 import java.util.function.BooleanSupplier;
 
 public class GameController {
@@ -74,6 +75,9 @@ public class GameController {
     // R13 - Centralised gameplay-event publication.
     private final GameEventPublisher eventPublisher;
 
+    // R14 - Inject the navigation operation.
+    private final Runnable navigateToMenu;
+
     private final ChangeListener<Boolean>
             fullscreenListener;
 
@@ -85,7 +89,8 @@ public class GameController {
             Game game,
             GameView gameView,
             Obstacle obstacle,
-            Stage stage) {
+            Stage stage,
+            Runnable navigateToMenu) {
 
         this(
                 snek,
@@ -94,7 +99,8 @@ public class GameController {
                 gameView,
                 obstacle,
                 stage,
-                new DefaultRandomSource()
+                new DefaultRandomSource(),
+                navigateToMenu
         );
     }
 
@@ -105,7 +111,8 @@ public class GameController {
             GameView gameView,
             Obstacle obstacle,
             Stage stage,
-            RandomSource randomSource) {
+            RandomSource randomSource,
+            Runnable navigateToMenu) {
 
         this.snek = snek;
 
@@ -124,6 +131,12 @@ public class GameController {
         this.coinFactory =
                 new CoinFactory(randomSource);
 
+        // R14 - Depend on an injected navigation operation.
+        this.navigateToMenu = Objects.requireNonNull(
+                navigateToMenu,
+                "Navigation operation must not be null"
+        );
+
         // R13 - Retrieve current gameplay information
         // whenever an event is published.
         this.eventPublisher =
@@ -135,7 +148,6 @@ public class GameController {
                         () -> this.snek.getDead()
                 );
 
-        // R13 - Register the presentation observer.
         registerPresentationObservers();
 
         // R11/R13 - Independent gameplay execution.
@@ -280,8 +292,6 @@ public class GameController {
         );
     }
 
-    // R13 - Allow future features to register observers
-    // without exposing the dispatcher itself.
     public boolean subscribe(
             GameEventType type,
             GameEventListener listener) {
@@ -324,8 +334,7 @@ public class GameController {
         );
     }
 
-    // R13 - Publish collection notifications after the
-    // power-up and scoring operations have completed.
+    // R13 - Publish collection and score notifications.
     private void incrementCollectionScore() {
 
         game.incScore();
@@ -389,28 +398,22 @@ public class GameController {
                         inputState::clearKeyPressed,
                         () -> !snek.getDead()
                                 || snek.hitSelf(),
-
-                        // R12 - High-level rendering request.
                         () -> gameView.render(
                                 coin,
                                 snek,
                                 obstacle
                         ),
-
-                        // R13 - Notify presentation observers.
                         this::updateGamePresentation
                 ),
                 this::isGameFinished
         );
 
-        // R13 - Publish the terminal event only after
-        // the final display update and lifecycle transition.
         eventPublisher.publishTransition(
                 previous
         );
     }
 
-    // R13 - Replace direct HUD updates with an event.
+    // R13 - Notify presentation observers.
     private void updateGamePresentation() {
 
         eventPublisher.publish(
@@ -445,8 +448,6 @@ public class GameController {
             event.consume();
         }
 
-        // R13 - Notify observers after successful
-        // start, pause or resume transitions.
         eventPublisher.publishTransition(
                 previous
         );
@@ -464,33 +465,28 @@ public class GameController {
     }
 
     // =====================================================
-    // B14/R13 - Navigation and session disposal
+    // B14/R13/R14 - Navigation and session disposal
     // =====================================================
 
     private void returnToMenu() {
 
+        // B14 - Remove JavaFX session handlers.
         detachSessionHandlers();
 
-        // InputHandler has already disposed PlaybackControl
-        // before invoking this navigation callback.
+        // R13 - Preserve disposal-event publication
+        // and observer cleanup.
         publishDisposalAndClear();
 
-        MainMenuController mainMenuController =
-                new MainMenuController();
-
-        mainMenuController
-                .getViewManager()
-                .getPrimaryStage()
-                .show();
-
-        stage.close();
+        // R14 - Delegate navigation to the injected operation.
+        // GameController no longer constructs MainMenuController.
+        navigateToMenu.run();
     }
 
     private void disposeSession() {
 
         try {
 
-            // B14 - Dispose only once.
+            // B14 - Dispose the session only once.
             if (playbackControl.dispose()) {
 
                 publishDisposalAndClear();
@@ -581,18 +577,14 @@ public class GameController {
 
         game.resetScore();
 
-        // R13 - Publish the reset presentation snapshot.
         updateGamePresentation();
 
-        // R12 - Render the reset board.
         gameView.render(
                 coin,
                 snek,
                 obstacle
         );
 
-        // R13 - Notify score observers only when the
-        // reset operation changes the score.
         if (previousScore != game.getScorePoints()) {
 
             eventPublisher.publish(
@@ -600,7 +592,6 @@ public class GameController {
             );
         }
 
-        // R13 - Publish reset after the session is ready.
         eventPublisher.publish(
                 GameEventType.GAME_RESET
         );
@@ -652,7 +643,6 @@ public class GameController {
 
             playbackControl.checkFinished(true);
 
-            // R13 - Preserve lifecycle notification rules.
             eventPublisher.publishTransition(
                     previous
             );
