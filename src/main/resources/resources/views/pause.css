@@ -1,0 +1,102 @@
+/* F01 - Pause overlay background */
+
+.pause-overlay {
+    -fx-background-color: rgba(10, 20, 15, 0.72);
+    -fx-alignment: center;
+}
+
+
+/* Pause dialog */
+
+.pause-card {
+    -fx-background-color: #172b20;
+    -fx-background-radius: 14px;
+    -fx-border-color: #547c60;
+    -fx-border-radius: 14px;
+    -fx-border-width: 1px;
+    -fx-padding: 22px;
+    -fx-effect: dropshadow(
+            gaussian,
+            rgba(0, 0, 0, 0.45),
+            18,
+            0.2,
+            0,
+            5
+    );
+}
+
+
+/* Pause icon */
+
+.pause-icon {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #83d49a;
+}
+
+
+/* Main title */
+
+.pause-title {
+    -fx-font-family: "Arial";
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+
+/* Subtitle */
+
+.pause-subtitle {
+    -fx-font-size: 13px;
+    -fx-text-fill: #b8cbbb;
+}
+
+
+/* Resume button */
+
+.pause-resume-button {
+    -fx-background-color: #388e3c;
+    -fx-background-radius: 7px;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-padding: 10px 15px;
+    -fx-cursor: hand;
+}
+
+.pause-resume-button:hover {
+    -fx-background-color: #43a047;
+}
+
+.pause-resume-button:pressed {
+    -fx-background-color: #2e7d32;
+}
+
+
+/* Main menu button */
+
+.pause-menu-button {
+    -fx-background-color: #34483a;
+    -fx-background-radius: 7px;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-padding: 10px 15px;
+    -fx-cursor: hand;
+}
+
+.pause-menu-button:hover {
+    -fx-background-color: #486451;
+}
+
+.pause-menu-button:pressed {
+    -fx-background-color: #293b2f;
+}
+
+
+/* Keyboard instructions */
+
+.pause-instructions {
+    -fx-font-size: 11px;
+    -fx-text-fill: #a9bcae;
+}
