@@ -1,4 +1,3 @@
-
 package com.comp2042.model;
 
 import javafx.scene.paint.Color;
@@ -10,43 +9,46 @@ public class Game {
     private static final Color BOARD_COLOR =
             Color.web("feffe4");
 
-    private static final int LARGE_BOARD_HEIGHT_THRESHOLD = 50;
+    private static final int LARGE_BOARD_HEIGHT_THRESHOLD =
+            50;
 
-    private static final double DEFAULT_CELL_SIZE = 20.0;
+    private static final int INITIAL_SNAKE_LENGTH =
+            2;
 
-    private static final double LARGE_BOARD_CELL_SIZE = 10.0;
+    private static final double DEFAULT_CELL_SIZE =
+            20.0;
 
-    private static final int INITIAL_SNAKE_LENGTH = 2;
+    private static final double LARGE_BOARD_CELL_SIZE =
+            10.0;
 
-    // B22/R08 - Immutable game-session configuration.
     private final GameConfig config;
 
-    private final double multiplier;
+    // R17 - More descriptive internal field naming.
+    private final double cellSize;
 
-    private int score;
+    // R17 - Distinguish collected coins from score points.
+    private int collectedCoinCount;
 
-    private int maxScore;
+    private int requiredCoinCount;
 
-    private int scorePoints;
+    private int totalScorePoints;
 
-    // Preserve the original constructor.
     public Game(
-            int x,
-            int y,
+            int width,
+            int height,
             boolean powerUp,
             char difficulty) {
 
         this(
                 new GameConfig(
-                        x,
-                        y,
+                        width,
+                        height,
                         powerUp,
                         difficulty
                 )
         );
     }
 
-    // Configuration-based game initialisation.
     public Game(GameConfig config) {
 
         this.config = Objects.requireNonNull(
@@ -54,13 +56,14 @@ public class Game {
                 "Game configuration must not be null"
         );
 
-        // B22 - Preserve the original cell-size calculation.
-        multiplier = config.getHeight()
-                > LARGE_BOARD_HEIGHT_THRESHOLD
-                ? LARGE_BOARD_CELL_SIZE
-                : DEFAULT_CELL_SIZE;
+        cellSize =
+                config.getHeight()
+                        > LARGE_BOARD_HEIGHT_THRESHOLD
+                        ? LARGE_BOARD_CELL_SIZE
+                        : DEFAULT_CELL_SIZE;
 
-        maxScore = calculateInitialMaxScore();
+        requiredCoinCount =
+                calculateInitialRequiredCoinCount();
     }
 
     public GameConfig getConfig() {
@@ -68,30 +71,30 @@ public class Game {
         return config;
     }
 
-    // B22 - Centralised maximum-score calculation.
-    private int calculateInitialMaxScore() {
+    // R17 - Descriptive calculation-method naming.
+    private int calculateInitialRequiredCoinCount() {
 
         return config.getWidth()
                 * config.getHeight()
                 - INITIAL_SNAKE_LENGTH;
     }
 
-    // B04 - Preserve win-threshold correction.
     public boolean gameWon() {
 
-        return score >= maxScore;
+        return collectedCoinCount
+                >= requiredCoinCount;
     }
 
     public void incScore() {
 
-        score++;
+        collectedCoinCount++;
     }
 
-    // B04 - Recalculate maximum score based on
-    // the total number of obstacles.
-    public void decMaxScore(int num) {
+    public void decMaxScore(int obstacleCount) {
 
-        maxScore = calculateInitialMaxScore() - num;
+        requiredCoinCount =
+                calculateInitialRequiredCoinCount()
+                        - obstacleCount;
     }
 
     public int getWidth() {
@@ -104,14 +107,14 @@ public class Game {
         return config.getHeight();
     }
 
-    // B05 - Restore the initial maximum score during reset.
     public void resetScore() {
 
-        score = 0;
+        collectedCoinCount = 0;
 
-        scorePoints = 0;
+        totalScorePoints = 0;
 
-        maxScore = calculateInitialMaxScore();
+        requiredCoinCount =
+                calculateInitialRequiredCoinCount();
     }
 
     public Color getColor() {
@@ -119,19 +122,20 @@ public class Game {
         return BOARD_COLOR;
     }
 
+    // Preserve existing rendering interface.
     public double getMultiplier() {
 
-        return multiplier;
+        return cellSize;
     }
 
-    public void addPoints(int n) {
+    public void addPoints(int points) {
 
-        scorePoints += n;
+        totalScorePoints += points;
     }
 
     public int getScorePoints() {
 
-        return scorePoints;
+        return totalScorePoints;
     }
 
     public boolean isPowerUp() {
@@ -139,17 +143,17 @@ public class Game {
         return config.isPowerUp();
     }
 
-    // R08 - Delegate movement speed to Difficulty.
     public double getSpeed() {
 
-        return config.getDifficultyProfile()
+        return config
+                .getDifficultyProfile()
                 .getSpeed();
     }
 
-    // R08 - Delegate border behaviour to Difficulty.
     public boolean isNoBorder() {
 
-        return config.getDifficultyProfile()
+        return config
+                .getDifficultyProfile()
                 .isNoBorder();
     }
 }
