@@ -58,6 +58,9 @@ public class GameController {
     // R10 - Dedicated keyboard input handler.
     private final InputHandler inputHandler;
 
+    // R11 - Dedicated gameplay-tick execution.
+    private final GameLoop gameLoop;
+
     private final ChangeListener<Boolean>
             fullscreenListener;
 
@@ -107,6 +110,19 @@ public class GameController {
 
         this.coinFactory =
                 new CoinFactory(randomSource);
+
+        // R11 - Inject gameplay operations into
+        // the independent game loop.
+        this.gameLoop =
+                new GameLoop(
+                        this::checkGameTermination,
+                        this::moveSnake,
+                        this::powerCoin,
+                        () -> this.game.incScore(),
+                        () -> this.game.gameWon(),
+                        this::newCoin,
+                        this::completeMovementTick
+                );
 
         // B19 - Centralised fullscreen control.
         this.fullscreenControl =
@@ -167,48 +183,13 @@ public class GameController {
         );
     }
 
+    // R11 - JavaFX is responsible only for
+    // scheduling gameplay updates.
     private final Timeline animation =
             new Timeline(
                     new KeyFrame(
                             Duration.seconds(1),
-                            event -> {
-
-                                // B15 - Stop finished sessions.
-                                if (checkGameTermination()) {
-
-                                    return;
-                                }
-
-                                // B09 - Atomic snake movement.
-                                boolean collected =
-                                        snek.move(
-                                                inputState.getDirection(),
-                                                coin.getPos()
-                                        );
-
-                                boolean wonAfterCollection =
-                                        false;
-
-                                if (collected) {
-
-                                    powerCoin();
-
-                                    game.incScore();
-
-                                    // B03 - Detect winning collection.
-                                    wonAfterCollection =
-                                            game.gameWon();
-
-                                    if (!wonAfterCollection) {
-
-                                        newCoin();
-                                    }
-                                }
-
-                                completeMovementTick(
-                                        wonAfterCollection
-                                );
-                            }
+                            event -> runMovementTick()
                     )
             );
 
@@ -264,7 +245,24 @@ public class GameController {
                 }
             };
 
-    // B03 - Preserve testable movement-tick completion.
+    // R11 - Delegate each scheduled gameplay update.
+    private void runMovementTick() {
+
+        gameLoop.tick();
+    }
+
+    // R11 - Always use the current snake and coin,
+    // including after resetting the game.
+    private boolean moveSnake() {
+
+        return snek.move(
+                inputState.getDirection(),
+                coin.getPos()
+        );
+    }
+
+    // B03/R11 - Preserve the existing test interface
+    // while delegating the implementation to GameLoop.
     static void finishMovementTick(
             boolean wonAfterCollection,
             Runnable clearInput,
@@ -272,15 +270,13 @@ public class GameController {
             Runnable drawBoard,
             Runnable updateDisplay) {
 
-        clearInput.run();
-
-        if (wonAfterCollection
-                || shouldDraw.getAsBoolean()) {
-
-            drawBoard.run();
-        }
-
-        updateDisplay.run();
+        GameLoop.finishMovementTick(
+                wonAfterCollection,
+                clearInput,
+                shouldDraw,
+                drawBoard,
+                updateDisplay
+        );
     }
 
     private boolean checkGameTermination() {
@@ -353,7 +349,7 @@ public class GameController {
         );
     }
 
-    // R10 - Execute the existing keyboard-reset behaviour.
+    // R10 - Execute existing keyboard-reset behaviour.
     private void resetFromInput() {
 
         reset();
