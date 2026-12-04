@@ -11,13 +11,16 @@ public final class GameResources {
     public static final String MAIN_MENU_FXML =
             VIEW_ROOT + "MainMenu.fxml";
 
+    // F02 - Dedicated main menu stylesheet.
+    public static final String MAIN_MENU_STYLESHEET =
+            VIEW_ROOT + "main-menu.css";
+
     public static final String STYLESHEET =
             VIEW_ROOT + "styling.css";
 
     public static final String HUD_STYLESHEET =
             VIEW_ROOT + "hud.css";
 
-    // F01 - Pause overlay stylesheet.
     public static final String PAUSE_STYLESHEET =
             VIEW_ROOT + "pause.css";
 
