@@ -23,7 +23,6 @@ import javafx.beans.value.ChangeListener;
 import javafx.event.EventHandler;
 
 import javafx.scene.control.Alert;
-import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 
 import javafx.stage.Stage;
@@ -55,6 +54,9 @@ public class GameController {
             new InputState();
 
     private final FullscreenControl fullscreenControl;
+
+    // R10 - Dedicated keyboard input handler.
+    private final InputHandler inputHandler;
 
     private final ChangeListener<Boolean>
             fullscreenListener;
@@ -118,6 +120,21 @@ public class GameController {
                                         this.snek,
                                         this.coin
                                 )
+                );
+
+        // R10 - Inject gameplay operations into
+        // the independent keyboard input handler.
+        this.inputHandler =
+                new InputHandler(
+                        inputState,
+                        playbackControl,
+                        fullscreenControl,
+                        this::isGameFinished,
+                        stage::isFullScreen,
+                        () -> stage.setFullScreen(false),
+                        this::resetFromInput,
+                        this::recordTurn,
+                        this::returnToMenu
                 );
 
         this.fullscreenListener =
@@ -195,7 +212,7 @@ public class GameController {
                     )
             );
 
-    // B13/B14/B15 - Playback lifecycle management.
+    // B13/B14/B15/R09 - Playback lifecycle management.
     private final PlaybackControl playbackControl =
             new PlaybackControl(
                     animation::play,
@@ -207,8 +224,8 @@ public class GameController {
             windowHiddenHandler =
             event -> disposeSession();
 
-    // R07 - Adapt the current game session to the
-    // operations required by power-up strategies.
+    // R07 - Adapt gameplay operations for
+    // independent power-up strategies.
     private final PowerUpContext powerUpContext =
             new PowerUpContext() {
 
@@ -229,8 +246,6 @@ public class GameController {
                 @Override
                 public void generateObstacles() {
 
-                    // Preserve the existing obstacle
-                    // generation parameters.
                     int amount = randomSource.nextInt(
                             game.getWidth()
                                     * game.getHeight() / 20
@@ -311,82 +326,41 @@ public class GameController {
                 || playbackControl.isDisposed();
     }
 
+    // R10 - Delegate keyboard interpretation and
+    // command routing to InputHandler.
     public void handle(KeyEvent event) {
 
-        if (playbackControl.isDisposed()) {
-
-            return;
-        }
-
-        // B13 - Explicit pause and resume.
-        if (event.getCode().equals(KeyCode.P)) {
-
-            playbackControl.onPauseKey(
-                    isGameFinished()
-            );
-
-            return;
-        }
-
-        if (event.getCode().isArrowKey()) {
-
-            if (!playbackControl.onArrow(
-                    isGameFinished()
-            )) {
-
-                return;
-            }
-
-            Direction inputDirection =
-                    toDirection(event.getCode());
-
-            if (inputState.tryChangeDirection(
-                    inputDirection
-            )) {
-
-                gameView.turnDir(
-                        snek,
-                        inputState.getLastDirection(),
-                        inputState.getDirection()
-                );
-            }
-        }
-
-        if (event.getCode().equals(KeyCode.TAB)) {
-
-            reset();
-
-            gameView.scoreLabel.setText(
-                    "Score: " + game.getScorePoints()
-            );
-        }
-
-        // B19 - Fullscreen keyboard controls.
-        if (fullscreenControl.handleKey(
+        boolean consumed = inputHandler.handle(
                 event.getCode(),
                 event.isShiftDown()
-        )) {
+        );
+
+        if (consumed) {
 
             event.consume();
-
-            return;
         }
+    }
 
-        if (event.getCode().equals(KeyCode.ESCAPE)) {
+    // R10 - Record only accepted direction changes.
+    private void recordTurn(
+            Direction previous,
+            Direction current) {
 
-            if (stage.isFullScreen()) {
+        gameView.turnDir(
+                snek,
+                previous,
+                current
+        );
+    }
 
-                stage.setFullScreen(false);
+    // R10 - Execute the existing keyboard-reset behaviour.
+    private void resetFromInput() {
 
-                event.consume();
+        reset();
 
-                return;
-            }
-
-            playbackControl.onExit(
-                    this::returnToMenu
-            );
-        }
+        gameView.scoreLabel.setText(
+                "Score: " + game.getScorePoints()
+        );
     }
 
     private void returnToMenu() {
@@ -426,22 +400,6 @@ public class GameController {
 
             stage.getScene().setOnKeyPressed(null);
         }
-    }
-
-    private Direction toDirection(KeyCode keyCode) {
-
-        return switch (keyCode) {
-
-            case UP -> Direction.UP;
-
-            case DOWN -> Direction.DOWN;
-
-            case LEFT -> Direction.LEFT;
-
-            case RIGHT -> Direction.RIGHT;
-
-            default -> null;
-        };
     }
 
     private void reset() {
@@ -498,17 +456,15 @@ public class GameController {
         );
     }
 
-    // R07 - Execute power-ups through polymorphic strategies.
+    // R07 - Execute polymorphic power-up strategies.
     private void powerCoin() {
 
-        // Reset previous temporary power-up effects.
         animation.setRate(
                 game.getSpeed()
         );
 
         snek.ignoreBorders(false);
 
-        // Delegate effect selection and execution.
         coin.applyEffect(powerUpContext);
 
         game.addPoints(
