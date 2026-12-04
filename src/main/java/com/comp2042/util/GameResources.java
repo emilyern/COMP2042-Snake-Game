@@ -17,6 +17,10 @@ public final class GameResources {
     public static final String HUD_STYLESHEET =
             VIEW_ROOT + "hud.css";
 
+    // F01 - Pause overlay stylesheet.
+    public static final String PAUSE_STYLESHEET =
+            VIEW_ROOT + "pause.css";
+
     public static final String APPLICATION_ICON =
             IMAGE_ROOT + "SnakeLogoWhite.png";
 

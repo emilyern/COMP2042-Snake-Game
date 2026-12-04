@@ -17,9 +17,12 @@ import com.comp2042.model.powerup.PowerUpContext;
 
 import com.comp2042.util.DefaultRandomSource;
 import com.comp2042.util.GameLogger;
+import com.comp2042.util.GameResources;
 import com.comp2042.util.RandomSource;
+import com.comp2042.util.ResourceLoader;
 
 import com.comp2042.view.GameView;
+import com.comp2042.view.PauseOverlay;
 
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
@@ -28,7 +31,9 @@ import javafx.animation.Timeline;
 import javafx.beans.value.ChangeListener;
 import javafx.event.EventHandler;
 
+import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 
 import javafx.stage.Stage;
@@ -42,16 +47,13 @@ import java.util.logging.Logger;
 
 public class GameController {
 
-    // R16 - Centralised gameplay diagnostics.
     private static final Logger LOGGER =
             GameLogger.getLogger(GameController.class);
 
-    // R17 - Descriptive naming and controlled mutable state.
     private Snake snake;
 
     private Coin coin;
 
-    // R17 - Dependencies remain unchanged during the session.
     private final GameView gameView;
 
     private final Game game;
@@ -73,19 +75,24 @@ public class GameController {
 
     private final GameLoop gameLoop;
 
-    // R13 - Session-specific event dispatcher.
     private final GameEventDispatcher eventDispatcher =
             new GameEventDispatcher();
 
     private final GameEventPublisher eventPublisher;
 
-    // R14 - Injected navigation operation.
     private final Runnable navigateToMenu;
 
     private final ChangeListener<Boolean>
             fullscreenListener;
 
     private boolean placementExhausted = false;
+
+    // F01 - Pause feature components.
+    private final PauseActions pauseActions;
+
+    private PauseOverlay pauseOverlay;
+
+    private PauseKeyboardControl pauseKeyboardControl;
 
     public GameController(
             Snake snake,
@@ -150,6 +157,15 @@ public class GameController {
                         () -> this.snake.getDead()
                 );
 
+        // F01 - Reuse existing playback lifecycle.
+        this.pauseActions =
+                new PauseActions(
+                        playbackControl,
+                        this::isGameFinished,
+                        eventPublisher::publishTransition,
+                        this::returnToMenu
+                );
+
         registerPresentationObservers();
 
         // R11/R13 - Independent gameplay execution.
@@ -164,7 +180,7 @@ public class GameController {
                         this::completeMovementTick
                 );
 
-        // B19 - Centralised fullscreen control.
+        // B19 - Fullscreen control.
         this.fullscreenControl =
                 new FullscreenControl(
                         stage::isFullScreen,
@@ -178,7 +194,7 @@ public class GameController {
                                 )
                 );
 
-        // R10 - Delegate keyboard input.
+        // R10 - Keyboard input handling.
         this.inputHandler =
                 new InputHandler(
                         inputState,
@@ -221,7 +237,6 @@ public class GameController {
                 windowHiddenHandler
         );
 
-        // R16 - Record session initialisation.
         GameLogger.info(
                 LOGGER,
                 "Game session initialised: "
@@ -235,7 +250,10 @@ public class GameController {
         );
     }
 
-    // R11 - JavaFX schedules gameplay updates.
+    // =====================================================
+    // Animation and playback lifecycle
+    // =====================================================
+
     private final Timeline animation =
             new Timeline(
                     new KeyFrame(
@@ -244,7 +262,6 @@ public class GameController {
                     )
             );
 
-    // B13/B14/B15/R09 - Playback lifecycle management.
     private final PlaybackControl playbackControl =
             new PlaybackControl(
                     animation::play,
@@ -256,7 +273,10 @@ public class GameController {
             windowHiddenHandler =
             event -> disposeSession();
 
-    // R07 - Adapt gameplay operations for power-up strategies.
+    // =====================================================
+    // R07 - Power-up strategies
+    // =====================================================
+
     private final PowerUpContext powerUpContext =
             new PowerUpContext() {
 
@@ -294,6 +314,104 @@ public class GameController {
                     );
                 }
             };
+
+    // =====================================================
+    // F01 - Pause and resume feature
+    // =====================================================
+
+    public void installPauseControls(Scene scene) {
+
+        Objects.requireNonNull(
+                scene,
+                "Game scene must not be null"
+        );
+
+        if (playbackControl.isDisposed()) {
+
+            throw new IllegalStateException(
+                    "Cannot install pause controls on a disposed session"
+            );
+        }
+
+        if (pauseOverlay != null) {
+
+            throw new IllegalStateException(
+                    "Pause controls are already installed"
+            );
+        }
+
+        PauseOverlay overlay =
+                new PauseOverlay(
+                        pauseActions::resume,
+                        pauseActions::exitToMenu
+                );
+
+        overlay.getStylesheets().add(
+                ResourceLoader.requireUrl(
+                        GameResources.PAUSE_STYLESHEET
+                ).toExternalForm()
+        );
+
+        overlay.attachTo(scene);
+
+        pauseOverlay = overlay;
+
+        // F01 - Keep overlay visibility synchronised
+        // with the existing lifecycle events.
+        GameEventListener pauseObserver =
+                event -> updatePauseOverlay();
+
+        for (GameEventType type
+                : GameEventType.values()) {
+
+            eventDispatcher.subscribe(
+                    type,
+                    pauseObserver
+            );
+        }
+
+        pauseKeyboardControl =
+                new PauseKeyboardControl(
+                        scene,
+                        stage,
+                        pauseActions::toggle
+                );
+
+        updatePauseOverlay();
+    }
+
+    private void updatePauseOverlay() {
+
+        if (pauseOverlay == null) {
+
+            return;
+        }
+
+        boolean paused =
+                pauseActions.isPaused();
+
+        if (pauseOverlay.isVisible() != paused) {
+
+            pauseOverlay.setPaused(paused);
+        }
+    }
+
+    private void detachPauseControls() {
+
+        if (pauseKeyboardControl != null) {
+
+            pauseKeyboardControl.close();
+
+            pauseKeyboardControl = null;
+        }
+
+        if (pauseOverlay != null) {
+
+            pauseOverlay.detach();
+
+            pauseOverlay = null;
+        }
+    }
 
     // =====================================================
     // R13 - Event subscriptions
@@ -338,6 +456,14 @@ public class GameController {
 
     private void runMovementTick() {
 
+        // F01 - Defensive guard against movement
+        // during an inactive gameplay state.
+        if (playbackControl.getState()
+                != GameState.RUNNING) {
+
+            return;
+        }
+
         gameLoop.tick();
     }
 
@@ -380,7 +506,7 @@ public class GameController {
     }
 
     // =====================================================
-    // B15/R13 - Game termination and lifecycle notifications
+    // B15/R13 - Game termination
     // =====================================================
 
     private boolean checkGameTermination() {
@@ -443,10 +569,26 @@ public class GameController {
     }
 
     // =====================================================
-    // R10/R13 - Keyboard input and lifecycle events
+    // R10/F01 - Keyboard input
     // =====================================================
 
     public void handle(KeyEvent event) {
+
+        // F01 - The scene-level keyboard filter normally
+        // intercepts P before this handler is reached.
+        if (event.getCode() == KeyCode.P) {
+
+            event.consume();
+
+            // Fallback for sessions without installed
+            // pause keyboard controls.
+            if (pauseKeyboardControl == null) {
+
+                pauseActions.toggle();
+            }
+
+            return;
+        }
 
         GameState previousState =
                 playbackControl.getState();
@@ -478,7 +620,7 @@ public class GameController {
     }
 
     // =====================================================
-    // B14/R13/R14/R16 - Navigation and session disposal
+    // B14/R13/R14/R16/F01 - Navigation and disposal
     // =====================================================
 
     private void returnToMenu() {
@@ -544,6 +686,10 @@ public class GameController {
     }
 
     private void detachSessionHandlers() {
+
+        // F01 - Remove keyboard filters, focus listener
+        // and the pause overlay.
+        detachPauseControls();
 
         stage.fullScreenProperty().removeListener(
                 fullscreenListener
@@ -626,6 +772,9 @@ public class GameController {
                 GameEventType.GAME_RESET
         );
 
+        // F01 - Ensure the overlay is hidden after reset.
+        updatePauseOverlay();
+
         GameLogger.info(
                 LOGGER,
                 "Game session reset; previous score="
@@ -634,7 +783,7 @@ public class GameController {
     }
 
     // =====================================================
-    // R07 - Power-up strategies
+    // R07 - Power-up operations
     // =====================================================
 
     private void powerCoin() {
