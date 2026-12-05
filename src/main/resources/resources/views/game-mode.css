@@ -1,0 +1,142 @@
+/* =====================================================
+   F15 - Game Mode Selection
+   ===================================================== */
+
+.mode-root {
+    -fx-background-color: #ffffff;
+    -fx-font-family: "Arial";
+}
+
+
+/* Screen title */
+
+.mode-title {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #174e1c;
+}
+
+
+/* Game mode cards */
+
+.mode-card {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 14px;
+    -fx-border-color: #347c2b;
+    -fx-border-radius: 14px;
+    -fx-border-width: 1.5px;
+    -fx-padding: 16px 22px;
+}
+
+
+/* Card title */
+
+.mode-card-title {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #174e1c;
+}
+
+
+/* Card description */
+
+.mode-description {
+    -fx-font-size: 14px;
+    -fx-text-fill: #627462;
+    -fx-alignment: center;
+}
+
+
+/* Adventure trophy */
+
+.trophy-icon {
+    -fx-fill: transparent;
+    -fx-stroke: #b78b21;
+    -fx-stroke-width: 3.5px;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+
+/* Endless infinity symbol */
+
+.endless-icon {
+    -fx-fill: transparent;
+    -fx-stroke: #399c27;
+    -fx-stroke-width: 5px;
+    -fx-stroke-line-cap: round;
+}
+
+
+/* Primary game mode buttons */
+
+.mode-primary-button {
+    -fx-background-color: #399c27;
+    -fx-background-radius: 10px;
+    -fx-border-color: #246b1d;
+    -fx-border-radius: 10px;
+    -fx-border-width: 1.5px;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #ffffff;
+    -fx-cursor: hand;
+    -fx-padding: 9px 18px;
+}
+
+.mode-primary-button:hover {
+    -fx-background-color: #46ad32;
+}
+
+.mode-primary-button:pressed {
+    -fx-background-color: #2c801e;
+}
+
+
+/* Back button */
+
+.mode-back-button {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 10px;
+    -fx-border-color: #347c2b;
+    -fx-border-radius: 10px;
+    -fx-border-width: 1.5px;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #174e1c;
+    -fx-graphic-text-gap: 12px;
+    -fx-cursor: hand;
+}
+
+.mode-back-button:hover {
+    -fx-background-color: #edf7eb;
+}
+
+.mode-back-button:pressed {
+    -fx-background-color: #d4ebcf;
+}
+
+
+/* Keyboard focus */
+
+.mode-primary-button:focused,
+.mode-back-button:focused {
+    -fx-effect: dropshadow(
+            gaussian,
+            rgba(57, 156, 39, 0.35),
+            8,
+            0.2,
+            0,
+            0
+    );
+}
+
+
+/* Back arrow */
+
+.back-icon {
+    -fx-fill: transparent;
+    -fx-stroke: #174e1c;
+    -fx-stroke-width: 2px;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}

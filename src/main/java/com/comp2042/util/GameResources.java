@@ -11,9 +11,15 @@ public final class GameResources {
     public static final String MAIN_MENU_FXML =
             VIEW_ROOT + "MainMenu.fxml";
 
-    // F02 - Dedicated main menu stylesheet.
     public static final String MAIN_MENU_STYLESHEET =
             VIEW_ROOT + "main-menu.css";
+
+    // F15 - Game mode selection resources.
+    public static final String GAME_MODE_FXML =
+            VIEW_ROOT + "GameModeSelection.fxml";
+
+    public static final String GAME_MODE_STYLESHEET =
+            VIEW_ROOT + "game-mode.css";
 
     public static final String STYLESHEET =
             VIEW_ROOT + "styling.css";

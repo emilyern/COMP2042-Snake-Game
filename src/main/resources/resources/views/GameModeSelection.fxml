@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.SVGPath?>
+
+<VBox
+        alignment="CENTER"
+        spacing="16.0"
+        prefWidth="560.0"
+        prefHeight="580.0"
+        styleClass="mode-root"
+        xmlns="http://javafx.com/javafx/25"
+        xmlns:fx="http://javafx.com/fxml/1"
+        fx:controller="com.comp2042.controller.GameModeController">
+
+    <padding>
+        <Insets
+                top="24.0"
+                right="32.0"
+                bottom="24.0"
+                left="32.0"/>
+    </padding>
+
+    <children>
+
+        <!-- Screen title -->
+
+        <Label
+                text="SELECT GAME MODE"
+                styleClass="mode-title"/>
+
+
+        <!-- Adventure Mode -->
+
+        <VBox
+                alignment="CENTER"
+                spacing="10.0"
+                maxWidth="440.0"
+                styleClass="mode-card">
+
+            <children>
+
+                <SVGPath
+                        styleClass="trophy-icon"
+                        content="M 12 2
+                                 H 36
+                                 V 16
+                                 C 36 26 30 30 24 32
+                                 C 18 30 12 26 12 16
+                                 Z
+                                 M 12 6 H 4 V 12
+                                 C 4 19 9 23 15 23
+                                 M 36 6 H 44 V 12
+                                 C 44 19 39 23 33 23
+                                 M 24 32 V 42
+                                 M 14 44 H 34"/>
+
+                <Label
+                        text="ADVENTURE MODE"
+                        styleClass="mode-card-title"/>
+
+                <Label
+                        text="Complete challenges and win the game."
+                        wrapText="true"
+                        textAlignment="CENTER"
+                        styleClass="mode-description"/>
+
+                <Button
+                        id="adventureButton"
+                        text="Play Adventure"
+                        maxWidth="Infinity"
+                        prefHeight="42.0"
+                        styleClass="mode-primary-button"
+                        onAction="#handleAdventure"/>
+
+            </children>
+
+        </VBox>
+
+
+        <!-- Endless Mode -->
+
+        <VBox
+                alignment="CENTER"
+                spacing="10.0"
+                maxWidth="440.0"
+                styleClass="mode-card">
+
+            <children>
+
+                <SVGPath
+                        styleClass="endless-icon"
+                        content="M 24 24
+                                 C 12 4 2 8 2 24
+                                 C 2 40 12 44 24 24
+                                 C 36 4 46 8 46 24
+                                 C 46 40 36 44 24 24"/>
+
+                <Label
+                        text="ENDLESS MODE"
+                        styleClass="mode-card-title"/>
+
+                <Label
+                        text="Survive as long as possible and achieve a high score."
+                        wrapText="true"
+                        textAlignment="CENTER"
+                        styleClass="mode-description"/>
+
+                <Button
+                        id="endlessButton"
+                        text="Play Endless"
+                        maxWidth="Infinity"
+                        prefHeight="42.0"
+                        styleClass="mode-primary-button"
+                        onAction="#handleEndless"/>
+
+            </children>
+
+        </VBox>
+
+
+        <!-- Return to Main Menu -->
+
+        <Button
+                id="backButton"
+                text="Back to Main Menu"
+                prefWidth="440.0"
+                prefHeight="44.0"
+                styleClass="mode-back-button"
+                onAction="#handleBack">
+
+            <graphic>
+
+                <SVGPath
+                        styleClass="back-icon"
+                        content="M 20 12 H 4
+                                 M 4 12 L 11 5
+                                 M 4 12 L 11 19"/>
+
+            </graphic>
+
+        </Button>
+
+    </children>
+
+</VBox>
