@@ -33,16 +33,20 @@ import com.comp2042.util.ResourceLoader;
 
 import com.comp2042.view.GameEndOverlay;
 import com.comp2042.view.GameView;
+import com.comp2042.view.HighScoreDialog;
 import com.comp2042.view.PauseOverlay;
 
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 
+import javafx.application.Platform;
+
 import javafx.beans.value.ChangeListener;
 import javafx.event.EventHandler;
 
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 
@@ -51,6 +55,7 @@ import javafx.stage.WindowEvent;
 
 import javafx.util.Duration;
 
+import java.io.IOException;
 import java.time.Clock;
 import java.util.Objects;
 import java.util.Optional;
@@ -148,6 +153,8 @@ public class GameController {
 
     private final LeaderboardSession leaderboardSession;
 
+    private boolean completionPending;
+
     // =====================================================
     // Animation and playback
     // =====================================================
@@ -231,8 +238,6 @@ public class GameController {
                 Clock.systemUTC()
         );
     }
-
-    // F09 - Inject leaderboard dependencies for testing.
 
     public GameController(
             Snake snake,
@@ -687,10 +692,12 @@ public class GameController {
                 );
     }
 
+
     private void notifyGameCompletion() {
 
         if (endScreenNotified
-                || adventureCompletionNotified) {
+                || adventureCompletionNotified
+                || completionPending) {
 
             return;
         }
@@ -702,13 +709,161 @@ public class GameController {
                 placementExhausted
         ).ifPresent(outcome -> {
 
-            // F09 - Capture final score before displaying
-            // any victory or game over screen.
+            Optional<CompletedScore> completed =
+                    leaderboardSession.finish();
 
-            leaderboardSession.finish();
+            if (completed.isEmpty()
+                    || completed.orElseThrow().score() == 0) {
 
-            presentGameOutcome(outcome);
+                presentGameOutcome(outcome);
+
+                return;
+            }
+
+            CompletedScore result =
+                    completed.orElseThrow();
+
+            // F09 - Display the existing end screen immediately
+            // when the score does not qualify for the leaderboard.
+
+            try {
+
+                if (!leaderboardService.qualifies(result)) {
+
+                    presentGameOutcome(outcome);
+
+                    return;
+                }
+
+            } catch (IOException
+                     | SecurityException exception) {
+
+                GameLogger.warning(
+                        LOGGER,
+                        "Unable to access leaderboard",
+                        exception
+                );
+
+                presentGameOutcome(outcome);
+
+                return;
+            }
+
+            // Only qualifying scores require a modal dialog.
+
+            completionPending = true;
+
+            Platform.runLater(
+                    () -> processLeaderboardResult(
+                            outcome,
+                            result
+                    )
+            );
         });
+    }
+
+
+    // =====================================================
+    // F09 - Qualified leaderboard submission
+    // =====================================================
+
+    private boolean isPendingResult(
+            CompletedScore result) {
+
+        return completionPending
+                && !playbackControl.isDisposed()
+                && playbackControl.getState()
+                == GameState.FINISHED
+                && leaderboardSession
+                .getCompletedScore()
+                .orElse(null) == result;
+    }
+
+    private void processLeaderboardResult(
+            GameOutcome outcome,
+            CompletedScore result) {
+
+        if (!isPendingResult(result)) {
+
+            return;
+        }
+
+        LeaderboardSubmission submission =
+                new LeaderboardSubmission(
+                        result,
+                        leaderboardService
+                );
+
+        try {
+
+            if (submission.qualifies()) {
+
+                HighScoreDialog.show(
+                        stage,
+                        submission
+                );
+
+                if (submission.isSubmitted()) {
+
+                    GameLogger.info(
+                            LOGGER,
+                            "Leaderboard score saved: "
+                                    + result.score()
+                    );
+                }
+            }
+
+        } catch (IOException
+                 | SecurityException exception) {
+
+            GameLogger.warning(
+                    LOGGER,
+                    "Unable to access leaderboard",
+                    exception
+            );
+
+            if (isPendingResult(result)
+                    && stage.isShowing()) {
+
+                showLeaderboardUnavailable();
+            }
+
+        } finally {
+
+            // Ignore obsolete callbacks after a restart
+            // or session disposal.
+
+            if (isPendingResult(result)) {
+
+                completionPending = false;
+
+                presentGameOutcome(outcome);
+            }
+        }
+    }
+
+    private void showLeaderboardUnavailable() {
+
+        Alert alert = new Alert(
+                Alert.AlertType.WARNING
+        );
+
+        alert.initOwner(stage);
+
+        alert.setTitle(
+                "Leaderboard unavailable"
+        );
+
+        alert.setHeaderText(
+                "Unable to read saved leaderboard scores"
+        );
+
+        alert.setContentText(
+                "Your game result is still valid. "
+                        + "Continue to the game end screen."
+        );
+
+        alert.showAndWait();
     }
 
     private void presentGameOutcome(
@@ -996,6 +1151,16 @@ public class GameController {
 
     public void handle(KeyEvent event) {
 
+        // F09 - Prevent gameplay input while a
+        // leaderboard submission is pending.
+
+        if (completionPending) {
+
+            event.consume();
+
+            return;
+        }
+
         if (endScreenNotified
                 && playbackControl.getState()
                 == GameState.FINISHED) {
@@ -1105,6 +1270,8 @@ public class GameController {
 
     private void detachSessionHandlers() {
 
+        completionPending = false;
+
         stopPlayback();
 
         dismissEndOverlay();
@@ -1135,7 +1302,8 @@ public class GameController {
 
     public void reset() {
 
-        if (playbackControl.isDisposed()) {
+        if (playbackControl.isDisposed()
+                || completionPending) {
 
             return;
         }
@@ -1143,6 +1311,8 @@ public class GameController {
         dismissEndOverlay();
 
         endScreenNotified = false;
+
+        completionPending = false;
 
         int previousScore =
                 game.getScorePoints();
@@ -1156,8 +1326,6 @@ public class GameController {
         placementExhausted = false;
 
         adventureCompletionNotified = false;
-
-        // F09 - Start a fresh leaderboard attempt.
 
         leaderboardSession.reset();
 
@@ -1229,8 +1397,6 @@ public class GameController {
         coin.applyEffect(
                 powerUpContext
         );
-
-        // Preserve the original coin scoring rules.
 
         game.addPoints(
                 coin.getPoints()

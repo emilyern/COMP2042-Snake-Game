@@ -15,11 +15,15 @@ import com.comp2042.model.GameMode;
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.Snake;
 
+import com.comp2042.model.leaderboard.LeaderboardService;
+
 import com.comp2042.model.level.LevelConfig;
 import com.comp2042.model.level.LevelProgression;
 import com.comp2042.model.level.LevelRepository;
 
 import com.comp2042.model.powerup.Coin;
+
+import com.comp2042.persistence.FileLeaderboardRepository;
 
 import com.comp2042.util.DefaultRandomSource;
 import com.comp2042.util.GameLogger;
@@ -30,6 +34,7 @@ import com.comp2042.util.ResourceLoader;
 import com.comp2042.view.AdventureHud;
 import com.comp2042.view.AdventureWinDialog;
 import com.comp2042.view.GameView;
+import com.comp2042.view.LeaderboardView;
 
 import javafx.application.Platform;
 
@@ -43,6 +48,7 @@ import javafx.scene.control.Alert;
 import javafx.stage.Stage;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.util.Objects;
 import java.util.logging.Logger;
 
@@ -58,6 +64,13 @@ public class MainMenuController {
 
     private final LevelProgression levelProgression =
             new LevelProgression();
+
+    // F09 - Shared leaderboard service.
+
+    private final LeaderboardService leaderboardService =
+            new LeaderboardService(
+                    new FileLeaderboardRepository()
+            );
 
     private final MenuActions menuActions =
             new MenuActions(
@@ -86,6 +99,43 @@ public class MainMenuController {
     public void handleSettings() {
 
         menuActions.showSettings();
+    }
+
+    // F09 - Leaderboard button.
+
+    @FXML
+    public void handleLeaderboard() {
+
+        showLeaderboard();
+    }
+
+    // =====================================================
+    // F09 - Leaderboard screen
+    // =====================================================
+
+    private void showLeaderboard() {
+
+        Stage primaryStage =
+                viewManager.getPrimaryStage();
+
+        Scene mainMenuScene =
+                primaryStage.getScene();
+
+        LeaderboardView leaderboardView =
+                new LeaderboardView(
+                        leaderboardService,
+                        () -> showMenuScene(mainMenuScene)
+                );
+
+        Scene leaderboardScene =
+                leaderboardView.createScene();
+
+        showMenuScene(leaderboardScene);
+
+        GameLogger.info(
+                LOGGER,
+                "Leaderboard screen opened"
+        );
     }
 
     // =====================================================
@@ -134,7 +184,7 @@ public class MainMenuController {
 
                     if (gameMode == GameMode.ENDLESS) {
 
-                        // F05 - Open Endless difficulty selection.
+                        // F05 - Endless difficulty selection.
 
                         showDifficultySelection(
                                 modeScene,
@@ -143,7 +193,7 @@ public class MainMenuController {
 
                     } else {
 
-                        // F07 - Open Adventure level selection.
+                        // F07 - Adventure level selection.
 
                         showLevelSelection(
                                 modeScene,
@@ -211,8 +261,6 @@ public class MainMenuController {
                     );
                 },
 
-                // Back to Game Modes.
-
                 () -> showMenuScene(modeScene)
         );
 
@@ -246,7 +294,9 @@ public class MainMenuController {
         }
 
         LevelConfig level =
-                LevelRepository.getLevel(levelNumber);
+                LevelRepository.getLevel(
+                        levelNumber
+                );
 
         GameConfig config =
                 GameConfig.forAdventureLevel(level);
@@ -258,7 +308,7 @@ public class MainMenuController {
     }
 
     // =====================================================
-    // F05 - Endless Mode difficulty selection
+    // F05 - Endless difficulty selection
     // =====================================================
 
     private void showDifficultySelection(
@@ -347,6 +397,7 @@ public class MainMenuController {
         );
 
         instructionsController.configure(
+
                 () -> showMenuScene(mainMenuScene)
         );
 
@@ -405,8 +456,6 @@ public class MainMenuController {
 
     private void startGame(GameConfig config) {
 
-        // Endless Mode does not require level navigation.
-
         startGame(config, null);
     }
 
@@ -460,7 +509,8 @@ public class MainMenuController {
         if (config.getLevelConfig().isPresent()) {
 
             LevelConfig level =
-                    config.getLevelConfig().orElseThrow();
+                    config.getLevelConfig()
+                            .orElseThrow();
 
             GameLogger.info(
                     LOGGER,
@@ -542,7 +592,7 @@ public class MainMenuController {
         GameView gameView =
                 new GameView(game);
 
-        // Create gameplay controller.
+        // F09 - Share leaderboard service with gameplay.
 
         GameController controller =
                 new GameController(
@@ -555,7 +605,9 @@ public class MainMenuController {
                         randomSource,
                         () -> navigator.showMainMenu(
                                 gameStage::close
-                        )
+                        ),
+                        leaderboardService,
+                        Clock.systemUTC()
                 );
 
         // Create gameplay scene.
@@ -570,7 +622,7 @@ public class MainMenuController {
                 controller::handle
         );
 
-        // F01 - Install existing pause controls.
+        // F01 - Install pause controls.
 
         controller.installPauseControls(
                 gameScene
@@ -579,6 +631,19 @@ public class MainMenuController {
         // F07 - Install Adventure-specific functionality.
 
         config.getLevelConfig().ifPresent(level -> {
+
+            // F04 - Return to level selection after Game Over.
+
+            controller.setLevelSelectionAction(
+                    () -> {
+
+                        navigator.showMainMenu(
+                                gameStage::close
+                        );
+
+                        reopenLevelSelection.run();
+                    }
+            );
 
             // Attach Adventure HUD.
 
@@ -591,42 +656,25 @@ public class MainMenuController {
                     ).toExternalForm()
             );
 
-            adventureHud.attachTo(gameScene);
-
-            // Update Adventure progress using existing events.
+            adventureHud.attachTo(
+                    gameScene
+            );
 
             controller.subscribe(
+
                     GameEventType.PRESENTATION_UPDATED,
+
                     event -> adventureHud.update()
             );
-
-            // Update Adventure progress after reset.
 
             controller.subscribe(
+
                     GameEventType.GAME_RESET,
+
                     event -> adventureHud.update()
             );
 
-            // F04 - Enable Level Selection from Game Over.
-
-            controller.setLevelSelectionAction(
-
-                    () -> {
-
-                        navigator.showMainMenu(
-                                gameStage::close
-                        );
-
-                        reopenLevelSelection.run();
-
-                        GameLogger.info(
-                                LOGGER,
-                                "Returned to Adventure level selection"
-                        );
-                    }
-            );
-
-            // F07 - Register successful level completion.
+            // Register successful level completion.
 
             controller.setAdventureCompletionAction(
 
@@ -645,7 +693,7 @@ public class MainMenuController {
     }
 
     // =====================================================
-    // F07 - Adventure completion and next-level navigation
+    // F07 - Adventure completion and navigation
     // =====================================================
 
     private void handleAdventureCompletion(
@@ -659,9 +707,11 @@ public class MainMenuController {
         int levelNumber =
                 level.levelNumber();
 
-        // Mark successful completion and unlock the next level.
+        // Mark completion and unlock the next level.
 
-        levelProgression.completeLevel(levelNumber);
+        levelProgression.completeLevel(
+                levelNumber
+        );
 
         int collectedCoins =
                 game.getCollectedCoinCount();
@@ -684,11 +734,9 @@ public class MainMenuController {
                         gameStage::close
                 );
 
-        // Display the overlay outside the animation callback.
+        // Display outside the JavaFX animation callback.
 
         Platform.runLater(() -> {
-
-            // Prevent stale completion overlays.
 
             if (!gameStage.isShowing()
                     || !controller.isCurrentAdventureVictory()) {
@@ -774,7 +822,9 @@ public class MainMenuController {
             String content) {
 
         Alert alert =
-                new Alert(Alert.AlertType.INFORMATION);
+                new Alert(
+                        Alert.AlertType.INFORMATION
+                );
 
         alert.initOwner(
                 viewManager.getPrimaryStage()

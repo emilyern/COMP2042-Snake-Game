@@ -93,6 +93,9 @@ public final class GameResources {
     public static final String SLOW_MOTION_COIN =
             "/resources/views/res/slowmotioncoin.png";
 
+    public static final String LEADERBOARD_STYLESHEET =
+            "/css/leaderboard.css";
+
     private GameResources() {
     }
 }

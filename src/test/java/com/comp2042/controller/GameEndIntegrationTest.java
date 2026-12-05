@@ -31,6 +31,7 @@ import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
@@ -121,6 +122,10 @@ class GameEndIntegrationTest {
 
             stage = new Stage();
 
+            // F09 - Inject an isolated test leaderboard.
+            // Existing game end tests must not depend on
+            // real saved scores or player name dialogs.
+
             controller = new GameController(
                     snake,
                     coin,
@@ -134,7 +139,9 @@ class GameEndIntegrationTest {
                         mainMenuCount.incrementAndGet();
 
                         stage.close();
-                    }
+                    },
+                    GameEndTestLeaderboard.create(),
+                    Clock.systemUTC()
             );
 
             scene = gameView.createScene(
@@ -645,6 +652,8 @@ class GameEndIntegrationTest {
 
             // The real controller observes the completed
             // objective during the next movement tick.
+            // The isolated leaderboard prevents a name
+            // entry dialog from blocking this test.
 
             awaitEndOverlay(context);
 
