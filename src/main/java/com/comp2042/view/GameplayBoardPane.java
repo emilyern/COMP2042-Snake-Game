@@ -14,8 +14,8 @@ import java.util.Objects;
  * F14 - Displays gameplay information in the
  * unused space surrounding the existing board.
  *
- * Both guides are unmanaged so they cannot change
- * the preferred dimensions of the gameplay board.
+ * The original canvas dimensions and centre
+ * position are preserved.
  */
 public final class GameplayBoardPane extends StackPane {
 
@@ -30,7 +30,7 @@ public final class GameplayBoardPane extends StackPane {
     private final CoinGuideView coinGuide;
 
     /**
-     * Preserves compatibility with existing layout tests.
+     * Creates a board with keyboard instructions.
      */
     public GameplayBoardPane(Canvas boardCanvas) {
 
@@ -38,18 +38,17 @@ public final class GameplayBoardPane extends StackPane {
     }
 
     /**
-     * F14 - Creates a board with controls, objectives
+     * Creates a board with controls, objectives
      * and coin information.
      */
     public GameplayBoardPane(
             Canvas boardCanvas,
             Game game) {
 
-        this.boardCanvas =
-                Objects.requireNonNull(
-                        boardCanvas,
-                        "Board canvas must not be null"
-                );
+        this.boardCanvas = Objects.requireNonNull(
+                boardCanvas,
+                "Board canvas must not be null"
+        );
 
         this.controlsGuide =
                 new ControlsGuideView();
@@ -58,21 +57,17 @@ public final class GameplayBoardPane extends StackPane {
 
         setMinSize(0, 0);
 
-        // Unmanaged guides do not affect the original
-        // canvas or container preferred dimensions.
+        // Retain the original board as the managed
+        // centre component.
 
-        controlsGuide.setManaged(false);
+        getChildren().add(boardCanvas);
 
-        controlsGuide.setVisible(false);
+        // F14 - Guides must not influence the
+        // preferred dimensions of the container.
 
-        getChildren().addAll(
-                boardCanvas,
-                controlsGuide
-        );
+        installGuide(controlsGuide);
 
         if (game != null) {
-
-            // F14 - Objective below keyboard controls.
 
             objectiveGuide =
                     new ObjectiveGuideView(game);
@@ -81,18 +76,11 @@ public final class GameplayBoardPane extends StackPane {
                     objectiveGuide
             );
 
-            // F14 - Coin reference on the right.
+            coinGuide = new CoinGuideView(
+                    game.isPowerUp()
+            );
 
-            coinGuide =
-                    new CoinGuideView(
-                            game.isPowerUp()
-                    );
-
-            coinGuide.setManaged(false);
-
-            coinGuide.setVisible(false);
-
-            getChildren().add(coinGuide);
+            installGuide(coinGuide);
 
         } else {
 
@@ -100,11 +88,41 @@ public final class GameplayBoardPane extends StackPane {
 
             coinGuide = null;
         }
+
+        // F14 - Automatically recalculate the layout
+        // whenever the fullscreen renderer changes
+        // the canvas dimensions.
+
+        boardCanvas.widthProperty().addListener(
+                (observable, oldValue, newValue) ->
+                        requestLayout()
+        );
+
+        boardCanvas.heightProperty().addListener(
+                (observable, oldValue, newValue) ->
+                        requestLayout()
+        );
     }
 
     /**
-     * Refreshes the current objective without
-     * changing the gameplay board.
+     * Installs a sidebar without allowing it to
+     * change the board container's preferred size.
+     */
+    private void installGuide(Region guide) {
+
+        guide.setManaged(false);
+
+        guide.setVisible(false);
+
+        guide.setMouseTransparent(true);
+
+        guide.setFocusTraversable(false);
+
+        getChildren().add(guide);
+    }
+
+    /**
+     * Refreshes the current gameplay objective.
      */
     public void refreshObjective() {
 
@@ -116,27 +134,28 @@ public final class GameplayBoardPane extends StackPane {
     }
 
     /**
-     * Layout the existing board and gameplay overlays
-     * before positioning the information guides.
+     * Positions the original board and any existing
+     * gameplay overlays before laying out the guides.
      */
     @Override
     protected void layoutChildren() {
 
         super.layoutChildren();
 
-        layoutControlsGuide();
+        Bounds boardBounds =
+                boardCanvas.getBoundsInParent();
 
-        layoutCoinGuide();
+        layoutControlsGuide(boardBounds);
+
+        layoutCoinGuide(boardBounds);
     }
 
     /**
-     * Positions the keyboard controls and objective
-     * in the space to the left of the board.
+     * Positions the controls and objective guide
+     * to the left of the original gameplay board.
      */
-    private void layoutControlsGuide() {
-
-        Bounds boardBounds =
-                boardCanvas.getBoundsInParent();
+    private void layoutControlsGuide(
+            Bounds boardBounds) {
 
         double leftEdge =
                 snappedLeftInset();
@@ -151,23 +170,22 @@ public final class GameplayBoardPane extends StackPane {
                 leftEdge,
                 availableWidth,
                 ControlsGuideView.MIN_WIDTH,
-                ControlsGuideView.MAX_WIDTH
+                ControlsGuideView.MAX_WIDTH,
+                boardBounds
         );
     }
 
     /**
-     * Positions the coin reference guide
-     * in the space to the right of the board.
+     * Positions the coin and power-up reference
+     * guide to the right of the gameplay board.
      */
-    private void layoutCoinGuide() {
+    private void layoutCoinGuide(
+            Bounds boardBounds) {
 
         if (coinGuide == null) {
 
             return;
         }
-
-        Bounds boardBounds =
-                boardCanvas.getBoundsInParent();
 
         double rightEdge =
                 getWidth() - snappedRightInset();
@@ -183,25 +201,24 @@ public final class GameplayBoardPane extends StackPane {
                 guideStart,
                 availableWidth,
                 CoinGuideView.MIN_WIDTH,
-                CoinGuideView.MAX_WIDTH
+                CoinGuideView.MAX_WIDTH,
+                boardBounds
         );
     }
 
     /**
-     * F14 - Shared sidebar layout logic.
+     * Shared responsive layout logic.
      *
-     * The guide is hidden whenever the available
-     * space is insufficient.
+     * A guide is only displayed when it can fit
+     * completely inside the available space.
      */
     private void layoutGuide(
             Region guide,
             double availableStartX,
             double availableWidth,
             double minimumWidth,
-            double maximumWidth) {
-
-        Bounds boardBounds =
-                boardCanvas.getBoundsInParent();
+            double maximumWidth,
+            Bounds boardBounds) {
 
         double topEdge =
                 snappedTopInset();
@@ -212,7 +229,11 @@ public final class GameplayBoardPane extends StackPane {
         double availableHeight =
                 bottomEdge - topEdge;
 
-        if (availableWidth < minimumWidth
+        // Reject insufficient or invalid space.
+
+        if (!Double.isFinite(availableWidth)
+                || !Double.isFinite(availableHeight)
+                || availableWidth < minimumWidth
                 || availableHeight <= 0) {
 
             guide.setVisible(false);
@@ -220,15 +241,24 @@ public final class GameplayBoardPane extends StackPane {
             return;
         }
 
+        // Never increase the window or reduce
+        // the board size to accommodate a guide.
+
         double guideWidth = Math.min(
                 availableWidth,
                 maximumWidth
         );
 
+        // Measure the content using the actual
+        // available width, including wrapped text.
+
         double guideHeight =
-                guide.prefHeight(guideWidth);
+                Math.ceil(
+                        guide.prefHeight(guideWidth)
+                );
 
         if (!Double.isFinite(guideHeight)
+                || guideHeight <= 0
                 || guideHeight > availableHeight) {
 
             guide.setVisible(false);
@@ -236,27 +266,27 @@ public final class GameplayBoardPane extends StackPane {
             return;
         }
 
-        // Centre the guide within the available
-        // horizontal space.
+        // Centre the guide horizontally inside
+        // the available sidebar space.
 
         double guideX =
                 availableStartX
-
                         + (availableWidth - guideWidth)
                         / 2.0;
 
-        // Align with the top of the board,
-        // while keeping the guide inside the container.
+        // Align with the top of the game board
+        // whenever sufficient space is available.
 
         double guideY = Math.max(
-
                 topEdge,
-
                 Math.min(
                         boardBounds.getMinY(),
                         bottomEdge - guideHeight
                 )
         );
+
+        // Position the guide without affecting the
+        // managed board or other gameplay components.
 
         guide.resizeRelocate(
                 guideX,
