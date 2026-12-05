@@ -5,12 +5,13 @@ import com.comp2042.event.GameEventListener;
 import com.comp2042.event.GameEventPublisher;
 import com.comp2042.event.GameEventType;
 
+import com.comp2042.model.AdventureBoardSetup;
 import com.comp2042.model.Direction;
 import com.comp2042.model.Game;
+import com.comp2042.model.GameMode;
 import com.comp2042.model.GameState;
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.Snake;
-import com.comp2042.model.AdventureBoardSetup;
 
 import com.comp2042.model.powerup.Coin;
 import com.comp2042.model.powerup.CoinFactory;
@@ -30,10 +31,12 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 
 import javafx.beans.value.ChangeListener;
+
 import javafx.event.EventHandler;
 
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 
@@ -51,6 +54,10 @@ public class GameController {
     private static final Logger LOGGER =
             GameLogger.getLogger(GameController.class);
 
+    // =====================================================
+    // Gameplay dependencies
+    // =====================================================
+
     private Snake snake;
 
     private Coin coin;
@@ -67,6 +74,10 @@ public class GameController {
 
     private final CoinFactory coinFactory;
 
+    // =====================================================
+    // Input and gameplay management
+    // =====================================================
+
     private final InputState inputState =
             new InputState();
 
@@ -76,6 +87,10 @@ public class GameController {
 
     private final GameLoop gameLoop;
 
+    // =====================================================
+    // Event management
+    // =====================================================
+
     private final GameEventDispatcher eventDispatcher =
             new GameEventDispatcher();
 
@@ -83,17 +98,97 @@ public class GameController {
 
     private final Runnable navigateToMenu;
 
-    private final ChangeListener<Boolean>
-            fullscreenListener;
+    private final ChangeListener<Boolean> fullscreenListener;
 
     private boolean placementExhausted = false;
 
-    // F01 - Pause feature components.
+    // =====================================================
+    // F01 - Pause and resume
+    // =====================================================
+
     private final PauseActions pauseActions;
 
     private PauseOverlay pauseOverlay;
 
     private PauseKeyboardControl pauseKeyboardControl;
+
+    // =====================================================
+    // F07 - Adventure level completion
+    // =====================================================
+
+    private Runnable adventureCompletionAction =
+            () -> {};
+
+    private boolean adventureCompletionNotified = false;
+
+    // =====================================================
+    // Animation and playback
+    // =====================================================
+
+    private final Timeline animation =
+            new Timeline(
+                    new KeyFrame(
+                            Duration.seconds(1),
+                            event -> runMovementTick()
+                    )
+            );
+
+    private final PlaybackControl playbackControl =
+            new PlaybackControl(
+                    animation::play,
+                    animation::pause,
+                    animation::stop
+            );
+
+    private final EventHandler<WindowEvent> windowHiddenHandler =
+            event -> disposeSession();
+
+    // =====================================================
+    // Power-up context
+    // =====================================================
+
+    private final PowerUpContext powerUpContext =
+            new PowerUpContext() {
+
+                @Override
+                public void addSpeedBonus(double bonus) {
+
+                    animation.setRate(
+                            game.getSpeed() + bonus
+                    );
+                }
+
+                @Override
+                public void enableBorderWrapping() {
+
+                    snake.ignoreBorders(true);
+                }
+
+                @Override
+                public void generateObstacles() {
+
+                    int obstacleCount =
+                            randomSource.nextInt(
+                                    game.getWidth()
+                                            * game.getHeight()
+                                            / 20
+                            ) + 3;
+
+                    obstacle.newObstacles(
+                            snake,
+                            coin,
+                            obstacleCount
+                    );
+
+                    game.decMaxScore(
+                            obstacle.getObstacles().size()
+                    );
+                }
+            };
+
+    // =====================================================
+    // Constructors
+    // =====================================================
 
     public GameController(
             Snake snake,
@@ -126,40 +221,41 @@ public class GameController {
             RandomSource randomSource,
             Runnable navigateToMenu) {
 
-        this.snake = snake;
+        this.snake = Objects.requireNonNull(snake);
 
-        this.coin = coin;
+        this.coin = Objects.requireNonNull(coin);
 
-        this.game = game;
+        this.game = Objects.requireNonNull(game);
 
-        this.gameView = gameView;
+        this.gameView = Objects.requireNonNull(gameView);
 
-        this.obstacle = obstacle;
+        this.obstacle = Objects.requireNonNull(obstacle);
 
-        this.stage = stage;
+        this.stage = Objects.requireNonNull(stage);
 
-        this.randomSource = randomSource;
+        this.randomSource =
+                Objects.requireNonNull(randomSource);
+
+        this.navigateToMenu =
+                Objects.requireNonNull(navigateToMenu);
 
         this.coinFactory =
                 new CoinFactory(randomSource);
 
-        this.navigateToMenu = Objects.requireNonNull(
-                navigateToMenu,
-                "Navigation operation must not be null"
-        );
+        // Initialise event publishing.
 
-        // R13 - Immutable gameplay-event snapshots.
-        this.eventPublisher =
+        eventPublisher =
                 new GameEventPublisher(
                         eventDispatcher,
-                        () -> this.game.getScorePoints(),
+                        game::getScorePoints,
                         playbackControl::getState,
-                        () -> this.game.gameWon(),
+                        game::gameWon,
                         () -> this.snake.getDead()
                 );
 
-        // F01 - Reuse existing playback lifecycle.
-        this.pauseActions =
+        // Initialise pause actions.
+
+        pauseActions =
                 new PauseActions(
                         playbackControl,
                         this::isGameFinished,
@@ -169,34 +265,36 @@ public class GameController {
 
         registerPresentationObservers();
 
-        // R11/R13 - Independent gameplay execution.
-        this.gameLoop =
+        // Initialise gameplay loop.
+
+        gameLoop =
                 new GameLoop(
                         this::checkGameTermination,
                         this::moveSnake,
                         this::powerCoin,
                         this::incrementCollectionScore,
-                        () -> this.game.gameWon(),
+                        game::gameWon,
                         this::newCoin,
                         this::completeMovementTick
                 );
 
-        // B19 - Fullscreen control.
-        this.fullscreenControl =
+        // Initialise fullscreen management.
+
+        fullscreenControl =
                 new FullscreenControl(
                         stage::isFullScreen,
                         stage::setFullScreen,
-                        fullscreen ->
-                                this.gameView.applyFullscreenLayout(
-                                        fullscreen,
-                                        this.obstacle,
-                                        this.snake,
-                                        this.coin
-                                )
+                        fullscreen -> gameView.applyFullscreenLayout(
+                                fullscreen,
+                                obstacle,
+                                this.snake,
+                                this.coin
+                        )
                 );
 
-        // R10 - Keyboard input handling.
-        this.inputHandler =
+        // Initialise keyboard input management.
+
+        inputHandler =
                 new InputHandler(
                         inputState,
                         playbackControl,
@@ -209,7 +307,7 @@ public class GameController {
                         this::returnToMenu
                 );
 
-        this.fullscreenListener =
+        fullscreenListener =
                 (observable, oldValue, newValue) -> {
 
                     if (!playbackControl.isDisposed()) {
@@ -232,7 +330,6 @@ public class GameController {
                 game.getSpeed()
         );
 
-        // B14 - Dispose the session when the window closes.
         stage.addEventHandler(
                 WindowEvent.WINDOW_HIDDEN,
                 windowHiddenHandler
@@ -240,92 +337,54 @@ public class GameController {
 
         GameLogger.info(
                 LOGGER,
-                "Game session initialised: "
-                        + game.getWidth()
-                        + "x"
-                        + game.getHeight()
-                        + ", speed="
-                        + game.getSpeed()
-                        + ", powerUps="
-                        + game.isPowerUp()
+                "Game session initialised"
         );
     }
 
     // =====================================================
-    // Animation and playback lifecycle
+    // Event subscription
     // =====================================================
 
-    private final Timeline animation =
-            new Timeline(
-                    new KeyFrame(
-                            Duration.seconds(1),
-                            event -> runMovementTick()
-                    )
-            );
+    private void registerPresentationObservers() {
 
-    private final PlaybackControl playbackControl =
-            new PlaybackControl(
-                    animation::play,
-                    animation::pause,
-                    animation::stop
-            );
+        eventDispatcher.subscribe(
+                GameEventType.PRESENTATION_UPDATED,
+                gameView::onGameEvent
+        );
+    }
 
-    private final EventHandler<WindowEvent>
-            windowHiddenHandler =
-            event -> disposeSession();
+    public boolean subscribe(
+            GameEventType type,
+            GameEventListener listener) {
 
-    // =====================================================
-    // R07 - Power-up strategies
-    // =====================================================
+        if (playbackControl.isDisposed()) {
 
-    private final PowerUpContext powerUpContext =
-            new PowerUpContext() {
+            return false;
+        }
 
-                @Override
-                public void addSpeedBonus(double bonus) {
+        return eventDispatcher.subscribe(
+                type,
+                listener
+        );
+    }
 
-                    animation.setRate(
-                            game.getSpeed() + bonus
-                    );
-                }
+    public boolean unsubscribe(
+            GameEventType type,
+            GameEventListener listener) {
 
-                @Override
-                public void enableBorderWrapping() {
-
-                    snake.ignoreBorders(true);
-                }
-
-                @Override
-                public void generateObstacles() {
-
-                    int obstacleCount =
-                            randomSource.nextInt(
-                                    game.getWidth()
-                                            * game.getHeight() / 20
-                            ) + 3;
-
-                    obstacle.newObstacles(
-                            snake,
-                            coin,
-                            obstacleCount
-                    );
-
-                    game.decMaxScore(
-                            obstacle.getObstacles().size()
-                    );
-                }
-            };
+        return eventDispatcher.unsubscribe(
+                type,
+                listener
+        );
+    }
 
     // =====================================================
-    // F01 - Pause and resume feature
+    // F01 - Pause controls
     // =====================================================
 
     public void installPauseControls(Scene scene) {
 
-        Objects.requireNonNull(
-                scene,
-                "Game scene must not be null"
-        );
+        Objects.requireNonNull(scene);
 
         if (playbackControl.isDisposed()) {
 
@@ -347,7 +406,7 @@ public class GameController {
                         pauseActions::exitToMenu
                 );
 
-        overlay.getStylesheets().add(
+        scene.getStylesheets().add(
                 ResourceLoader.requireUrl(
                         GameResources.PAUSE_STYLESHEET
                 ).toExternalForm()
@@ -357,8 +416,6 @@ public class GameController {
 
         pauseOverlay = overlay;
 
-        // F01 - Keep overlay visibility synchronised
-        // with the existing lifecycle events.
         GameEventListener pauseObserver =
                 event -> updatePauseOverlay();
 
@@ -415,50 +472,78 @@ public class GameController {
     }
 
     // =====================================================
-    // R13 - Event subscriptions
+    // F07 - Adventure completion callback
     // =====================================================
 
-    private void registerPresentationObservers() {
+    public void setAdventureCompletionAction(
+            Runnable adventureCompletionAction) {
 
-        eventDispatcher.subscribe(
-                GameEventType.PRESENTATION_UPDATED,
-                gameView::onGameEvent
-        );
+        this.adventureCompletionAction =
+                Objects.requireNonNull(
+                        adventureCompletionAction,
+                        "Adventure completion action must not be null"
+                );
     }
 
-    public boolean subscribe(
-            GameEventType type,
-            GameEventListener listener) {
+    public boolean isCurrentAdventureVictory() {
 
-        if (playbackControl.isDisposed()) {
+        return game.getGameMode() == GameMode.ADVENTURE
+                && game.getConfig()
+                .getLevelConfig()
+                .isPresent()
+                && adventureCompletionNotified
+                && playbackControl.getState()
+                == GameState.FINISHED
+                && game.gameWon()
+                && !snake.getDead()
+                && !placementExhausted;
+    }
 
-            return false;
+    private void notifyAdventureCompletion() {
+
+        if (game.getGameMode() != GameMode.ADVENTURE) {
+
+            return;
         }
 
-        return eventDispatcher.subscribe(
-                type,
-                listener
-        );
-    }
+        if (game.getConfig()
+                .getLevelConfig()
+                .isEmpty()) {
 
-    public boolean unsubscribe(
-            GameEventType type,
-            GameEventListener listener) {
+            return;
+        }
 
-        return eventDispatcher.unsubscribe(
-                type,
-                listener
-        );
+        if (adventureCompletionNotified) {
+
+            return;
+        }
+
+        if (playbackControl.getState()
+                != GameState.FINISHED) {
+
+            return;
+        }
+
+        if (!game.gameWon()
+                || snake.getDead()
+                || placementExhausted) {
+
+            return;
+        }
+
+        // Notify the completion action only once.
+
+        adventureCompletionNotified = true;
+
+        adventureCompletionAction.run();
     }
 
     // =====================================================
-    // R11 - Gameplay execution
+    // Gameplay loop
     // =====================================================
 
     private void runMovementTick() {
 
-        // F01 - Defensive guard against movement
-        // during an inactive gameplay state.
         if (playbackControl.getState()
                 != GameState.RUNNING) {
 
@@ -489,7 +574,6 @@ public class GameController {
         );
     }
 
-    // Preserve existing regression-test interface.
     static void finishMovementTick(
             boolean wonAfterCollection,
             Runnable clearInput,
@@ -506,16 +590,12 @@ public class GameController {
         );
     }
 
-    // =====================================================
-    // B15/R13 - Game termination
-    // =====================================================
-
     private boolean checkGameTermination() {
 
         GameState previousState =
                 playbackControl.getState();
 
-        boolean terminated =
+        boolean finished =
                 playbackControl.checkFinished(
                         isGameFinished()
                 );
@@ -524,7 +604,7 @@ public class GameController {
                 previousState
         );
 
-        return terminated;
+        return finished;
     }
 
     private void completeMovementTick(
@@ -534,24 +614,35 @@ public class GameController {
                 playbackControl.getState();
 
         playbackControl.completeTick(
+
                 () -> finishMovementTick(
+
                         wonAfterCollection,
+
                         inputState::clearKeyPressed,
+
                         () -> !snake.getDead()
                                 || snake.hitSelf(),
+
                         () -> gameView.render(
                                 coin,
                                 snake,
                                 obstacle
                         ),
+
                         this::updateGamePresentation
                 ),
+
                 this::isGameFinished
         );
 
         eventPublisher.publishTransition(
                 previousState
         );
+
+        // F07 - Gameplay is stopped before victory notification.
+
+        notifyAdventureCompletion();
     }
 
     private void updateGamePresentation() {
@@ -570,19 +661,15 @@ public class GameController {
     }
 
     // =====================================================
-    // R10/F01 - Keyboard input
+    // Input handling
     // =====================================================
 
     public void handle(KeyEvent event) {
 
-        // F01 - The scene-level keyboard filter normally
-        // intercepts P before this handler is reached.
         if (event.getCode() == KeyCode.P) {
 
             event.consume();
 
-            // Fallback for sessions without installed
-            // pause keyboard controls.
             if (pauseKeyboardControl == null) {
 
                 pauseActions.toggle();
@@ -594,10 +681,11 @@ public class GameController {
         GameState previousState =
                 playbackControl.getState();
 
-        boolean consumed = inputHandler.handle(
-                event.getCode(),
-                event.isShiftDown()
-        );
+        boolean consumed =
+                inputHandler.handle(
+                        event.getCode(),
+                        event.isShiftDown()
+                );
 
         if (consumed) {
 
@@ -621,7 +709,7 @@ public class GameController {
     }
 
     // =====================================================
-    // B14/R13/R14/R16/F01 - Navigation and disposal
+    // Navigation and session disposal
     // =====================================================
 
     private void returnToMenu() {
@@ -636,14 +724,14 @@ public class GameController {
 
             GameLogger.info(
                     LOGGER,
-                    "Returned to main menu successfully"
+                    "Returned to main menu"
             );
 
         } catch (RuntimeException exception) {
 
             GameLogger.error(
                     LOGGER,
-                    "Unable to return to the main menu",
+                    "Unable to return to main menu",
                     exception
             );
 
@@ -680,16 +768,13 @@ public class GameController {
 
             GameLogger.info(
                     LOGGER,
-                    "Game session disposed; "
-                            + "event subscriptions cleared"
+                    "Game session disposed"
             );
         }
     }
 
     private void detachSessionHandlers() {
 
-        // F01 - Remove keyboard filters, focus listener
-        // and the pause overlay.
         detachPauseControls();
 
         stage.fullScreenProperty().removeListener(
@@ -701,17 +786,20 @@ public class GameController {
                 windowHiddenHandler
         );
 
-        if (stage.getScene() != null) {
+        Scene scene =
+                stage.getScene();
 
-            stage.getScene().setOnKeyPressed(null);
+        if (scene != null) {
+
+            scene.setOnKeyPressed(null);
         }
     }
 
     // =====================================================
-    // Game reset
+    // Gameplay restart
     // =====================================================
 
-    private void reset() {
+    public void reset() {
 
         if (playbackControl.isDisposed()) {
 
@@ -727,6 +815,12 @@ public class GameController {
 
         placementExhausted = false;
 
+        // F07 - Allow a new victory notification after restart.
+
+        adventureCompletionNotified = false;
+
+        // F07 - Reset objective and restore level obstacles.
+
         game.resetScore();
 
         AdventureBoardSetup.initialise(
@@ -734,12 +828,16 @@ public class GameController {
                 obstacle
         );
 
+        // Create a fresh snake.
+
         snake = new Snake(
                 game.getWidth(),
                 game.getHeight(),
                 game.isNoBorder(),
                 obstacle
         );
+
+        // Create a fresh coin after obstacle restoration.
 
         coin = new Coin(
                 game.getWidth(),
@@ -756,8 +854,6 @@ public class GameController {
         inputState.reset();
 
         gameView.resetTurns();
-
-        game.resetScore();
 
         updateGamePresentation();
 
@@ -778,18 +874,16 @@ public class GameController {
                 GameEventType.GAME_RESET
         );
 
-        // F01 - Ensure the overlay is hidden after reset.
         updatePauseOverlay();
 
         GameLogger.info(
                 LOGGER,
-                "Game session reset; previous score="
-                        + previousScore
+                "Game session restarted"
         );
     }
 
     // =====================================================
-    // R07 - Power-up operations
+    // Power-up effects
     // =====================================================
 
     private void powerCoin() {
@@ -800,7 +894,9 @@ public class GameController {
 
         snake.ignoreBorders(false);
 
-        coin.applyEffect(powerUpContext);
+        coin.applyEffect(
+                powerUpContext
+        );
 
         game.addPoints(
                 coin.getPoints()
@@ -823,9 +919,7 @@ public class GameController {
                     game.isPowerUp()
             );
 
-        } catch (
-                Coin.NoAvailablePositionException exception
-        ) {
+        } catch (Coin.NoAvailablePositionException exception) {
 
             placementExhausted = true;
 
@@ -840,32 +934,21 @@ public class GameController {
 
             GameLogger.warning(
                     LOGGER,
-                    "Coin placement exhausted: "
-                            + "board="
-                            + game.getWidth()
-                            + "x"
-                            + game.getHeight()
-                            + ", score="
-                            + game.getScorePoints()
-                            + ", obstacles="
-                            + obstacle.getObstacles().size(),
+                    "No available position for a new coin",
                     exception
             );
 
-            Alert alert = new Alert(
-                    Alert.AlertType.WARNING
-            );
+            Alert alert =
+                    new Alert(Alert.AlertType.WARNING);
 
-            alert.setTitle(
-                    "Placement unavailable"
-            );
+            alert.setTitle("Placement unavailable");
 
             alert.setHeaderText(
                     "No available space for a new coin"
             );
 
             alert.setContentText(
-                    "Press TAB to restart the game."
+                    "Press TAB to restart the game"
             );
 
             alert.show();
