@@ -1,3 +1,4 @@
+
 package com.comp2042.controller;
 
 import com.comp2042.app.Main;
@@ -245,9 +246,7 @@ public class MainMenuController {
         }
 
         LevelConfig level =
-                LevelRepository.getLevel(
-                        levelNumber
-                );
+                LevelRepository.getLevel(levelNumber);
 
         GameConfig config =
                 GameConfig.forAdventureLevel(level);
@@ -348,7 +347,6 @@ public class MainMenuController {
         );
 
         instructionsController.configure(
-
                 () -> showMenuScene(mainMenuScene)
         );
 
@@ -512,7 +510,6 @@ public class MainMenuController {
                 );
 
         // F07 - Initialise configured level obstacles.
-        // This must occur before Snake and Coin construction.
 
         AdventureBoardSetup.initialise(
                 game,
@@ -594,29 +591,42 @@ public class MainMenuController {
                     ).toExternalForm()
             );
 
-            adventureHud.attachTo(
-                    gameScene
-            );
+            adventureHud.attachTo(gameScene);
 
             // Update Adventure progress using existing events.
 
             controller.subscribe(
-
                     GameEventType.PRESENTATION_UPDATED,
-
                     event -> adventureHud.update()
             );
 
             // Update Adventure progress after reset.
 
             controller.subscribe(
-
                     GameEventType.GAME_RESET,
-
                     event -> adventureHud.update()
             );
 
-            // Register successful level completion.
+            // F04 - Enable Level Selection from Game Over.
+
+            controller.setLevelSelectionAction(
+
+                    () -> {
+
+                        navigator.showMainMenu(
+                                gameStage::close
+                        );
+
+                        reopenLevelSelection.run();
+
+                        GameLogger.info(
+                                LOGGER,
+                                "Returned to Adventure level selection"
+                        );
+                    }
+            );
+
+            // F07 - Register successful level completion.
 
             controller.setAdventureCompletionAction(
 
@@ -651,9 +661,7 @@ public class MainMenuController {
 
         // Mark successful completion and unlock the next level.
 
-        levelProgression.completeLevel(
-                levelNumber
-        );
+        levelProgression.completeLevel(levelNumber);
 
         int collectedCoins =
                 game.getCollectedCoinCount();
@@ -676,11 +684,11 @@ public class MainMenuController {
                         gameStage::close
                 );
 
-        // Display the dialog outside the animation callback.
+        // Display the overlay outside the animation callback.
 
         Platform.runLater(() -> {
 
-            // Prevent stale completion dialogs after disposal or reset.
+            // Prevent stale completion overlays.
 
             if (!gameStage.isShowing()
                     || !controller.isCurrentAdventureVictory()) {
@@ -766,9 +774,7 @@ public class MainMenuController {
             String content) {
 
         Alert alert =
-                new Alert(
-                        Alert.AlertType.INFORMATION
-                );
+                new Alert(Alert.AlertType.INFORMATION);
 
         alert.initOwner(
                 viewManager.getPrimaryStage()

@@ -615,6 +615,8 @@ public class GameController {
         );
     }
 
+    // F04 - Display the current level or Endless difficulty.
+
     private String getModeDescription() {
 
         if (game.getGameMode()
@@ -631,7 +633,17 @@ public class GameController {
                     .orElse("Adventure Mode");
         }
 
-        return "Endless Mode";
+        String difficultyName =
+                switch (game.getConfig().getDifficultyProfile()) {
+
+                    case EASY -> "Easy";
+
+                    case NORMAL -> "Normal";
+
+                    case HARD -> "Hard";
+                };
+
+        return "Endless - " + difficultyName;
     }
 
     private void dismissEndOverlay() {
@@ -642,9 +654,12 @@ public class GameController {
                 () -> {};
     }
 
+    // F04 - Dispose gameplay before returning to Level Selection.
+
     private void returnToLevelSelection() {
 
-        if (levelSelectionAction == null) {
+        if (levelSelectionAction == null
+                || playbackControl.isDisposed()) {
 
             return;
         }
@@ -655,7 +670,20 @@ public class GameController {
 
         publishDisposalAndClear();
 
-        levelSelectionAction.run();
+        try {
+
+            levelSelectionAction.run();
+
+        } catch (RuntimeException exception) {
+
+            GameLogger.error(
+                    LOGGER,
+                    "Unable to return to Adventure level selection",
+                    exception
+            );
+
+            throw exception;
+        }
     }
 
     // =====================================================
@@ -767,8 +795,7 @@ public class GameController {
                 previousState
         );
 
-        // F04 - Gameplay must be stopped before an end
-        // screen or Adventure victory notification.
+        // Gameplay must stop before displaying the result.
 
         notifyGameCompletion();
     }
@@ -794,8 +821,7 @@ public class GameController {
 
     public void handle(KeyEvent event) {
 
-        // F04 - End screen controls own the keyboard
-        // while the end screen is displayed.
+        // End screen controls own the keyboard.
 
         if (endScreenNotified
                 && playbackControl.getState()
@@ -853,9 +879,6 @@ public class GameController {
     // =====================================================
 
     private void returnToMenu() {
-
-        // F04 - Overlay navigation can invoke this method
-        // directly, so explicitly dispose gameplay first.
 
         playbackControl.dispose();
 
@@ -920,7 +943,7 @@ public class GameController {
 
     private void detachSessionHandlers() {
 
-        // F04 - Remove the overlay and its keyboard filter.
+        // Remove the overlay and its keyboard filter.
 
         dismissEndOverlay();
 
@@ -955,7 +978,7 @@ public class GameController {
             return;
         }
 
-        // F04 - Clear previous end screen and input filter.
+        // Clear previous end screen and input filter.
 
         dismissEndOverlay();
 
@@ -970,11 +993,11 @@ public class GameController {
 
         placementExhausted = false;
 
-        // F07 - Allow a new victory notification after restart.
+        // Allow a new victory notification after restart.
 
         adventureCompletionNotified = false;
 
-        // F07 - Reset objective and restore level obstacles.
+        // Reset objective and restore level obstacles.
 
         game.resetScore();
 
@@ -1093,8 +1116,7 @@ public class GameController {
                     exception
             );
 
-            // F04 - Replace the old warning pop-up
-            // with the in-game end screen.
+            // Display the in-game placement exhaustion screen.
 
             notifyGameCompletion();
         }
