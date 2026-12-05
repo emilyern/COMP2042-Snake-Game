@@ -72,6 +72,13 @@ public final class GameResources {
     public static final String SILVER_COIN =
             IMAGE_ROOT + "silvercoin.png";
 
+    // F07 - Adventure level selection resources.
+    public static final String LEVEL_SELECTION_FXML =
+            VIEW_ROOT + "LevelSelection.fxml";
+
+    public static final String LEVEL_SELECTION_STYLESHEET =
+            VIEW_ROOT + "level-selection.css";
+
     private GameResources() {
     }
 }
