@@ -40,10 +40,6 @@ class InputStateRestorationTest {
         );
     }
 
-    // =====================================================
-    // Test 1 - Initial movement snapshot
-    // =====================================================
-
     @Test
     void shouldCaptureInitialMovementState() {
 
@@ -62,23 +58,14 @@ class InputStateRestorationTest {
 
         assertFalse(snapshot.keyPressed());
 
-        assertEquals(
-                body(),
-                snapshot.body()
-        );
+        assertEquals(body(), snapshot.body());
     }
-
-    // =====================================================
-    // Test 2 - Pending input capture
-    // =====================================================
 
     @Test
     void shouldCapturePendingDirectionChange() {
 
         assertTrue(
-                inputState.tryChangeDirection(
-                        Direction.UP
-                )
+                inputState.tryChangeDirection(Direction.UP)
         );
 
         SnakeSnapshot snapshot =
@@ -97,16 +84,12 @@ class InputStateRestorationTest {
         assertTrue(snapshot.keyPressed());
     }
 
-    // =====================================================
-    // Test 3 - Restore direction and input lock
-    // =====================================================
+    // F13 - A restored input can be followed by another turn.
 
     @Test
     void shouldRestorePendingMovementInput() {
 
-        inputState.restore(
-                pendingTurn()
-        );
+        inputState.restore(pendingTurn());
 
         assertEquals(
                 Direction.UP,
@@ -120,40 +103,32 @@ class InputStateRestorationTest {
 
         assertTrue(inputState.isKeyPressed());
 
-        // Another turn must not be accepted
-        // before the current movement tick completes.
-
-        assertFalse(
-                inputState.tryChangeDirection(
-                        Direction.RIGHT
-                )
+        assertTrue(
+                inputState.tryChangeDirection(Direction.RIGHT)
         );
 
         assertEquals(
                 Direction.UP,
                 inputState.getDirection()
         );
-    }
 
-    // =====================================================
-    // Test 4 - Clear restored input lock
-    // =====================================================
+        assertEquals(
+                List.of(Direction.UP, Direction.RIGHT),
+                inputState.getPendingDirections()
+        );
+    }
 
     @Test
     void shouldAcceptNewDirectionAfterClearingRestoredLock() {
 
-        inputState.restore(
-                pendingTurn()
-        );
+        inputState.restore(pendingTurn());
 
         inputState.clearKeyPressed();
 
         assertFalse(inputState.isKeyPressed());
 
         assertTrue(
-                inputState.tryChangeDirection(
-                        Direction.RIGHT
-                )
+                inputState.tryChangeDirection(Direction.RIGHT)
         );
 
         assertEquals(
@@ -167,16 +142,10 @@ class InputStateRestorationTest {
         );
     }
 
-    // =====================================================
-    // Test 5 - Shield recovery
-    // =====================================================
-
     @Test
     void shieldRecoveryShouldRejectRestoredPendingDirection() {
 
-        inputState.restore(
-                pendingTurn()
-        );
+        inputState.restore(pendingTurn());
 
         inputState.rejectPendingDirection();
 
@@ -192,10 +161,6 @@ class InputStateRestorationTest {
 
         assertFalse(inputState.isKeyPressed());
     }
-
-    // =====================================================
-    // Test 6 - Restore unlocked input
-    // =====================================================
 
     @Test
     void shouldRestoreMovementWithoutPendingInput() {
@@ -218,15 +183,9 @@ class InputStateRestorationTest {
         );
 
         assertTrue(
-                inputState.tryChangeDirection(
-                        Direction.RIGHT
-                )
+                inputState.tryChangeDirection(Direction.RIGHT)
         );
     }
-
-    // =====================================================
-    // Test 7 - Reject impossible reversal
-    // =====================================================
 
     @Test
     void shouldRejectInvalidSavedDirectionReversal() {
@@ -257,16 +216,10 @@ class InputStateRestorationTest {
         assertFalse(inputState.isKeyPressed());
     }
 
-    // =====================================================
-    // Test 8 - Restart after restoration
-    // =====================================================
-
     @Test
     void resetShouldClearRestoredMovementState() {
 
-        inputState.restore(
-                pendingTurn()
-        );
+        inputState.restore(pendingTurn());
 
         inputState.reset();
 
@@ -283,10 +236,6 @@ class InputStateRestorationTest {
         assertFalse(inputState.isKeyPressed());
     }
 
-    // =====================================================
-    // Test 9 - Defensive snapshot copy
-    // =====================================================
-
     @Test
     void capturedSnakeBodyShouldRemainIndependent() {
 
@@ -298,20 +247,13 @@ class InputStateRestorationTest {
 
         mutableBody.clear();
 
-        assertEquals(
-                2,
-                snapshot.body().size()
-        );
+        assertEquals(2, snapshot.body().size());
 
         assertThrows(
                 UnsupportedOperationException.class,
                 () -> snapshot.body().clear()
         );
     }
-
-    // =====================================================
-    // Test 10 - Null validation
-    // =====================================================
 
     @Test
     void shouldRejectNullSnapshotAndBody() {

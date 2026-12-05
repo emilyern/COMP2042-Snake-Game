@@ -1,9 +1,11 @@
-
 package com.comp2042.controller;
 
 import com.comp2042.model.Direction;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -13,16 +15,13 @@ class InputStateTest {
 
     @BeforeEach
     void setUp() {
-        inputState = new InputState();
 
-        // Normalise the existing shared state to isolate test cases.
-        inputState.reset();
-        inputState.tryChangeDirection(Direction.LEFT);
-        inputState.clearKeyPressed();
+        inputState = new InputState();
     }
 
     @Test
     void shouldInitializeWithLeftDirection() {
+
         assertEquals(
                 Direction.LEFT,
                 inputState.getDirection()
@@ -31,6 +30,7 @@ class InputStateTest {
 
     @Test
     void shouldInitializeWithLeftPreviousDirection() {
+
         assertEquals(
                 Direction.LEFT,
                 inputState.getLastDirection()
@@ -39,11 +39,13 @@ class InputStateTest {
 
     @Test
     void shouldInitializeWithKeyPressedFalse() {
+
         assertFalse(inputState.isKeyPressed());
     }
 
     @Test
     void shouldUpdateCurrentDirection() {
+
         assertTrue(
                 inputState.tryChangeDirection(Direction.UP)
         );
@@ -56,7 +58,9 @@ class InputStateTest {
 
     @Test
     void shouldUpdatePreviousDirection() {
+
         inputState.tryChangeDirection(Direction.UP);
+
         inputState.clearKeyPressed();
 
         inputState.tryChangeDirection(Direction.RIGHT);
@@ -69,6 +73,7 @@ class InputStateTest {
 
     @Test
     void shouldSetKeyPressedAfterValidInput() {
+
         inputState.tryChangeDirection(Direction.UP);
 
         assertTrue(inputState.isKeyPressed());
@@ -76,6 +81,7 @@ class InputStateTest {
 
     @Test
     void shouldClearKeyPressedAfterMovementTick() {
+
         inputState.tryChangeDirection(Direction.UP);
 
         inputState.clearKeyPressed();
@@ -85,6 +91,7 @@ class InputStateTest {
 
     @Test
     void shouldRejectOppositeDirection() {
+
         assertFalse(
                 inputState.tryChangeDirection(Direction.RIGHT)
         );
@@ -99,7 +106,10 @@ class InputStateTest {
 
     @Test
     void shouldRejectNullDirection() {
-        assertFalse(inputState.tryChangeDirection(null));
+
+        assertFalse(
+                inputState.tryChangeDirection(null)
+        );
 
         assertEquals(
                 Direction.LEFT,
@@ -107,13 +117,16 @@ class InputStateTest {
         );
     }
 
+    // F13 - Replaces the previous single-input restriction.
+
     @Test
-    void shouldRejectMultipleInputsWithinSameTick() {
+    void shouldAcceptTwoInputsWithinSameTick() {
+
         assertTrue(
                 inputState.tryChangeDirection(Direction.UP)
         );
 
-        assertFalse(
+        assertTrue(
                 inputState.tryChangeDirection(Direction.RIGHT)
         );
 
@@ -121,11 +134,21 @@ class InputStateTest {
                 Direction.UP,
                 inputState.getDirection()
         );
+
+        assertEquals(
+                List.of(
+                        Direction.UP,
+                        Direction.RIGHT
+                ),
+                inputState.getPendingDirections()
+        );
     }
 
     @Test
     void shouldAcceptNewInputAfterMovementTick() {
+
         inputState.tryChangeDirection(Direction.UP);
+
         inputState.clearKeyPressed();
 
         assertTrue(
@@ -140,6 +163,7 @@ class InputStateTest {
 
     @Test
     void shouldResetCurrentDirection() {
+
         inputState.tryChangeDirection(Direction.UP);
 
         inputState.reset();
@@ -152,7 +176,9 @@ class InputStateTest {
 
     @Test
     void shouldResetPreviousDirection() {
+
         inputState.tryChangeDirection(Direction.UP);
+
         inputState.clearKeyPressed();
 
         inputState.tryChangeDirection(Direction.RIGHT);
@@ -167,6 +193,7 @@ class InputStateTest {
 
     @Test
     void shouldClearKeyPressedWhenReset() {
+
         inputState.tryChangeDirection(Direction.UP);
 
         inputState.reset();
@@ -176,6 +203,7 @@ class InputStateTest {
 
     @Test
     void shouldMaintainIndependentCurrentDirectionBetweenSessions() {
+
         InputState secondSession = new InputState();
 
         inputState.tryChangeDirection(Direction.UP);
@@ -188,10 +216,13 @@ class InputStateTest {
 
     @Test
     void shouldMaintainIndependentPreviousDirectionBetweenSessions() {
+
         InputState secondSession = new InputState();
 
         inputState.tryChangeDirection(Direction.UP);
+
         inputState.clearKeyPressed();
+
         inputState.tryChangeDirection(Direction.RIGHT);
 
         assertEquals(
@@ -202,6 +233,7 @@ class InputStateTest {
 
     @Test
     void shouldMaintainIndependentKeyPressedBetweenSessions() {
+
         InputState secondSession = new InputState();
 
         inputState.tryChangeDirection(Direction.UP);
@@ -211,6 +243,7 @@ class InputStateTest {
 
     @Test
     void shouldInitializeNewSessionIndependentlyOfPreviousSession() {
+
         inputState.tryChangeDirection(Direction.UP);
 
         InputState newSession = new InputState();
