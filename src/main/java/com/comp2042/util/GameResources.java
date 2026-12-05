@@ -20,12 +20,18 @@ public final class GameResources {
     public static final String GAME_MODE_STYLESHEET =
             VIEW_ROOT + "game-mode.css";
 
-    // F05 - Difficulty selection resources.
     public static final String DIFFICULTY_SELECTION_FXML =
             VIEW_ROOT + "DifficultySelection.fxml";
 
     public static final String DIFFICULTY_SELECTION_STYLESHEET =
             VIEW_ROOT + "difficulty-selection.css";
+
+    // F03 - Instructions resources.
+    public static final String INSTRUCTIONS_FXML =
+            VIEW_ROOT + "Instructions.fxml";
+
+    public static final String INSTRUCTIONS_STYLESHEET =
+            VIEW_ROOT + "instructions.css";
 
     public static final String STYLESHEET =
             VIEW_ROOT + "styling.css";
