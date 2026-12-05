@@ -17,7 +17,7 @@ import com.comp2042.model.Snake;
 
 import com.comp2042.model.powerup.Coin;
 import com.comp2042.model.powerup.CoinFactory;
-import com.comp2042.model.powerup.PowerUpContext;
+import com.comp2042.model.powerup.TimedPowerUpContext;
 
 import com.comp2042.util.DefaultRandomSource;
 import com.comp2042.util.GameLogger;
@@ -145,58 +145,31 @@ public class GameController {
                     )
             );
 
-    private final PlaybackControl playbackControl =
-            new PlaybackControl(
-                    animation::play,
-                    animation::pause,
-                    animation::stop
-            );
+    private final PlaybackControl playbackControl;
 
     private final EventHandler<WindowEvent> windowHiddenHandler =
             event -> disposeSession();
 
     // =====================================================
-    // Power-up context
+    // F06 - Timed power-up management
     // =====================================================
 
-    private final PowerUpContext powerUpContext =
-            new PowerUpContext() {
+    private final TimedPowerUpContext powerUpContext;
 
-                @Override
-                public void addSpeedBonus(double bonus) {
+    // One shared timer for all active power-ups.
+    // Its rate is independent of the movement Timeline.
 
-                    animation.setRate(
-                            game.getSpeed() + bonus
-                    );
-                }
+    private final Timeline powerUpClock =
+            new Timeline(
+                    new KeyFrame(
+                            Duration.millis(50),
+                            event -> advancePowerUps()
+                    )
+            );
 
-                @Override
-                public void enableBorderWrapping() {
+    private boolean powerUpClockRunning = false;
 
-                    snake.ignoreBorders(true);
-                }
-
-                @Override
-                public void generateObstacles() {
-
-                    int obstacleCount =
-                            randomSource.nextInt(
-                                    game.getWidth()
-                                            * game.getHeight()
-                                            / 20
-                            ) + 3;
-
-                    obstacle.newObstacles(
-                            snake,
-                            coin,
-                            obstacleCount
-                    );
-
-                    game.decMaxScore(
-                            obstacle.getObstacles().size()
-                    );
-                }
-            };
+    private long lastPowerUpNanos;
 
     // =====================================================
     // Constructors
@@ -254,6 +227,34 @@ public class GameController {
         this.coinFactory =
                 new CoinFactory(randomSource);
 
+        // F06 - Initialise the timed effect context.
+        // Access the current snake through a lambda
+        // because reset() replaces the snake instance.
+
+        powerUpContext =
+                new TimedPowerUpContext(
+                        game::getSpeed,
+                        game::isNoBorder,
+                        animation::setRate,
+                        enabled -> this.snake.ignoreBorders(
+                                enabled
+                        ),
+                        this::generatePowerUpObstacles
+                );
+
+        powerUpClock.setCycleCount(
+                Animation.INDEFINITE
+        );
+
+        // F06 - Coordinate movement and effect playback.
+
+        playbackControl =
+                new PlaybackControl(
+                        this::resumePlayback,
+                        this::pausePlayback,
+                        this::stopPlayback
+                );
+
         // Initialise event publishing.
 
         eventPublisher =
@@ -296,12 +297,13 @@ public class GameController {
                 new FullscreenControl(
                         stage::isFullScreen,
                         stage::setFullScreen,
-                        fullscreen -> gameView.applyFullscreenLayout(
-                                fullscreen,
-                                obstacle,
-                                this.snake,
-                                this.coin
-                        )
+                        fullscreen ->
+                                gameView.applyFullscreenLayout(
+                                        fullscreen,
+                                        obstacle,
+                                        this.snake,
+                                        this.coin
+                                )
                 );
 
         // Initialise keyboard input management.
@@ -350,6 +352,79 @@ public class GameController {
         GameLogger.info(
                 LOGGER,
                 "Game session initialised"
+        );
+    }
+
+    // =====================================================
+    // F06 - Coordinated playback
+    // =====================================================
+
+    private void resumePlayback() {
+
+        if (!powerUpClockRunning) {
+
+            lastPowerUpNanos = System.nanoTime();
+
+            powerUpClockRunning = true;
+
+            powerUpClock.play();
+        }
+
+        animation.play();
+    }
+
+    private void pausePlayback() {
+
+        // Account for gameplay time up to the pause action.
+
+        advancePowerUps();
+
+        powerUpClockRunning = false;
+
+        powerUpClock.pause();
+
+        animation.pause();
+    }
+
+    private void stopPlayback() {
+
+        animation.stop();
+
+        powerUpClockRunning = false;
+
+        powerUpClock.stop();
+
+        lastPowerUpNanos = 0L;
+
+        // Finished or disposed gameplay must not
+        // retain active power-up effects.
+
+        powerUpContext.clear();
+    }
+
+    private void advancePowerUps() {
+
+        if (!powerUpClockRunning) {
+
+            return;
+        }
+
+        long now = System.nanoTime();
+
+        long elapsedNanos =
+                now - lastPowerUpNanos;
+
+        lastPowerUpNanos = now;
+
+        if (elapsedNanos <= 0) {
+
+            return;
+        }
+
+        powerUpContext.advance(
+                java.time.Duration.ofNanos(
+                        elapsedNanos
+                )
         );
     }
 
@@ -543,8 +618,6 @@ public class GameController {
             return;
         }
 
-        // Notify the completion action only once.
-
         adventureCompletionNotified = true;
 
         adventureCompletionAction.run();
@@ -583,16 +656,12 @@ public class GameController {
     private void presentGameOutcome(
             GameOutcome outcome) {
 
-        // Preserve the existing F07 victory mechanism.
-
         if (outcome == GameOutcome.ADVENTURE_VICTORY) {
 
             notifyAdventureCompletion();
 
             return;
         }
-
-        // Display the F04 in-game end screen.
 
         endOverlayDismissAction =
                 GameEndOverlay.show(
@@ -614,8 +683,6 @@ public class GameController {
                 "Game finished: " + outcome
         );
     }
-
-    // F04 - Display the current level or Endless difficulty.
 
     private String getModeDescription() {
 
@@ -653,8 +720,6 @@ public class GameController {
         endOverlayDismissAction =
                 () -> {};
     }
-
-    // F04 - Dispose gameplay before returning to Level Selection.
 
     private void returnToLevelSelection() {
 
@@ -697,6 +762,11 @@ public class GameController {
 
             return;
         }
+
+        // F06 - Ensure expired effects are removed
+        // before calculating the next snake movement.
+
+        advancePowerUps();
 
         gameLoop.tick();
     }
@@ -752,8 +822,6 @@ public class GameController {
                 previousState
         );
 
-        // F04 - Handle termination before movement.
-
         if (finished) {
 
             notifyGameCompletion();
@@ -795,8 +863,6 @@ public class GameController {
                 previousState
         );
 
-        // Gameplay must stop before displaying the result.
-
         notifyGameCompletion();
     }
 
@@ -820,8 +886,6 @@ public class GameController {
     // =====================================================
 
     public void handle(KeyEvent event) {
-
-        // End screen controls own the keyboard.
 
         if (endScreenNotified
                 && playbackControl.getState()
@@ -943,7 +1007,10 @@ public class GameController {
 
     private void detachSessionHandlers() {
 
-        // Remove the overlay and its keyboard filter.
+        // F06 - Ensure the power-up timer cannot
+        // continue after leaving this game session.
+
+        stopPlayback();
 
         dismissEndOverlay();
 
@@ -978,8 +1045,6 @@ public class GameController {
             return;
         }
 
-        // Clear previous end screen and input filter.
-
         dismissEndOverlay();
 
         endScreenNotified = false;
@@ -991,13 +1056,13 @@ public class GameController {
 
         playbackControl.reset();
 
+        // F06 - Clear the previous session's timed effects.
+
+        stopPlayback();
+
         placementExhausted = false;
 
-        // Allow a new victory notification after restart.
-
         adventureCompletionNotified = false;
-
-        // Reset objective and restore level obstacles.
 
         game.resetScore();
 
@@ -1006,16 +1071,12 @@ public class GameController {
                 obstacle
         );
 
-        // Create a fresh snake.
-
         snake = new Snake(
                 game.getWidth(),
                 game.getHeight(),
                 game.isNoBorder(),
                 obstacle
         );
-
-        // Create a fresh coin after obstacle restoration.
 
         coin = new Coin(
                 game.getWidth(),
@@ -1025,9 +1086,9 @@ public class GameController {
                 randomSource
         );
 
-        animation.setRate(
-                game.getSpeed()
-        );
+        // Apply base settings to the newly created snake.
+
+        powerUpContext.clear();
 
         inputState.reset();
 
@@ -1061,23 +1122,49 @@ public class GameController {
     }
 
     // =====================================================
-    // Power-up effects
+    // F06 - Power-up effects
     // =====================================================
 
     private void powerCoin() {
 
-        animation.setRate(
-                game.getSpeed()
-        );
+        // Account for elapsed time before activating
+        // a newly collected effect.
 
-        snake.ignoreBorders(false);
+        advancePowerUps();
+
+        // Existing timed effects are no longer cleared
+        // whenever another coin is collected.
 
         coin.applyEffect(
                 powerUpContext
         );
 
+        // Preserve existing scoring behaviour.
+
         game.addPoints(
                 coin.getPoints()
+        );
+    }
+
+    // Preserve the existing Silver Coin behaviour.
+
+    private void generatePowerUpObstacles() {
+
+        int obstacleCount =
+                randomSource.nextInt(
+                        game.getWidth()
+                                * game.getHeight()
+                                / 20
+                ) + 3;
+
+        obstacle.newObstacles(
+                snake,
+                coin,
+                obstacleCount
+        );
+
+        game.decMaxScore(
+                obstacle.getObstacles().size()
         );
     }
 
@@ -1115,8 +1202,6 @@ public class GameController {
                     "No available position for a new coin",
                     exception
             );
-
-            // Display the in-game placement exhaustion screen.
 
             notifyGameCompletion();
         }
