@@ -1,0 +1,188 @@
+
+/* =====================================================
+   F04 - Game Over and Victory Overlay
+   ===================================================== */
+
+.game-end-overlay {
+    -fx-background-color: rgba(0, 0, 0, 0.68);
+    -fx-alignment: center;
+}
+
+
+/* =====================================================
+   End Screen Card
+   ===================================================== */
+
+.game-end-card {
+    -fx-background-color: #16291e;
+    -fx-background-radius: 18;
+
+    -fx-border-color: #4d7559;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 18;
+
+    -fx-padding: 16 18 16 18;
+
+    -fx-effect: dropshadow(
+            gaussian,
+            rgba(0, 0, 0, 0.45),
+            18,
+            0.15,
+            0,
+            4
+    );
+}
+
+
+/* =====================================================
+   Outcome Icons
+   ===================================================== */
+
+.game-end-icon {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+    -fx-alignment: center;
+}
+
+.game-end-icon-victory {
+    -fx-text-fill: #f5d76e;
+}
+
+.game-end-icon-defeat {
+    -fx-text-fill: #f18b81;
+}
+
+.game-end-icon-warning {
+    -fx-text-fill: #efc675;
+}
+
+
+/* =====================================================
+   Title and Subtitle
+   ===================================================== */
+
+.game-end-title {
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 23px;
+    -fx-font-weight: bold;
+    -fx-alignment: center;
+    -fx-text-alignment: center;
+}
+
+.game-end-subtitle {
+    -fx-text-fill: #c6e7d0;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-alignment: center;
+    -fx-text-alignment: center;
+}
+
+
+/* =====================================================
+   Score and Coin Statistics
+   ===================================================== */
+
+.game-end-statistic {
+    -fx-background-color: #243e2e;
+    -fx-background-radius: 10;
+    -fx-padding: 8 8 8 8;
+}
+
+.game-end-stat-heading {
+    -fx-text-fill: #b5cdbd;
+    -fx-font-size: 10px;
+}
+
+.game-end-stat-value {
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+}
+
+
+/* =====================================================
+   Outcome Messages
+   ===================================================== */
+
+.game-end-message {
+    -fx-text-fill: #b5cdbd;
+    -fx-font-size: 12px;
+    -fx-alignment: center;
+    -fx-text-alignment: center;
+    -fx-padding: 4 0 4 0;
+}
+
+.game-end-success-message {
+    -fx-text-fill: #8cdbab;
+    -fx-font-weight: bold;
+}
+
+
+/* =====================================================
+   Shared Button Style
+   ===================================================== */
+
+.game-end-button {
+    -fx-background-radius: 8;
+
+    -fx-text-fill: #ffffff;
+
+    -fx-font-size: 13px;
+
+    -fx-padding: 8 12 8 12;
+
+    -fx-min-height: 38px;
+
+    -fx-alignment: center;
+    -fx-text-alignment: center;
+
+    -fx-cursor: hand;
+
+    -fx-border-width: 1.5;
+    -fx-border-color: transparent;
+    -fx-border-radius: 8;
+}
+
+
+/* =====================================================
+   Primary Button
+   ===================================================== */
+
+.game-end-primary-button {
+    -fx-background-color: #358a35;
+    -fx-font-weight: bold;
+}
+
+.game-end-primary-button:hover {
+    -fx-background-color: #409f42;
+}
+
+.game-end-primary-button:pressed {
+    -fx-background-color: #286d2b;
+}
+
+
+/* =====================================================
+   Secondary Buttons
+   ===================================================== */
+
+.game-end-secondary-button {
+    -fx-background-color: #304638;
+}
+
+.game-end-secondary-button:hover {
+    -fx-background-color: #415d4a;
+}
+
+.game-end-secondary-button:pressed {
+    -fx-background-color: #263a2d;
+}
+
+
+/* =====================================================
+   Keyboard Focus
+   ===================================================== */
+
+.game-end-button:focused {
+    -fx-border-color: #91d9a5;
+}
