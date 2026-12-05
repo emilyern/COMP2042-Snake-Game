@@ -1,4 +1,3 @@
-
 package com.comp2042.model;
 
 import com.comp2042.model.level.LevelConfig;
@@ -23,13 +22,11 @@ public final class GameInstructions {
             String imagePath) {
 
         public Entry(String title, String description) {
-
             this(title, description, null);
         }
     }
 
     public static InstructionTopic defaultTopic() {
-
         return InstructionTopic.CONTROLS;
     }
 
@@ -67,19 +64,43 @@ public final class GameInstructions {
                                 + "movement."
                 ),
 
+                // F13 - Alternative movement controls.
+                new Entry(
+                        "WASD",
+                        "Use W to move up, A to move left, "
+                                + "S to move down and D to move right. "
+                                + "WASD can start gameplay and can "
+                                + "be combined with arrow keys."
+                ),
+
+                // F13 - Responsive movement buffering.
+                new Entry(
+                        "Buffered Movement",
+                        "Queue up to two valid direction changes "
+                                + "before the next movement tick. "
+                                + "One direction change is executed "
+                                + "per movement tick in input order. "
+                                + "Duplicate and reverse directions "
+                                + "are ignored. Additional inputs "
+                                + "are ignored when the buffer is full."
+                ),
+
                 new Entry(
                         "P",
                         "Pause or resume the current game. "
                                 + "Active power-up countdowns freeze "
-                                + "while gameplay is paused."
+                                + "while gameplay is paused. "
+                                + "Buffered directions are preserved "
+                                + "and new movement inputs are ignored."
                 ),
 
                 new Entry(
                         "TAB",
                         "Restart the current game using the same "
-                                + "configuration. When a game end "
-                                + "screen is displayed, use TAB to "
-                                + "navigate between buttons."
+                                + "configuration. Restarting clears "
+                                + "all buffered movement inputs. "
+                                + "When a game end screen is displayed, "
+                                + "use TAB to navigate between buttons."
                 ),
 
                 new Entry(
@@ -113,109 +134,91 @@ public final class GameInstructions {
 
         List<Entry> entries = new ArrayList<>();
 
-        entries.add(
-                new Entry(
-                        "Adventure Mode",
-                        "Complete progressive levels by collecting "
-                                + "the required number of coins. "
-                                + "Begin with the first level and unlock "
-                                + "the remaining levels through "
-                                + "successful completion."
-                )
-        );
+        entries.add(new Entry(
+                "Adventure Mode",
+                "Complete progressive levels by collecting "
+                        + "the required number of coins. "
+                        + "Begin with the first level and unlock "
+                        + "the remaining levels through "
+                        + "successful completion."
+        ));
 
         entries.addAll(adventureLevelEntries());
 
-        entries.add(
-                new Entry(
-                        "Level Progression",
-                        "Complete the current level to unlock "
-                                + "the next level. Unlocked levels "
-                                + "can be selected from the "
-                                + "Adventure level selection screen."
-                )
-        );
+        entries.add(new Entry(
+                "Level Progression",
+                "Complete the current level to unlock "
+                        + "the next level. Unlocked levels "
+                        + "can be selected from the "
+                        + "Adventure level selection screen."
+        ));
 
-        entries.add(
-                new Entry(
-                        "Coin Objectives",
-                        "Every collected coin counts as one coin "
-                                + "towards the level objective, "
-                                + "regardless of its score value "
-                                + "or power-up effect."
-                )
-        );
+        entries.add(new Entry(
+                "Coin Objectives",
+                "Every collected coin counts as one coin "
+                        + "towards the level objective, "
+                        + "regardless of its score value "
+                        + "or power-up effect."
+        ));
 
-        entries.add(
-                new Entry(
-                        "Level Completion",
-                        "Collect the required number of coins "
-                                + "to display the YOU WIN! screen. "
-                                + "Continue to the next level, "
-                                + "return to level selection "
-                                + "or return to the main menu."
-                )
-        );
+        entries.add(new Entry(
+                "Level Completion",
+                "Collect the required number of coins "
+                        + "to display the YOU WIN! screen. "
+                        + "Continue to the next level, "
+                        + "return to level selection "
+                        + "or return to the main menu."
+        ));
 
-        entries.add(
-                new Entry(
-                        "Adventure Completion",
-                        "Complete the final level to finish "
-                                + "Adventure Mode. Replay the final "
-                                + "level or return to level selection "
-                                + "or the main menu."
-                )
-        );
+        entries.add(new Entry(
+                "Adventure Completion",
+                "Complete the final level to finish "
+                        + "Adventure Mode. Replay the final "
+                        + "level or return to level selection "
+                        + "or the main menu."
+        ));
 
-        entries.add(
-                new Entry(
-                        "Adventure Game Over",
-                        "An unprotected fatal collision displays "
-                                + "the GAME OVER screen, including "
-                                + "your final score, collected coins "
-                                + "and current Adventure level. "
-                                + "Select Retry Level to restart the "
-                                + "current level, Level Selection to "
-                                + "choose another unlocked level, "
-                                + "or Main Menu to leave Adventure Mode. "
-                                + "Losing does not unlock the next level."
-                )
-        );
+        entries.add(new Entry(
+                "Adventure Game Over",
+                "An unprotected fatal collision displays "
+                        + "the GAME OVER screen, including "
+                        + "your final score, collected coins "
+                        + "and current Adventure level. "
+                        + "Select Retry Level to restart the "
+                        + "current level, Level Selection to "
+                        + "choose another unlocked level, "
+                        + "or Main Menu to leave Adventure Mode. "
+                        + "Losing does not unlock the next level."
+        ));
 
-        entries.add(
-                new Entry(
-                        "Endless Mode",
-                        "Survive as long as possible and achieve "
-                                + "the highest possible score. "
-                                + "Gameplay ends after an unprotected "
-                                + "collision or when no growth space "
-                                + "remains."
-                )
-        );
+        entries.add(new Entry(
+                "Endless Mode",
+                "Survive as long as possible and achieve "
+                        + "the highest possible score. "
+                        + "Gameplay ends after an unprotected "
+                        + "collision or when no growth space "
+                        + "remains."
+        ));
 
-        entries.add(
-                new Entry(
-                        "Endless Game Over",
-                        "An unprotected fatal collision displays "
-                                + "the GAME OVER screen, including "
-                                + "your final score, collected coins "
-                                + "and selected difficulty. "
-                                + "Select Play Again to restart with "
-                                + "the same difficulty or Main Menu "
-                                + "to return to the main menu."
-                )
-        );
+        entries.add(new Entry(
+                "Endless Game Over",
+                "An unprotected fatal collision displays "
+                        + "the GAME OVER screen, including "
+                        + "your final score, collected coins "
+                        + "and selected difficulty. "
+                        + "Select Play Again to restart with "
+                        + "the same difficulty or Main Menu "
+                        + "to return to the main menu."
+        ));
 
-        entries.add(
-                new Entry(
-                        "Endless Victory",
-                        "Complete the required coin objective "
-                                + "to display the YOU WIN! screen. "
-                                + "Select Play Again to start another "
-                                + "game using the same difficulty "
-                                + "or Main Menu to leave gameplay."
-                )
-        );
+        entries.add(new Entry(
+                "Endless Victory",
+                "Complete the required coin objective "
+                        + "to display the YOU WIN! screen. "
+                        + "Select Play Again to start another "
+                        + "game using the same difficulty "
+                        + "or Main Menu to leave gameplay."
+        ));
 
         entries.add(
                 difficultyEntry("Easy", Difficulty.EASY)
@@ -250,7 +253,6 @@ public final class GameInstructions {
             entries.add(adventureLevelEntry(level));
 
             if (LevelRepository.isFinalLevel(levelNumber)) {
-
                 break;
             }
 
@@ -310,8 +312,7 @@ public final class GameInstructions {
                 .toList();
     }
 
-    private static Entry coinEntry(
-            CoinType coinType) {
+    private static Entry coinEntry(CoinType coinType) {
 
         String name = switch (coinType) {
 
@@ -438,7 +439,10 @@ public final class GameInstructions {
                 new Entry(
                         "Direction Restrictions",
                         "The snake cannot immediately reverse "
-                                + "its direction."
+                                + "its direction. Buffered directions "
+                                + "are validated against the previous "
+                                + "queued direction, preventing "
+                                + "invalid 180-degree turns."
                 ),
 
                 new Entry(
@@ -532,7 +536,9 @@ public final class GameInstructions {
                                 + "Protection is consumed immediately "
                                 + "and a 750 ms recovery period "
                                 + "allows the player to select a "
-                                + "safe direction."
+                                + "safe direction. Unsafe buffered "
+                                + "directions are cleared after "
+                                + "the protected collision."
                 ),
 
                 new Entry(
@@ -563,69 +569,60 @@ public final class GameInstructions {
 
     private static List<Entry> rulesWithLeaderboard() {
 
-        List<Entry> entries = new ArrayList<>(rules());
+        List<Entry> entries =
+                new ArrayList<>(rules());
 
-        entries.add(
-                new Entry(
-                        "High Score",
-                        "The gameplay HUD displays the best score "
-                                + "for the current Adventure level "
-                                + "or Endless difficulty. "
-                                + "A star appears when your current "
-                                + "score exceeds the saved high score."
-                )
-        );
+        entries.add(new Entry(
+                "High Score",
+                "The gameplay HUD displays the best score "
+                        + "for the current Adventure level "
+                        + "or Endless difficulty. "
+                        + "A star appears when your current "
+                        + "score exceeds the saved high score."
+        ));
 
-        entries.add(
-                new Entry(
-                        "Leaderboard",
-                        "Select Leaderboard from the main menu "
-                                + "to view the Top "
-                                + Leaderboard.MAX_ENTRIES
-                                + " records for each Adventure level "
-                                + "and Endless difficulty."
-                )
-        );
+        entries.add(new Entry(
+                "Leaderboard",
+                "Select Leaderboard from the main menu "
+                        + "to view the Top "
+                        + Leaderboard.MAX_ENTRIES
+                        + " records for each Adventure level "
+                        + "and Endless difficulty."
+        ));
 
-        entries.add(
-                new Entry(
-                        "Leaderboard Rankings",
-                        "Players are ranked by highest score first. "
-                                + "If scores are equal, the higher "
-                                + "number of collected coins takes "
-                                + "priority. If both values are equal, "
-                                + "the earliest achievement takes "
-                                + "priority."
-                )
-        );
+        entries.add(new Entry(
+                "Leaderboard Rankings",
+                "Players are ranked by highest score first. "
+                        + "If scores are equal, the higher "
+                        + "number of collected coins takes "
+                        + "priority. If both values are equal, "
+                        + "the earliest achievement takes "
+                        + "priority."
+        ));
 
-        entries.add(
-                new Entry(
-                        "Save Your Score",
-                        "After gameplay ends, a qualifying positive "
-                                + "score allows you to enter your "
-                                + "player name. Names must contain "
-                                + "between 1 and "
-                                + LeaderboardEntry.MAX_NAME_LENGTH
-                                + " characters after trimming spaces. "
-                                + "Select Save Score to save your "
-                                + "result or Skip to continue "
-                                + "without saving."
-                )
-        );
+        entries.add(new Entry(
+                "Save Your Score",
+                "After gameplay ends, a qualifying positive "
+                        + "score allows you to enter your "
+                        + "player name. Names must contain "
+                        + "between 1 and "
+                        + LeaderboardEntry.MAX_NAME_LENGTH
+                        + " characters after trimming spaces. "
+                        + "Select Save Score to save your "
+                        + "result or Skip to continue "
+                        + "without saving."
+        ));
 
-        entries.add(
-                new Entry(
-                        "Saved Leaderboard Records",
-                        "Leaderboard records are stored locally "
-                                + "and remain available after closing "
-                                + "and reopening the game. "
-                                + "Unsaved scores are not recorded. "
-                                + "Adventure levels and Endless "
-                                + "difficulties maintain separate "
-                                + "rankings."
-                )
-        );
+        entries.add(new Entry(
+                "Saved Leaderboard Records",
+                "Leaderboard records are stored locally "
+                        + "and remain available after closing "
+                        + "and reopening the game. "
+                        + "Unsaved scores are not recorded. "
+                        + "Adventure levels and Endless "
+                        + "difficulties maintain separate "
+                        + "rankings."
+        ));
 
         return List.copyOf(entries);
     }
@@ -639,98 +636,106 @@ public final class GameInstructions {
         List<Entry> entries =
                 new ArrayList<>(rulesWithLeaderboard());
 
-        entries.add(
-                new Entry(
-                        "Background Music",
-                        "The main menu and gameplay use separate "
-                                + "looping background music tracks. "
-                                + "Menu music continues when navigating "
-                                + "between menu pages. Gameplay music "
-                                + "starts when entering a game."
-                )
-        );
+        entries.add(new Entry(
+                "Background Music",
+                "The main menu and gameplay use separate "
+                        + "looping background music tracks. "
+                        + "Menu music continues when navigating "
+                        + "between menu pages. Gameplay music "
+                        + "starts when entering a game."
+        ));
 
-        entries.add(
-                new Entry(
-                        "Sound Effects",
-                        "Normal coins, Gold Coins, special coins, "
-                                + "shield protection, menu interactions, "
-                                + "Game Over and Victory have sound "
-                                + "effects. Audio feedback does not "
-                                + "change the gameplay rules."
-                )
-        );
+        entries.add(new Entry(
+                "Sound Effects",
+                "Normal coins, Gold Coins, special coins, "
+                        + "shield protection, menu interactions, "
+                        + "Game Over and Victory have sound "
+                        + "effects. Audio feedback does not "
+                        + "change the gameplay rules."
+        ));
 
-        entries.add(
-                new Entry(
-                        "High Score Sound",
-                        "A special sound plays the first time your "
-                                + "current score exceeds the saved "
-                                + "high score during a game session. "
-                                + "The achievement sound does not repeat "
-                                + "for every subsequent score increase."
-                )
-        );
+        entries.add(new Entry(
+                "High Score Sound",
+                "A special sound plays the first time your "
+                        + "current score exceeds the saved "
+                        + "high score during a game session. "
+                        + "The achievement sound does not repeat "
+                        + "for every subsequent score increase."
+        ));
 
-        entries.add(
-                new Entry(
-                        "Music and Pause",
-                        "Press P to pause gameplay and background "
-                                + "music. Resuming gameplay continues "
-                                + "the music. Game Over and Victory "
-                                + "stop gameplay music before playing "
-                                + "the corresponding outcome sound."
-                )
-        );
+        entries.add(new Entry(
+                "Music and Pause",
+                "Press P to pause gameplay and background "
+                        + "music. Resuming gameplay continues "
+                        + "the music. Game Over and Victory "
+                        + "stop gameplay music before playing "
+                        + "the corresponding outcome sound."
+        ));
 
-        entries.add(
-                new Entry(
-                        "Audio Settings",
-                        "Select Settings from the main menu to "
-                                + "enable or disable background music "
-                                + "and sound effects independently. "
-                                + "Adjust each volume slider from "
-                                + "0% to 100%."
-                )
-        );
+        entries.add(new Entry(
+                "Audio Settings",
+                "Select Settings from the main menu to "
+                        + "enable or disable background music "
+                        + "and sound effects independently. "
+                        + "Adjust each volume slider from "
+                        + "0% to 100%."
+        ));
 
-        entries.add(
-                new Entry(
-                        "Save Audio Preferences",
-                        "Select Save Settings to apply and store "
-                                + "your audio preferences locally. "
-                                + "Saved preferences remain available "
-                                + "after closing and reopening the game. "
-                                + "Back to Main Menu or ESC discards "
-                                + "unsaved changes."
-                )
-        );
+        entries.add(new Entry(
+                "Save Audio Preferences",
+                "Select Save Settings to apply and store "
+                        + "your audio preferences locally. "
+                        + "Saved preferences remain available "
+                        + "after closing and reopening the game. "
+                        + "Back to Main Menu or ESC discards "
+                        + "unsaved changes."
+        ));
 
-        entries.add(
-                new Entry(
-                        "Restore Audio Defaults",
-                        "Select Restore Defaults to enable both "
-                                + "audio channels and restore music "
-                                + "volume to 50% and sound effects "
-                                + "volume to 70%. Select Save Settings "
-                                + "to apply the default configuration."
-                )
-        );
+        entries.add(new Entry(
+                "Restore Audio Defaults",
+                "Select Restore Defaults to enable both "
+                        + "audio channels and restore music "
+                        + "volume to 50% and sound effects "
+                        + "volume to 70%. Select Save Settings "
+                        + "to apply the default configuration."
+        ));
 
-        entries.add(new Entry("Save Game",
-                "Press P during an unfinished game, then select Save Game. "
-                        + "Confirm before replacing an existing save for that mode. "
-                        + "Adventure and Endless each have one independent save slot."));
+        // =================================================
+        // F11/F13 - Save and load instructions
+        // =================================================
 
-        entries.add(new Entry("Continue Game",
-                "Select Continue Game in the main menu, then Load Game. "
-                        + "Your snake, score, coin, obstacles and remaining power-up time "
-                        + "are restored. The game starts paused; press P or Resume Game to play."));
+        entries.add(new Entry(
+                "Save Game",
+                "Press P during an unfinished game, "
+                        + "then select Save Game. "
+                        + "Confirm before replacing an existing "
+                        + "save for that mode. Adventure and "
+                        + "Endless each have one independent "
+                        + "save slot. Buffered movement "
+                        + "directions are also saved."
+        ));
 
-        entries.add(new Entry("Saved Game Completion",
-                "Deleting an unfinished save does not remove Adventure level unlocks, "
-                        + "leaderboard records or audio settings. Completing a game invalidates "
-                        + "its saved session so the same game cannot be submitted repeatedly."));
+        entries.add(new Entry(
+                "Continue Game",
+                "Select Continue Game in the main menu, "
+                        + "then Load Game. Your snake, score, "
+                        + "coin, obstacles and remaining power-up "
+                        + "time are restored. The game starts "
+                        + "paused; press P or Resume Game to play. "
+                        + "Buffered movement directions are "
+                        + "restored and executed in their "
+                        + "original order after resuming."
+        ));
+
+        entries.add(new Entry(
+                "Saved Game Completion",
+                "Deleting an unfinished save does not remove "
+                        + "Adventure level unlocks, leaderboard "
+                        + "records or audio settings. Completing "
+                        + "a game invalidates its saved session "
+                        + "so the same game cannot be submitted "
+                        + "repeatedly."
+        ));
 
         return List.copyOf(entries);
     }

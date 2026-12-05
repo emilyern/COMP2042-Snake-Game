@@ -1,4 +1,3 @@
-
 package com.comp2042.model.save;
 
 import com.comp2042.model.Direction;
@@ -11,9 +10,8 @@ import java.util.Objects;
 /**
  * F11 - Immutable snake body and movement state.
  *
+ * F13 - Supports a second pending movement direction.
  * Body positions are stored in head-to-tail order.
- * Pending direction information is retained so saving
- * before the next movement tick does not lose input.
  */
 public record SnakeSnapshot(
 
@@ -23,7 +21,27 @@ public record SnakeSnapshot(
 
         Direction lastDirection,
 
-        boolean keyPressed) {
+        boolean keyPressed,
+
+        Direction secondPendingDirection) {
+
+    /**
+     * Preserves compatibility with existing F11 code.
+     */
+    public SnakeSnapshot(
+            List<GridPoint> body,
+            Direction direction,
+            Direction lastDirection,
+            boolean keyPressed) {
+
+        this(
+                body,
+                direction,
+                lastDirection,
+                keyPressed,
+                null
+        );
+    }
 
     public SnakeSnapshot {
 
@@ -42,8 +60,20 @@ public record SnakeSnapshot(
                 "Last direction must not be null"
         );
 
-        // Defensive copy prevents modification
-        // through the original body collection.
+        // F13 - Validate the second buffered direction.
+
+        if (secondPendingDirection != null
+                && (!keyPressed
+                || direction == lastDirection
+                || direction == lastDirection.opposite()
+                || secondPendingDirection == direction
+                || secondPendingDirection
+                == direction.opposite())) {
+
+            throw new IllegalArgumentException(
+                    "Invalid second pending direction"
+            );
+        }
 
         body = List.copyOf(body);
 
@@ -54,7 +84,8 @@ public record SnakeSnapshot(
             );
         }
 
-        if (new HashSet<>(body).size() != body.size()) {
+        if (new HashSet<>(body).size()
+                != body.size()) {
 
             throw new IllegalArgumentException(
                     "Snake body contains duplicate positions"

@@ -1,4 +1,3 @@
-
 package com.comp2042.controller;
 
 import com.comp2042.model.Direction;
@@ -41,33 +40,23 @@ public final class InputHandler {
             Runnable navigateToMenu) {
 
         this.inputState = inputState;
-
         this.playbackControl = playbackControl;
-
         this.fullscreenControl = fullscreenControl;
-
         this.gameFinished = gameFinished;
-
         this.fullscreen = fullscreen;
-
         this.exitFullscreen = exitFullscreen;
-
         this.resetGame = resetGame;
-
         this.recordTurn = recordTurn;
-
         this.navigateToMenu = navigateToMenu;
     }
 
-    // R10 - Return true when the original keyboard
-    // event should be consumed.
+    // R10 - Route keyboard commands.
     public boolean handle(
             KeyCode keyCode,
             boolean shiftDown) {
 
         // B14 - Ignore input after session disposal.
         if (playbackControl.isDisposed()) {
-
             return false;
         }
 
@@ -81,10 +70,13 @@ public final class InputHandler {
             return false;
         }
 
-        // R10 - Route directional movement.
-        if (keyCode.isArrowKey()) {
+        // F13 - Support arrow keys and WASD.
+        Direction requestedDirection =
+                toDirection(keyCode);
 
-            handleMovement(keyCode);
+        if (requestedDirection != null) {
+
+            handleMovement(requestedDirection);
 
             return false;
         }
@@ -97,7 +89,7 @@ public final class InputHandler {
             return false;
         }
 
-        // B19 - Delegate fullscreen keyboard controls.
+        // B19 - Fullscreen keyboard controls.
         if (fullscreenControl.handleKey(
                 keyCode,
                 shiftDown
@@ -106,7 +98,7 @@ public final class InputHandler {
             return true;
         }
 
-        // B14/B19 - Handle fullscreen exit or menu navigation.
+        // B14/B19 - Fullscreen exit or menu navigation.
         if (keyCode == KeyCode.ESCAPE) {
 
             if (fullscreen.getAsBoolean()) {
@@ -124,8 +116,12 @@ public final class InputHandler {
         return false;
     }
 
-    // R10 - Separate movement input from command routing.
-    private void handleMovement(KeyCode keyCode) {
+    /**
+     * F13 - Routes both keyboard control schemes
+     * through the same direction input buffer.
+     */
+    private void handleMovement(
+            Direction requestedDirection) {
 
         if (!playbackControl.onArrow(
                 gameFinished.getAsBoolean()
@@ -134,31 +130,42 @@ public final class InputHandler {
             return;
         }
 
-        Direction direction = toDirection(keyCode);
+        var pending =
+                inputState.getPendingDirections();
 
-        // B02/B12 - Preserve direction validation
-        // and one accepted input per movement tick.
-        if (inputState.tryChangeDirection(direction)) {
+        Direction previousDirection =
+                pending.isEmpty()
+                        ? inputState.getDirection()
+                        : pending.getLast();
+
+        if (inputState.tryChangeDirection(
+                requestedDirection
+        )) {
 
             recordTurn.accept(
-                    inputState.getLastDirection(),
-                    inputState.getDirection()
+                    previousDirection,
+                    requestedDirection
             );
         }
     }
 
-    // R10 - Centralise keyboard-to-direction mapping.
+    /**
+     * F13 - Centralised keyboard-to-direction mapping.
+     *
+     * Both arrow keys and WASD support the same
+     * movement directions.
+     */
     private Direction toDirection(KeyCode keyCode) {
 
         return switch (keyCode) {
 
-            case UP -> Direction.UP;
+            case UP, W -> Direction.UP;
 
-            case DOWN -> Direction.DOWN;
+            case DOWN, S -> Direction.DOWN;
 
-            case LEFT -> Direction.LEFT;
+            case LEFT, A -> Direction.LEFT;
 
-            case RIGHT -> Direction.RIGHT;
+            case RIGHT, D -> Direction.RIGHT;
 
             default -> null;
         };

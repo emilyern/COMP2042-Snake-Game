@@ -4,12 +4,11 @@ import com.comp2042.model.Difficulty;
 import com.comp2042.model.Direction;
 import com.comp2042.model.GameMode;
 import com.comp2042.model.GridPoint;
+import com.comp2042.model.BoardStateRestorer;
 
 import com.comp2042.model.powerup.CoinType;
 import com.comp2042.model.powerup.PowerUpType;
 import com.comp2042.model.powerup.PowerUpStateRestorer;
-
-import com.comp2042.model.BoardStateRestorer;
 
 import com.comp2042.model.save.CoinSnapshot;
 import com.comp2042.model.save.GameConfigurationSnapshot;
@@ -19,7 +18,6 @@ import com.comp2042.model.save.SavedGame;
 import com.comp2042.model.save.SnakeSnapshot;
 
 import java.io.IOException;
-
 import java.time.Instant;
 import java.time.DateTimeException;
 
@@ -28,16 +26,18 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Properties;
 import java.util.UUID;
+
 import java.util.stream.Collectors;
 
 /**
  * F11 - Encodes and decodes versioned saved game data.
  *
- * No JavaFX objects or running timers are stored.
+ * F13 - Version 2 preserves two buffered directions.
+ * Legacy Version 1 saved games remain supported.
  */
 public final class SaveGameCodec {
 
-    private static final String FORMAT_VERSION = "1";
+    private static final String FORMAT_VERSION = "2";
 
     private static final int MAX_BOARD_CAPACITY = 10_000;
 
@@ -64,17 +64,13 @@ public final class SaveGameCodec {
         // Save metadata.
 
         put(properties, "version", FORMAT_VERSION);
-
         put(properties, "sessionId", savedGame.sessionId());
-
         put(properties, "savedAt", savedGame.savedAt());
 
         // Game configuration.
 
         put(properties, "mode", config.mode().name());
-
         put(properties, "width", config.width());
-
         put(properties, "height", config.height());
 
         put(
@@ -131,6 +127,16 @@ public final class SaveGameCodec {
                 properties,
                 "snake.keyPressed",
                 snake.keyPressed()
+        );
+
+        // F13 - Second buffered direction.
+
+        put(
+                properties,
+                "snake.secondPendingDirection",
+                snake.secondPendingDirection() == null
+                        ? ""
+                        : snake.secondPendingDirection().name()
         );
 
         // Coin state.
@@ -205,7 +211,10 @@ public final class SaveGameCodec {
 
         String version = require(properties, "version");
 
-        if (!FORMAT_VERSION.equals(version)) {
+        // F13 - Accept both current and legacy saves.
+
+        if (!FORMAT_VERSION.equals(version)
+                && !"1".equals(version)) {
 
             throw new IOException(
                     "Unsupported save game version: "
@@ -290,6 +299,10 @@ public final class SaveGameCodec {
                             readBoolean(
                                     properties,
                                     "snake.keyPressed"
+                            ),
+                            readSecondPendingDirection(
+                                    properties,
+                                    version
                             )
                     );
 
@@ -364,6 +377,32 @@ public final class SaveGameCodec {
                     exception
             );
         }
+    }
+
+    // =====================================================
+    // F13 - Buffered direction migration
+    // =====================================================
+
+    private static Direction readSecondPendingDirection(
+            Properties properties,
+            String version) throws IOException {
+
+        // Version 1 saves contain at most one pending turn.
+
+        if ("1".equals(version)) {
+
+            return null;
+        }
+
+        String value =
+                requireAllowEmpty(
+                        properties,
+                        "snake.secondPendingDirection"
+                );
+
+        return value.isEmpty()
+                ? null
+                : Direction.valueOf(value);
     }
 
     // =====================================================

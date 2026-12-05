@@ -1,10 +1,10 @@
 package com.comp2042.persistence;
 
+import com.comp2042.model.Direction;
 import com.comp2042.model.GameMode;
 import com.comp2042.model.GridPoint;
 
 import com.comp2042.model.powerup.PowerUpType;
-
 import com.comp2042.model.save.SavedGame;
 
 import org.junit.jupiter.api.Test;
@@ -40,9 +40,7 @@ class SaveGameCodecTest {
         );
     }
 
-    // =====================================================
-    // Test 1 - Adventure round trip
-    // =====================================================
+    // Test 1 - Adventure round trip.
 
     @Test
     void shouldEncodeAndDecodeAdventureGame()
@@ -66,9 +64,7 @@ class SaveGameCodecTest {
         assertEquals(1, restored.levelNumber());
     }
 
-    // =====================================================
-    // Test 2 - Endless round trip
-    // =====================================================
+    // Test 2 - Endless round trip.
 
     @Test
     void shouldEncodeAndDecodeEndlessGame()
@@ -94,9 +90,7 @@ class SaveGameCodecTest {
         assertEquals(2, restored.coinsCollected());
     }
 
-    // =====================================================
-    // Test 3 - Active power-up round trip
-    // =====================================================
+    // Test 3 - Active power-up round trip.
 
     @Test
     void shouldPreserveAllActivePowerUpDurations()
@@ -136,9 +130,7 @@ class SaveGameCodecTest {
         );
     }
 
-    // =====================================================
-    // Test 4 - Shield recovery
-    // =====================================================
+    // Test 4 - Shield recovery.
 
     @Test
     void shouldPreserveShieldRecoveryDuration()
@@ -164,9 +156,7 @@ class SaveGameCodecTest {
         );
     }
 
-    // =====================================================
-    // Test 5 - Ordered snake body
-    // =====================================================
+    // Test 5 - Ordered snake body.
 
     @Test
     void shouldPreserveSnakeBodyOrder()
@@ -195,9 +185,7 @@ class SaveGameCodecTest {
         );
     }
 
-    // =====================================================
-    // Test 6 - Empty collections
-    // =====================================================
+    // Test 6 - Empty collections.
 
     @Test
     void shouldSupportEmptyObstaclesAndPowerUps()
@@ -225,9 +213,7 @@ class SaveGameCodecTest {
         );
     }
 
-    // =====================================================
-    // Test 7 - Version information
-    // =====================================================
+    // Test 7 - F13 save format version.
 
     @Test
     void shouldWriteCurrentFormatVersion() {
@@ -235,21 +221,19 @@ class SaveGameCodecTest {
         Properties properties = validProperties();
 
         assertEquals(
-                "1",
+                "2",
                 properties.getProperty("version")
         );
     }
 
-    // =====================================================
-    // Test 8 - Unsupported version
-    // =====================================================
+    // Test 8 - Unsupported versions.
 
     @Test
     void shouldRejectUnsupportedVersions() {
 
         for (String version : List.of(
                 "0",
-                "2",
+                "3",
                 "invalid",
                 "")) {
 
@@ -260,9 +244,7 @@ class SaveGameCodecTest {
         }
     }
 
-    // =====================================================
-    // Test 9 - Missing required properties
-    // =====================================================
+    // Test 9 - Missing required properties.
 
     @Test
     void shouldRejectMissingRequiredProperties() {
@@ -286,9 +268,7 @@ class SaveGameCodecTest {
         }
     }
 
-    // =====================================================
-    // Test 10 - Invalid metadata
-    // =====================================================
+    // Test 10 - Invalid metadata.
 
     @Test
     void shouldRejectInvalidSaveMetadata() {
@@ -304,9 +284,7 @@ class SaveGameCodecTest {
         );
     }
 
-    // =====================================================
-    // Test 11 - Invalid enums
-    // =====================================================
+    // Test 11 - Invalid enums.
 
     @Test
     void shouldRejectUnknownEnumValues() {
@@ -326,14 +304,17 @@ class SaveGameCodecTest {
         );
 
         assertInvalidProperty(
+                "snake.secondPendingDirection",
+                "DIAGONAL"
+        );
+
+        assertInvalidProperty(
                 "coin.type",
                 "UNKNOWN"
         );
     }
 
-    // =====================================================
-    // Test 12 - Invalid numerical values
-    // =====================================================
+    // Test 12 - Invalid numerical values.
 
     @Test
     void shouldRejectInvalidNumericValues() {
@@ -362,9 +343,7 @@ class SaveGameCodecTest {
         );
     }
 
-    // =====================================================
-    // Test 13 - Invalid boolean values
-    // =====================================================
+    // Test 13 - Invalid boolean values.
 
     @Test
     void shouldRejectInvalidBooleanProperties() {
@@ -385,9 +364,7 @@ class SaveGameCodecTest {
         );
     }
 
-    // =====================================================
-    // Test 14 - Invalid coordinates
-    // =====================================================
+    // Test 14 - Invalid coordinates.
 
     @Test
     void shouldRejectInvalidGridPositions() {
@@ -418,9 +395,7 @@ class SaveGameCodecTest {
         );
     }
 
-    // =====================================================
-    // Test 15 - Invalid occupancy
-    // =====================================================
+    // Test 15 - Invalid occupancy.
 
     @Test
     void shouldRejectOverlappingAndDisconnectedPositions() {
@@ -451,9 +426,7 @@ class SaveGameCodecTest {
         );
     }
 
-    // =====================================================
-    // Test 16 - Invalid timed power-ups
-    // =====================================================
+    // Test 16 - Invalid timed power-ups.
 
     @Test
     void shouldRejectInvalidPowerUpData() {
@@ -474,9 +447,7 @@ class SaveGameCodecTest {
         }
     }
 
-    // =====================================================
-    // Test 17 - Invalid recovery
-    // =====================================================
+    // Test 17 - Invalid shield recovery.
 
     @Test
     void shouldRejectExcessiveShieldRecovery() {
@@ -487,9 +458,7 @@ class SaveGameCodecTest {
         );
     }
 
-    // =====================================================
-    // Test 18 - Completed games
-    // =====================================================
+    // Test 18 - Completed games.
 
     @Test
     void shouldRejectCompletedGameSnapshots() {
@@ -507,9 +476,7 @@ class SaveGameCodecTest {
         );
     }
 
-    // =====================================================
-    // Test 19 - Board size safety
-    // =====================================================
+    // Test 19 - Board size safety.
 
     @Test
     void shouldRejectExcessiveBoardDimensions() {
@@ -526,9 +493,7 @@ class SaveGameCodecTest {
         );
     }
 
-    // =====================================================
-    // Test 20 - Unknown future properties
-    // =====================================================
+    // Test 20 - Unknown future properties.
 
     @Test
     void shouldIgnoreUnrecognisedProperties()
@@ -551,9 +516,7 @@ class SaveGameCodecTest {
         );
     }
 
-    // =====================================================
-    // Test 21 - Null validation
-    // =====================================================
+    // Test 21 - Null validation.
 
     @Test
     void shouldRejectNullInputs() {
@@ -566,6 +529,154 @@ class SaveGameCodecTest {
         assertThrows(
                 NullPointerException.class,
                 () -> SaveGameCodec.decode(null)
+        );
+    }
+
+    // =====================================================
+    // F13 - Save-format migration and buffered movements
+    // =====================================================
+
+    // Test 22 - Legacy Version 1 compatibility.
+
+    @Test
+    void shouldDecodeLegacyVersionOneSave()
+            throws IOException {
+
+        Properties properties = validProperties();
+
+        properties.setProperty("version", "1");
+
+        properties.remove(
+                "snake.secondPendingDirection"
+        );
+
+        SavedGame restored =
+                SaveGameCodec.decode(properties);
+
+        assertNull(
+                restored.snapshot()
+                        .snake()
+                        .secondPendingDirection()
+        );
+
+        assertEquals(
+                GameMode.ENDLESS,
+                restored.mode()
+        );
+    }
+
+    // Test 23 - Both buffered directions.
+
+    @Test
+    void shouldPreserveBothPendingDirections()
+            throws IOException {
+
+        Properties properties = validProperties();
+
+        properties.setProperty(
+                "snake.lastDirection",
+                "UP"
+        );
+
+        properties.setProperty(
+                "snake.direction",
+                "LEFT"
+        );
+
+        properties.setProperty(
+                "snake.keyPressed",
+                "true"
+        );
+
+        properties.setProperty(
+                "snake.secondPendingDirection",
+                "DOWN"
+        );
+
+        SavedGame restored =
+                SaveGameCodec.decode(properties);
+
+        assertEquals(
+                Direction.LEFT,
+                restored.snapshot().snake().direction()
+        );
+
+        assertEquals(
+                Direction.UP,
+                restored.snapshot().snake().lastDirection()
+        );
+
+        assertEquals(
+                Direction.DOWN,
+                restored.snapshot().snake()
+                        .secondPendingDirection()
+        );
+
+        assertTrue(
+                restored.snapshot().snake().keyPressed()
+        );
+
+        assertEquals(
+                restored,
+                SaveGameCodec.decode(
+                        SaveGameCodec.encode(restored)
+                )
+        );
+    }
+
+    // Test 24 - Invalid second direction reversal.
+
+    @Test
+    void shouldRejectReversedSecondPendingDirection() {
+
+        Properties properties = validProperties();
+
+        properties.setProperty(
+                "snake.lastDirection",
+                "UP"
+        );
+
+        properties.setProperty(
+                "snake.direction",
+                "LEFT"
+        );
+
+        properties.setProperty(
+                "snake.keyPressed",
+                "true"
+        );
+
+        properties.setProperty(
+                "snake.secondPendingDirection",
+                "RIGHT"
+        );
+
+        assertThrows(
+                IOException.class,
+                () -> SaveGameCodec.decode(properties)
+        );
+    }
+
+    // Test 25 - Second input without a first input.
+
+    @Test
+    void shouldRejectSecondDirectionWithoutFirstDirection() {
+
+        Properties properties = validProperties();
+
+        properties.setProperty(
+                "snake.keyPressed",
+                "false"
+        );
+
+        properties.setProperty(
+                "snake.secondPendingDirection",
+                "LEFT"
+        );
+
+        assertThrows(
+                IOException.class,
+                () -> SaveGameCodec.decode(properties)
         );
     }
 }
