@@ -1,3 +1,4 @@
+
 package com.comp2042.controller;
 
 import com.comp2042.event.GameEventDispatcher;
@@ -9,6 +10,7 @@ import com.comp2042.model.AdventureBoardSetup;
 import com.comp2042.model.Direction;
 import com.comp2042.model.Game;
 import com.comp2042.model.GameMode;
+import com.comp2042.model.GameOutcome;
 import com.comp2042.model.GameState;
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.Snake;
@@ -23,6 +25,7 @@ import com.comp2042.util.GameResources;
 import com.comp2042.util.RandomSource;
 import com.comp2042.util.ResourceLoader;
 
+import com.comp2042.view.GameEndOverlay;
 import com.comp2042.view.GameView;
 import com.comp2042.view.PauseOverlay;
 
@@ -35,8 +38,6 @@ import javafx.beans.value.ChangeListener;
 import javafx.event.EventHandler;
 
 import javafx.scene.Scene;
-import javafx.scene.control.Alert;
-
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 
@@ -120,6 +121,17 @@ public class GameController {
             () -> {};
 
     private boolean adventureCompletionNotified = false;
+
+    // =====================================================
+    // F04 - End screen management
+    // =====================================================
+
+    private boolean endScreenNotified = false;
+
+    private Runnable endOverlayDismissAction =
+            () -> {};
+
+    private Runnable levelSelectionAction;
 
     // =====================================================
     // Animation and playback
@@ -539,6 +551,142 @@ public class GameController {
     }
 
     // =====================================================
+    // F04 - End screen management
+    // =====================================================
+
+    public void setLevelSelectionAction(
+            Runnable levelSelectionAction) {
+
+        this.levelSelectionAction =
+                Objects.requireNonNull(
+                        levelSelectionAction,
+                        "Level selection action must not be null"
+                );
+    }
+
+    private void notifyGameCompletion() {
+
+        if (endScreenNotified
+                || adventureCompletionNotified) {
+
+            return;
+        }
+
+        GameOutcome.resolve(
+                game,
+                playbackControl.getState(),
+                snake.getDead(),
+                placementExhausted
+        ).ifPresent(this::presentGameOutcome);
+    }
+
+    private void presentGameOutcome(
+            GameOutcome outcome) {
+
+        // Preserve the existing F07 victory mechanism.
+
+        if (outcome == GameOutcome.ADVENTURE_VICTORY) {
+
+            notifyAdventureCompletion();
+
+            return;
+        }
+
+        // Display the F04 in-game end screen.
+
+        endOverlayDismissAction =
+                GameEndOverlay.show(
+                        stage,
+                        game,
+                        outcome,
+                        getModeDescription(),
+                        this::reset,
+                        levelSelectionAction == null
+                                ? null
+                                : this::returnToLevelSelection,
+                        this::returnToMenu
+                );
+
+        endScreenNotified = true;
+
+        GameLogger.info(
+                LOGGER,
+                "Game finished: " + outcome
+        );
+    }
+
+    // F04 - Display the current level or Endless difficulty.
+
+    private String getModeDescription() {
+
+        if (game.getGameMode()
+                == GameMode.ADVENTURE) {
+
+            return game.getConfig()
+                    .getLevelConfig()
+                    .map(level ->
+                            "Adventure - Level "
+                                    + level.levelNumber()
+                                    + ": "
+                                    + level.name()
+                    )
+                    .orElse("Adventure Mode");
+        }
+
+        String difficultyName =
+                switch (game.getConfig().getDifficultyProfile()) {
+
+                    case EASY -> "Easy";
+
+                    case NORMAL -> "Normal";
+
+                    case HARD -> "Hard";
+                };
+
+        return "Endless - " + difficultyName;
+    }
+
+    private void dismissEndOverlay() {
+
+        endOverlayDismissAction.run();
+
+        endOverlayDismissAction =
+                () -> {};
+    }
+
+    // F04 - Dispose gameplay before returning to Level Selection.
+
+    private void returnToLevelSelection() {
+
+        if (levelSelectionAction == null
+                || playbackControl.isDisposed()) {
+
+            return;
+        }
+
+        playbackControl.dispose();
+
+        detachSessionHandlers();
+
+        publishDisposalAndClear();
+
+        try {
+
+            levelSelectionAction.run();
+
+        } catch (RuntimeException exception) {
+
+            GameLogger.error(
+                    LOGGER,
+                    "Unable to return to Adventure level selection",
+                    exception
+            );
+
+            throw exception;
+        }
+    }
+
+    // =====================================================
     // Gameplay loop
     // =====================================================
 
@@ -604,6 +752,13 @@ public class GameController {
                 previousState
         );
 
+        // F04 - Handle termination before movement.
+
+        if (finished) {
+
+            notifyGameCompletion();
+        }
+
         return finished;
     }
 
@@ -640,9 +795,9 @@ public class GameController {
                 previousState
         );
 
-        // F07 - Gameplay is stopped before victory notification.
+        // Gameplay must stop before displaying the result.
 
-        notifyAdventureCompletion();
+        notifyGameCompletion();
     }
 
     private void updateGamePresentation() {
@@ -665,6 +820,17 @@ public class GameController {
     // =====================================================
 
     public void handle(KeyEvent event) {
+
+        // End screen controls own the keyboard.
+
+        if (endScreenNotified
+                && playbackControl.getState()
+                == GameState.FINISHED) {
+
+            event.consume();
+
+            return;
+        }
 
         if (event.getCode() == KeyCode.P) {
 
@@ -713,6 +879,8 @@ public class GameController {
     // =====================================================
 
     private void returnToMenu() {
+
+        playbackControl.dispose();
 
         detachSessionHandlers();
 
@@ -775,6 +943,10 @@ public class GameController {
 
     private void detachSessionHandlers() {
 
+        // Remove the overlay and its keyboard filter.
+
+        dismissEndOverlay();
+
         detachPauseControls();
 
         stage.fullScreenProperty().removeListener(
@@ -806,6 +978,12 @@ public class GameController {
             return;
         }
 
+        // Clear previous end screen and input filter.
+
+        dismissEndOverlay();
+
+        endScreenNotified = false;
+
         int previousScore =
                 game.getScorePoints();
 
@@ -815,11 +993,11 @@ public class GameController {
 
         placementExhausted = false;
 
-        // F07 - Allow a new victory notification after restart.
+        // Allow a new victory notification after restart.
 
         adventureCompletionNotified = false;
 
-        // F07 - Reset objective and restore level obstacles.
+        // Reset objective and restore level obstacles.
 
         game.resetScore();
 
@@ -938,20 +1116,9 @@ public class GameController {
                     exception
             );
 
-            Alert alert =
-                    new Alert(Alert.AlertType.WARNING);
+            // Display the in-game placement exhaustion screen.
 
-            alert.setTitle("Placement unavailable");
-
-            alert.setHeaderText(
-                    "No available space for a new coin"
-            );
-
-            alert.setContentText(
-                    "Press TAB to restart the game"
-            );
-
-            alert.show();
+            notifyGameCompletion();
         }
     }
 }
