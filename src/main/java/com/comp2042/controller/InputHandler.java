@@ -28,7 +28,6 @@ public final class InputHandler {
     private final Runnable navigateToMenu;
 
     // R10 - Inject gameplay operations and supporting controls.
-
     public InputHandler(
             InputState inputState,
             PlaybackControl playbackControl,
@@ -41,37 +40,27 @@ public final class InputHandler {
             Runnable navigateToMenu) {
 
         this.inputState = inputState;
-
         this.playbackControl = playbackControl;
-
         this.fullscreenControl = fullscreenControl;
-
         this.gameFinished = gameFinished;
-
         this.fullscreen = fullscreen;
-
         this.exitFullscreen = exitFullscreen;
-
         this.resetGame = resetGame;
-
         this.recordTurn = recordTurn;
-
         this.navigateToMenu = navigateToMenu;
     }
 
+    // R10 - Route keyboard commands.
     public boolean handle(
             KeyCode keyCode,
             boolean shiftDown) {
 
         // B14 - Ignore input after session disposal.
-
         if (playbackControl.isDisposed()) {
-
             return false;
         }
 
         // B13 - Pause and resume.
-
         if (keyCode == KeyCode.P) {
 
             playbackControl.onPauseKey(
@@ -81,17 +70,18 @@ public final class InputHandler {
             return false;
         }
 
-        // R10 - Route directional movement.
+        // F13 - Support arrow keys and WASD.
+        Direction requestedDirection =
+                toDirection(keyCode);
 
-        if (keyCode.isArrowKey()) {
+        if (requestedDirection != null) {
 
-            handleMovement(keyCode);
+            handleMovement(requestedDirection);
 
             return false;
         }
 
         // R10 - Route reset command.
-
         if (keyCode == KeyCode.TAB) {
 
             resetGame.run();
@@ -100,7 +90,6 @@ public final class InputHandler {
         }
 
         // B19 - Fullscreen keyboard controls.
-
         if (fullscreenControl.handleKey(
                 keyCode,
                 shiftDown
@@ -110,7 +99,6 @@ public final class InputHandler {
         }
 
         // B14/B19 - Fullscreen exit or menu navigation.
-
         if (keyCode == KeyCode.ESCAPE) {
 
             if (fullscreen.getAsBoolean()) {
@@ -129,9 +117,11 @@ public final class InputHandler {
     }
 
     /**
-     * F13 - Accepts valid buffered movement inputs.
+     * F13 - Routes both keyboard control schemes
+     * through the same direction input buffer.
      */
-    private void handleMovement(KeyCode keyCode) {
+    private void handleMovement(
+            Direction requestedDirection) {
 
         if (!playbackControl.onArrow(
                 gameFinished.getAsBoolean()
@@ -139,9 +129,6 @@ public final class InputHandler {
 
             return;
         }
-
-        Direction requestedDirection =
-                toDirection(keyCode);
 
         var pending =
                 inputState.getPendingDirections();
@@ -162,19 +149,23 @@ public final class InputHandler {
         }
     }
 
-    // R10 - Centralised keyboard-to-direction mapping.
-
+    /**
+     * F13 - Centralised keyboard-to-direction mapping.
+     *
+     * Both arrow keys and WASD support the same
+     * movement directions.
+     */
     private Direction toDirection(KeyCode keyCode) {
 
         return switch (keyCode) {
 
-            case UP -> Direction.UP;
+            case UP, W -> Direction.UP;
 
-            case DOWN -> Direction.DOWN;
+            case DOWN, S -> Direction.DOWN;
 
-            case LEFT -> Direction.LEFT;
+            case LEFT, A -> Direction.LEFT;
 
-            case RIGHT -> Direction.RIGHT;
+            case RIGHT, D -> Direction.RIGHT;
 
             default -> null;
         };

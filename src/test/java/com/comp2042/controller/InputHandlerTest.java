@@ -19,12 +19,16 @@ class InputHandlerTest {
     private final TestSession session =
             new TestSession();
 
-    // R10 - Starting gameplay.
+    // =====================================================
+    // Gameplay starting
+    // =====================================================
 
     @Test
     void shouldStartGameplayOnlyOnce() {
 
-        assertFalse(session.handler.handle(KeyCode.LEFT, false));
+        assertFalse(
+                session.handler.handle(KeyCode.LEFT, false)
+        );
 
         session.inputState.clearKeyPressed();
 
@@ -41,18 +45,60 @@ class InputHandlerTest {
         );
     }
 
-    // R10 - Direction mapping.
+    // F13 - WASD can also start gameplay.
 
     @ParameterizedTest
     @EnumSource(
             value = KeyCode.class,
-            names = {"UP", "DOWN", "LEFT", "RIGHT"}
+            names = {"W", "A", "S", "D"}
     )
-    void shouldMapArrowKeysToCorrectDirections(
+    void shouldStartGameplayUsingWasd(KeyCode keyCode) {
+
+        session.handler.handle(keyCode, false);
+
+        assertEquals(
+                List.of("play"),
+                session.actions
+        );
+
+        assertEquals(
+                GameState.RUNNING,
+                session.playbackControl.getState()
+        );
+    }
+
+    // =====================================================
+    // Direction mapping
+    // =====================================================
+
+    @ParameterizedTest
+    @EnumSource(
+            value = KeyCode.class,
+            names = {"UP", "DOWN", "LEFT", "RIGHT",
+                    "W", "A", "S", "D"}
+    )
+    void shouldMapMovementKeysToCorrectDirections(
             KeyCode keyCode) {
 
-        if (keyCode == KeyCode.LEFT
-                || keyCode == KeyCode.RIGHT) {
+        Direction expected = switch (keyCode) {
+
+            case UP, W -> Direction.UP;
+
+            case DOWN, S -> Direction.DOWN;
+
+            case LEFT, A -> Direction.LEFT;
+
+            case RIGHT, D -> Direction.RIGHT;
+
+            default -> throw new IllegalArgumentException(
+                    "Unsupported movement key"
+            );
+        };
+
+        // Establish a valid starting direction.
+
+        if (expected == Direction.LEFT
+                || expected == Direction.RIGHT) {
 
             session.inputState.tryChangeDirection(
                     Direction.UP
@@ -63,9 +109,6 @@ class InputHandlerTest {
 
         Direction previous =
                 session.inputState.getDirection();
-
-        Direction expected =
-                Direction.valueOf(keyCode.name());
 
         session.handler.handle(keyCode, false);
 
@@ -80,7 +123,9 @@ class InputHandlerTest {
         );
     }
 
-    // B02/R10 - Direction reversal.
+    // =====================================================
+    // Direction reversal
+    // =====================================================
 
     @Test
     void shouldRejectInvalidDirectionReversal() {
@@ -97,7 +142,30 @@ class InputHandlerTest {
         assertFalse(session.inputState.isKeyPressed());
     }
 
-    // F13 - Buffered movement.
+    // F13 - WASD follows the same reversal rules.
+
+    @Test
+    void shouldRejectInvalidWasdDirectionReversal() {
+
+        session.handler.handle(KeyCode.D, false);
+
+        assertEquals(
+                Direction.LEFT,
+                session.inputState.getDirection()
+        );
+
+        assertTrue(session.turns.isEmpty());
+
+        assertTrue(
+                session.inputState
+                        .getPendingDirections()
+                        .isEmpty()
+        );
+    }
+
+    // =====================================================
+    // Buffered movement
+    // =====================================================
 
     @Test
     void shouldBufferAdditionalInputDuringSameTick() {
@@ -155,12 +223,115 @@ class InputHandlerTest {
         );
     }
 
-    // B13/R10 - Pause and resume.
+    // F13 - Both keyboard schemes share the same buffer.
+
+    @Test
+    void shouldSupportMixedMovementControls() {
+
+        session.handler.handle(KeyCode.W, false);
+
+        session.handler.handle(KeyCode.RIGHT, false);
+
+        assertEquals(
+                List.of(Direction.UP, Direction.RIGHT),
+                session.inputState.getPendingDirections()
+        );
+
+        assertEquals(
+                Direction.UP,
+                session.inputState.getDirection()
+        );
+
+        session.inputState.clearKeyPressed();
+
+        assertEquals(
+                Direction.RIGHT,
+                session.inputState.getDirection()
+        );
+
+        session.inputState.clearKeyPressed();
+
+        assertTrue(
+                session.inputState
+                        .getPendingDirections()
+                        .isEmpty()
+        );
+    }
+
+    @Test
+    void shouldRejectDuplicateInputsFromDifferentControls() {
+
+        session.handler.handle(KeyCode.W, false);
+
+        session.handler.handle(KeyCode.UP, false);
+
+        assertEquals(
+                List.of(Direction.UP),
+                session.inputState.getPendingDirections()
+        );
+
+        assertEquals(1, session.turns.size());
+    }
+
+    @Test
+    void shouldRejectReverseInputsFromDifferentControls() {
+
+        session.handler.handle(KeyCode.W, false);
+
+        session.handler.handle(KeyCode.DOWN, false);
+
+        assertEquals(
+                List.of(Direction.UP),
+                session.inputState.getPendingDirections()
+        );
+
+        assertEquals(1, session.turns.size());
+    }
+
+    @Test
+    void shouldRejectAdditionalWasdInputWhenBufferIsFull() {
+
+        session.handler.handle(KeyCode.W, false);
+
+        session.handler.handle(KeyCode.D, false);
+
+        session.handler.handle(KeyCode.S, false);
+
+        assertEquals(
+                List.of(Direction.UP, Direction.RIGHT),
+                session.inputState.getPendingDirections()
+        );
+
+        assertEquals(2, session.turns.size());
+    }
+
+    @Test
+    void shouldRejectRepeatedWasdInput() {
+
+        session.handler.handle(KeyCode.W, false);
+
+        session.handler.handle(KeyCode.W, false);
+
+        session.handler.handle(KeyCode.W, false);
+
+        assertEquals(
+                List.of(Direction.UP),
+                session.inputState.getPendingDirections()
+        );
+
+        assertEquals(1, session.turns.size());
+    }
+
+    // =====================================================
+    // Pause and resume
+    // =====================================================
 
     @Test
     void shouldIgnorePauseBeforeGameStarts() {
 
-        assertFalse(session.handler.handle(KeyCode.P, false));
+        assertFalse(
+                session.handler.handle(KeyCode.P, false)
+        );
 
         assertTrue(session.actions.isEmpty());
 
@@ -226,7 +397,71 @@ class InputHandlerTest {
         );
     }
 
-    // B15/R10 - Finished gameplay.
+    // F13 - WASD must not bypass pause protection.
+
+    @ParameterizedTest
+    @EnumSource(
+            value = KeyCode.class,
+            names = {"W", "A", "S", "D"}
+    )
+    void shouldBlockWasdMovementWhilePaused(
+            KeyCode keyCode) {
+
+        session.handler.handle(KeyCode.LEFT, false);
+
+        session.handler.handle(KeyCode.P, false);
+
+        session.handler.handle(keyCode, false);
+
+        assertEquals(
+                GameState.PAUSED,
+                session.playbackControl.getState()
+        );
+
+        assertEquals(
+                Direction.LEFT,
+                session.inputState.getDirection()
+        );
+
+        assertTrue(
+                session.inputState
+                        .getPendingDirections()
+                        .isEmpty()
+        );
+
+        assertTrue(session.turns.isEmpty());
+    }
+
+    @Test
+    void shouldAcceptWasdAfterResumingGameplay() {
+
+        session.handler.handle(KeyCode.LEFT, false);
+
+        session.handler.handle(KeyCode.P, false);
+
+        session.handler.handle(KeyCode.P, false);
+
+        session.handler.handle(KeyCode.W, false);
+
+        assertEquals(
+                GameState.RUNNING,
+                session.playbackControl.getState()
+        );
+
+        assertEquals(
+                Direction.UP,
+                session.inputState.getDirection()
+        );
+
+        assertEquals(
+                List.of(Direction.UP),
+                session.inputState.getPendingDirections()
+        );
+    }
+
+    // =====================================================
+    // Finished gameplay
+    // =====================================================
 
     @Test
     void shouldBlockMovementWhenGameFinished() {
@@ -234,6 +469,8 @@ class InputHandlerTest {
         session.finished = true;
 
         session.handler.handle(KeyCode.UP, false);
+
+        session.handler.handle(KeyCode.W, false);
 
         session.handler.handle(KeyCode.P, false);
 
@@ -256,6 +493,8 @@ class InputHandlerTest {
 
         session.handler.handle(KeyCode.UP, false);
 
+        session.handler.handle(KeyCode.W, false);
+
         session.handler.handle(KeyCode.P, false);
 
         assertTrue(session.actions.isEmpty());
@@ -268,7 +507,9 @@ class InputHandlerTest {
         );
     }
 
-    // B14/R10 - Disposed sessions.
+    // =====================================================
+    // Disposed sessions
+    // =====================================================
 
     @Test
     void shouldIgnoreAllInputAfterDisposal() {
@@ -278,10 +519,17 @@ class InputHandlerTest {
         session.actions.clear();
 
         KeyCode[] keys = {
+
                 KeyCode.UP,
                 KeyCode.DOWN,
                 KeyCode.LEFT,
                 KeyCode.RIGHT,
+
+                KeyCode.W,
+                KeyCode.A,
+                KeyCode.S,
+                KeyCode.D,
+
                 KeyCode.P,
                 KeyCode.TAB,
                 KeyCode.PLUS,
@@ -309,12 +557,16 @@ class InputHandlerTest {
         );
     }
 
-    // R10 - Reset-command routing.
+    // =====================================================
+    // Reset-command routing
+    // =====================================================
 
     @Test
     void shouldRouteResetFromReadyState() {
 
-        assertFalse(session.handler.handle(KeyCode.TAB, false));
+        assertFalse(
+                session.handler.handle(KeyCode.TAB, false)
+        );
 
         assertEquals(
                 List.of("reset"),
@@ -356,7 +608,9 @@ class InputHandlerTest {
         );
     }
 
-    // B19/R10 - Fullscreen commands.
+    // =====================================================
+    // Fullscreen commands
+    // =====================================================
 
     @ParameterizedTest
     @EnumSource(
@@ -366,7 +620,9 @@ class InputHandlerTest {
     void shouldEnterFullscreenUsingSupportedKeys(
             KeyCode keyCode) {
 
-        assertTrue(session.handler.handle(keyCode, false));
+        assertTrue(
+                session.handler.handle(keyCode, false)
+        );
 
         assertTrue(session.fullscreen);
 
@@ -388,7 +644,9 @@ class InputHandlerTest {
 
         session.fullscreen = true;
 
-        assertTrue(session.handler.handle(keyCode, false));
+        assertTrue(
+                session.handler.handle(keyCode, false)
+        );
 
         assertFalse(session.fullscreen);
 
@@ -448,7 +706,27 @@ class InputHandlerTest {
         );
     }
 
-    // B14/B19/R10 - Escape-key behaviour.
+    @Test
+    void shouldConsumeRedundantFullscreenCommands() {
+
+        session.fullscreen = true;
+
+        assertTrue(
+                session.handler.handle(KeyCode.PLUS, false)
+        );
+
+        session.fullscreen = false;
+
+        assertTrue(
+                session.handler.handle(KeyCode.MINUS, false)
+        );
+
+        assertTrue(session.fullscreenRequests.isEmpty());
+    }
+
+    // =====================================================
+    // Escape-key behaviour
+    // =====================================================
 
     @Test
     void shouldExitFullscreenBeforeNavigatingToMenu() {
@@ -461,7 +739,9 @@ class InputHandlerTest {
 
         assertFalse(session.fullscreen);
 
-        assertFalse(session.playbackControl.isDisposed());
+        assertFalse(
+                session.playbackControl.isDisposed()
+        );
 
         assertTrue(session.actions.isEmpty());
 
@@ -469,8 +749,6 @@ class InputHandlerTest {
                 List.of(false),
                 session.fullscreenRequests
         );
-
-        // The second Escape exits the game.
 
         assertFalse(
                 session.handler.handle(KeyCode.ESCAPE, false)
@@ -481,7 +759,9 @@ class InputHandlerTest {
                 session.actions
         );
 
-        assertTrue(session.playbackControl.isDisposed());
+        assertTrue(
+                session.playbackControl.isDisposed()
+        );
     }
 
     @Test
@@ -501,8 +781,6 @@ class InputHandlerTest {
                 session.playbackControl.getState()
         );
 
-        // Repeated Escape must not navigate again.
-
         session.handler.handle(KeyCode.ESCAPE, false);
 
         assertEquals(
@@ -511,13 +789,17 @@ class InputHandlerTest {
         );
     }
 
-    // R10 - Unsupported input.
+    // =====================================================
+    // Unsupported keyboard inputs
+    // =====================================================
 
     @Test
     void shouldIgnoreUnsupportedKeyboardInputs() {
 
+        // F13 - A is now a supported movement key.
+
         KeyCode[] keys = {
-                KeyCode.A,
+
                 KeyCode.B,
                 KeyCode.SPACE,
                 KeyCode.ENTER,
@@ -544,32 +826,14 @@ class InputHandlerTest {
         );
     }
 
-    @Test
-    void shouldConsumeRedundantFullscreenCommands() {
-
-        session.fullscreen = true;
-
-        assertTrue(
-                session.handler.handle(KeyCode.PLUS, false)
-        );
-
-        session.fullscreen = false;
-
-        assertTrue(
-                session.handler.handle(KeyCode.MINUS, false)
-        );
-
-        assertTrue(session.fullscreenRequests.isEmpty());
-    }
-
-    // Test helper - Record accepted direction changes.
+    // =====================================================
+    // Test helpers
+    // =====================================================
 
     private record Turn(
             Direction previous,
             Direction current) {
     }
-
-    // Test double - Simulate gameplay without JavaFX windows.
 
     private static final class TestSession {
 
