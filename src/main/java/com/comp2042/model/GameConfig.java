@@ -5,41 +5,29 @@ import java.util.Objects;
 public final class GameConfig {
 
     public static final int DEFAULT_WIDTH = 20;
-
     public static final int DEFAULT_HEIGHT = 20;
-
     public static final boolean DEFAULT_POWER_UP = true;
-
     public static final char DEFAULT_DIFFICULTY = 'N';
 
     public static final Difficulty DEFAULT_DIFFICULTY_PROFILE =
             Difficulty.NORMAL;
 
-    // F15 - Game mode configuration.
     public static final GameMode DEFAULT_GAME_MODE =
             GameMode.ADVENTURE;
 
     public static final int DEFAULT_ADVENTURE_TARGET = 10;
 
     private static final int MIN_WIDTH = 3;
-
     private static final int MIN_HEIGHT = 1;
-
     private static final int INITIAL_SNAKE_LENGTH = 2;
 
     private final int width;
-
     private final int height;
-
     private final boolean powerUp;
-
     private final Difficulty difficulty;
-
     private final GameMode gameMode;
-
     private final int adventureCoinTarget;
 
-    // Existing constructor retained for compatibility.
     public GameConfig(
             int width,
             int height,
@@ -54,7 +42,6 @@ public final class GameConfig {
         );
     }
 
-    // Existing constructor retains original full-board objective.
     public GameConfig(
             int width,
             int height,
@@ -71,7 +58,6 @@ public final class GameConfig {
         );
     }
 
-    // F15 - Explicit game mode constructor.
     public GameConfig(
             int width,
             int height,
@@ -89,7 +75,6 @@ public final class GameConfig {
         );
     }
 
-    // F15 - Configurable objective for future levels.
     public GameConfig(
             int width,
             int height,
@@ -172,7 +157,6 @@ public final class GameConfig {
         }
     }
 
-    // Original default configuration retained.
     public static GameConfig defaults() {
 
         return new GameConfig(
@@ -183,7 +167,6 @@ public final class GameConfig {
         );
     }
 
-    // F15 - Configuration for newly selected game modes.
     public static GameConfig forMode(GameMode gameMode) {
 
         return new GameConfig(
@@ -192,6 +175,19 @@ public final class GameConfig {
                 DEFAULT_POWER_UP,
                 DEFAULT_DIFFICULTY_PROFILE,
                 gameMode
+        );
+    }
+
+    // F05 - Create Endless Mode using the selected difficulty.
+    public static GameConfig forEndlessDifficulty(
+            Difficulty difficulty) {
+
+        return new GameConfig(
+                DEFAULT_WIDTH,
+                DEFAULT_HEIGHT,
+                DEFAULT_POWER_UP,
+                difficulty,
+                GameMode.ENDLESS
         );
     }
 

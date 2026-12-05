@@ -89,47 +89,13 @@ public class MainMenuController {
                         )
                 );
 
-        Parent modeRoot;
-
-        try {
-
-            modeRoot = loader.load();
-
-        } catch (IOException exception) {
-
-            GameLogger.error(
-                    LOGGER,
-                    "Unable to load game mode selection",
-                    exception
-            );
-
-            throw new IllegalStateException(
-                    "Unable to load game mode selection",
-                    exception
-            );
-        }
+        Parent modeRoot = loadSelection(
+                loader,
+                "game mode selection"
+        );
 
         GameModeController modeController =
                 loader.getController();
-
-        Runnable returnToMainMenu = () -> {
-
-            primaryStage.setScene(mainMenuScene);
-
-            primaryStage.sizeToScene();
-        };
-
-        modeController.configure(
-
-                gameMode -> {
-
-                    returnToMainMenu.run();
-
-                    startGame(gameMode);
-                },
-
-                returnToMainMenu
-        );
 
         Scene modeScene =
                 new Scene(modeRoot);
@@ -140,7 +106,124 @@ public class MainMenuController {
                 ).toExternalForm()
         );
 
-        primaryStage.setScene(modeScene);
+        Runnable returnToMainMenu =
+                () -> showMenuScene(mainMenuScene);
+
+        modeController.configure(
+
+                gameMode -> {
+
+                    // F05 - Endless Mode requires difficulty selection.
+                    if (gameMode == GameMode.ENDLESS) {
+
+                        showDifficultySelection(
+                                modeScene,
+                                returnToMainMenu
+                        );
+
+                    } else {
+
+                        // Adventure Mode retains its own configuration.
+                        returnToMainMenu.run();
+
+                        startGame(
+                                GameConfig.forMode(gameMode)
+                        );
+                    }
+                },
+
+                returnToMainMenu
+        );
+
+        showMenuScene(modeScene);
+    }
+
+    // =====================================================
+    // F05 - Endless Mode difficulty selection
+    // =====================================================
+
+    private void showDifficultySelection(
+            Scene modeScene,
+            Runnable returnToMainMenu) {
+
+        FXMLLoader loader =
+                new FXMLLoader(
+                        ResourceLoader.requireUrl(
+                                GameResources.DIFFICULTY_SELECTION_FXML
+                        )
+                );
+
+        Parent difficultyRoot = loadSelection(
+                loader,
+                "difficulty selection"
+        );
+
+        DifficultySelectionController difficultyController =
+                loader.getController();
+
+        Scene difficultyScene =
+                new Scene(difficultyRoot);
+
+        difficultyScene.getStylesheets().add(
+                ResourceLoader.requireUrl(
+                        GameResources.DIFFICULTY_SELECTION_STYLESHEET
+                ).toExternalForm()
+        );
+
+        difficultyController.configure(
+
+                difficulty -> {
+
+                    GameConfig config =
+                            GameConfig.forEndlessDifficulty(
+                                    difficulty
+                            );
+
+                    returnToMainMenu.run();
+
+                    startGame(config);
+                },
+
+                // Back returns to the existing mode-selection scene.
+                () -> showMenuScene(modeScene)
+        );
+
+        showMenuScene(difficultyScene);
+    }
+
+    // =====================================================
+    // Shared selection-screen loading and navigation
+    // =====================================================
+
+    private Parent loadSelection(
+            FXMLLoader loader,
+            String screenName) {
+
+        try {
+
+            return loader.load();
+
+        } catch (IOException exception) {
+
+            GameLogger.error(
+                    LOGGER,
+                    "Unable to load " + screenName,
+                    exception
+            );
+
+            throw new IllegalStateException(
+                    "Unable to load " + screenName,
+                    exception
+            );
+        }
+    }
+
+    private void showMenuScene(Scene scene) {
+
+        Stage primaryStage =
+                viewManager.getPrimaryStage();
+
+        primaryStage.setScene(scene);
 
         primaryStage.sizeToScene();
     }
@@ -149,11 +232,7 @@ public class MainMenuController {
     // Gameplay initialisation
     // =====================================================
 
-    private void startGame(GameMode gameMode) {
-
-        // F15 - Use the selected gameplay mode.
-        GameConfig config =
-                GameConfig.forMode(gameMode);
+    private void startGame(GameConfig config) {
 
         Stage primaryStage =
                 viewManager.getPrimaryStage();
@@ -191,6 +270,8 @@ public class MainMenuController {
                 LOGGER,
                 "Started game mode: "
                         + config.getGameMode()
+                        + ", difficulty: "
+                        + config.getDifficultyProfile()
         );
     }
 
@@ -256,14 +337,13 @@ public class MainMenuController {
                 controller::handle
         );
 
-        // F01 - Preserve pause and resume functionality.
         controller.installPauseControls(gameScene);
 
         return gameScene;
     }
 
     // =====================================================
-    // Existing F02 instructions dialog
+    // Gameplay instructions
     // =====================================================
 
     private void showInstructions() {
@@ -294,6 +374,12 @@ public class MainMenuController {
 
                 Endless Mode:
                 Survive and achieve the highest possible score.
+
+                ENDLESS DIFFICULTIES
+
+                Easy - Normal speed with border wrapping.
+                Normal - Normal speed with solid boundaries.
+                Hard - Faster movement with solid boundaries.
                 """;
 
         showInformation(
@@ -304,7 +390,7 @@ public class MainMenuController {
     }
 
     // =====================================================
-    // Existing F02 settings dialog
+    // Current game settings
     // =====================================================
 
     private void showSettings() {
@@ -313,15 +399,15 @@ public class MainMenuController {
                 GameConfig.defaults();
 
         String settings = """
-                Default Difficulty: %s
-
                 Board Size: %d x %d
 
                 Power-ups: %s
 
-                These are the current default game settings.
+                Adventure Mode uses its own configuration.
+
+                Endless Mode difficulty is selected
+                before starting gameplay.
                 """.formatted(
-                config.getDifficultyProfile().name(),
                 config.getWidth(),
                 config.getHeight(),
                 config.isPowerUp()

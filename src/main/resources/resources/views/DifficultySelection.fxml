@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.SVGPath?>
+
+<VBox
+        alignment="CENTER"
+        spacing="16.0"
+        prefWidth="560.0"
+        prefHeight="500.0"
+        styleClass="difficulty-root"
+        xmlns="http://javafx.com/javafx/25"
+        xmlns:fx="http://javafx.com/fxml/1"
+        fx:controller="com.comp2042.controller.DifficultySelectionController">
+
+    <padding>
+        <Insets top="26.0"
+                right="32.0"
+                bottom="26.0"
+                left="32.0"/>
+    </padding>
+
+    <children>
+
+        <!-- Screen heading -->
+
+        <Label
+                text="SELECT DIFFICULTY"
+                styleClass="difficulty-title"/>
+
+        <Label
+                text="ENDLESS MODE"
+                styleClass="difficulty-subtitle">
+
+            <VBox.margin>
+                <Insets bottom="8.0"/>
+            </VBox.margin>
+
+        </Label>
+
+
+        <!-- Easy difficulty -->
+
+        <Button
+                id="easyButton"
+                text="Easy"
+                accessibleText="Easy difficulty"
+                contentDisplay="GRAPHIC_ONLY"
+                prefWidth="470.0"
+                prefHeight="86.0"
+                styleClass="difficulty-option"
+                onAction="#handleEasy">
+
+            <graphic>
+
+                <HBox alignment="CENTER_LEFT"
+                      spacing="16.0">
+
+                    <children>
+
+                        <SVGPath
+                                styleClass="easy-icon"
+                                content="M 4 26
+                                         C 0 12 11 3 29 3
+                                         C 29 20 19 31 4 26
+                                         M 4 29 L 22 10"/>
+
+                        <VBox spacing="5.0"
+                              HBox.hgrow="ALWAYS">
+
+                            <children>
+
+                                <Label
+                                        text="EASY"
+                                        styleClass="easy-title"/>
+
+                                <Label
+                                        text="Normal speed with border wrapping."
+                                        styleClass="difficulty-description"/>
+
+                            </children>
+
+                        </VBox>
+
+                        <SVGPath
+                                styleClass="easy-icon"
+                                content="M 5 3 L 13 12 L 5 21"/>
+
+                    </children>
+
+                </HBox>
+
+            </graphic>
+
+        </Button>
+
+
+        <!-- Normal difficulty -->
+
+        <Button
+                id="normalButton"
+                text="Normal"
+                accessibleText="Normal difficulty"
+                contentDisplay="GRAPHIC_ONLY"
+                prefWidth="470.0"
+                prefHeight="86.0"
+                styleClass="difficulty-option"
+                onAction="#handleNormal">
+
+            <graphic>
+
+                <HBox alignment="CENTER_LEFT"
+                      spacing="16.0">
+
+                    <children>
+
+                        <SVGPath
+                                styleClass="normal-icon"
+                                content="M 8 5
+                                         H 24
+                                         Q 29 5 31 12
+                                         L 34 24
+                                         Q 35 29 30 29
+                                         L 23 23
+                                         H 9
+                                         L 2 29
+                                         Q -3 29 -2 24
+                                         L 1 12
+                                         Q 3 5 8 5
+                                         Z
+                                         M 9 10 V 19
+                                         M 5 14.5 H 13
+                                         M 24 11 L 24 12
+                                         M 28 17 L 28 18"/>
+
+                        <VBox spacing="5.0"
+                              HBox.hgrow="ALWAYS">
+
+                            <children>
+
+                                <Label
+                                        text="NORMAL"
+                                        styleClass="normal-title"/>
+
+                                <Label
+                                        text="Classic gameplay with solid boundaries."
+                                        styleClass="difficulty-description"/>
+
+                            </children>
+
+                        </VBox>
+
+                        <SVGPath
+                                styleClass="normal-icon"
+                                content="M 5 3 L 13 12 L 5 21"/>
+
+                    </children>
+
+                </HBox>
+
+            </graphic>
+
+        </Button>
+
+
+        <!-- Hard difficulty -->
+
+        <Button
+                id="hardButton"
+                text="Hard"
+                accessibleText="Hard difficulty"
+                contentDisplay="GRAPHIC_ONLY"
+                prefWidth="470.0"
+                prefHeight="86.0"
+                styleClass="difficulty-option"
+                onAction="#handleHard">
+
+            <graphic>
+
+                <HBox alignment="CENTER_LEFT"
+                      spacing="16.0">
+
+                    <children>
+
+                        <SVGPath
+                                styleClass="hard-icon"
+                                content="M 16 2
+                                         C 26 11 30 18 29 24
+                                         C 28 32 21 36 15 36
+                                         C 6 36 1 29 2 21
+                                         C 3 15 7 11 10 8
+                                         C 9 17 15 19 16 2
+                                         Z
+                                         M 15 21
+                                         C 8 28 11 34 16 35
+                                         C 23 33 23 27 15 21
+                                         Z"/>
+
+                        <VBox spacing="5.0"
+                              HBox.hgrow="ALWAYS">
+
+                            <children>
+
+                                <Label
+                                        text="HARD"
+                                        styleClass="hard-title"/>
+
+                                <Label
+                                        text="Faster movement with solid boundaries."
+                                        styleClass="difficulty-description"/>
+
+                            </children>
+
+                        </VBox>
+
+                        <SVGPath
+                                styleClass="hard-icon"
+                                content="M 5 3 L 13 12 L 5 21"/>
+
+                    </children>
+
+                </HBox>
+
+            </graphic>
+
+        </Button>
+
+
+        <!-- Return to game mode selection -->
+
+        <Button
+                id="backButton"
+                text="Back to Game Modes"
+                prefWidth="470.0"
+                prefHeight="46.0"
+                styleClass="difficulty-back-button"
+                onAction="#handleBack">
+
+            <graphic>
+
+                <SVGPath
+                        styleClass="difficulty-back-icon"
+                        content="M 20 12 H 4
+                                 M 4 12 L 11 5
+                                 M 4 12 L 11 19"/>
+
+            </graphic>
+
+            <VBox.margin>
+                <Insets top="8.0"/>
+            </VBox.margin>
+
+        </Button>
+
+    </children>
+
+</VBox>
