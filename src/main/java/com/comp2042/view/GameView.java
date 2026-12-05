@@ -1,4 +1,3 @@
-
 package com.comp2042.view;
 
 import com.comp2042.event.GameEvent;
@@ -13,10 +12,8 @@ import com.comp2042.model.powerup.Coin;
 import com.comp2042.model.powerup.PowerUpSnapshot;
 
 import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.StackPane;
 
 import java.util.Objects;
 
@@ -29,6 +26,7 @@ public class GameView {
     private HudView hudView;
 
     // F06 - Active power-up presentation.
+
     private PowerUpHud powerUpHud;
 
     public GameView(Game game) {
@@ -55,6 +53,8 @@ public class GameView {
         double boardHeight =
                 boardRenderer.getBaseHeight();
 
+        // Preserve the original gameplay scene dimensions.
+
         Scene scene = new Scene(
                 root,
                 boardWidth
@@ -65,15 +65,19 @@ public class GameView {
                         + 2 * HudLayoutCalculator.PADDING
         );
 
-        makeScene(scene, snake, coin);
-
-        StackPane boardPane = new StackPane(
-                boardRenderer.getCanvas()
+        makeScene(
+                scene,
+                snake,
+                coin
         );
 
-        boardPane.setAlignment(Pos.CENTER);
+        // F14 - Display keyboard instructions using
+        // the unused space surrounding the original board.
 
-        boardPane.setMinSize(0, 0);
+        GameplayBoardPane boardPane =
+                new GameplayBoardPane(
+                        boardRenderer.getCanvas()
+                );
 
         root.setTop(
                 hudView.getContainer()
@@ -150,7 +154,10 @@ public class GameView {
         );
     }
 
+    // F11 - Restore saved snake corner graphics.
+
     public void restoreTurns(Snake snake) {
+
         boardRenderer.restoreTurns(snake);
     }
 
