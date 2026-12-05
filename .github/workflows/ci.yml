@@ -1,3 +1,4 @@
+
 name: Java CI with Maven
 
 on:
@@ -10,9 +11,11 @@ permissions:
 
 jobs:
   build:
+
     runs-on: ubuntu-latest
 
     steps:
+
       - name: Checkout source code
         uses: actions/checkout@v7
 
@@ -23,5 +26,10 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
+      - name: Install JavaFX display dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libgtk-3-0t64
+
       - name: Run Maven tests
-        run: mvn --batch-mode clean test
+        run: xvfb-run -a mvn --batch-mode clean test
