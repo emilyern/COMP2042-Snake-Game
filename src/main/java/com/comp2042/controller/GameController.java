@@ -55,6 +55,11 @@ public class GameController {
     private static final Logger LOGGER =
             GameLogger.getLogger(GameController.class);
 
+    // F06 - Allow time to recover after Shield absorption.
+
+    private static final long SHIELD_RECOVERY_NANOS =
+            750_000_000L;
+
     // =====================================================
     // Gameplay dependencies
     // =====================================================
@@ -156,9 +161,6 @@ public class GameController {
 
     private final TimedPowerUpContext powerUpContext;
 
-    // One shared timer for all active power-ups.
-    // Its rate is independent of the movement Timeline.
-
     private final Timeline powerUpClock =
             new Timeline(
                     new KeyFrame(
@@ -170,6 +172,10 @@ public class GameController {
     private boolean powerUpClockRunning = false;
 
     private long lastPowerUpNanos;
+
+    // F06 - Remaining active gameplay recovery time.
+
+    private long shieldRecoveryNanos;
 
     // =====================================================
     // Constructors
@@ -228,8 +234,6 @@ public class GameController {
                 new CoinFactory(randomSource);
 
         // F06 - Initialise the timed effect context.
-        // Access the current snake through a lambda
-        // because reset() replaces the snake instance.
 
         powerUpContext =
                 new TimedPowerUpContext(
@@ -245,8 +249,6 @@ public class GameController {
         powerUpClock.setCycleCount(
                 Animation.INDEFINITE
         );
-
-        // F06 - Coordinate movement and effect playback.
 
         playbackControl =
                 new PlaybackControl(
@@ -306,7 +308,9 @@ public class GameController {
                                 )
                 );
 
-        // Initialise keyboard input management.
+        // F06 - Turn rendering is deferred until
+        // the queued movement has been validated.
+        // Preserve the existing InputHandler interface.
 
         inputHandler =
                 new InputHandler(
@@ -317,7 +321,7 @@ public class GameController {
                         stage::isFullScreen,
                         () -> stage.setFullScreen(false),
                         this::reset,
-                        this::recordTurn,
+                        (previous, current) -> {},
                         this::returnToMenu
                 );
 
@@ -375,8 +379,6 @@ public class GameController {
 
     private void pausePlayback() {
 
-        // Account for gameplay time up to the pause action.
-
         advancePowerUps();
 
         powerUpClockRunning = false;
@@ -396,8 +398,9 @@ public class GameController {
 
         lastPowerUpNanos = 0L;
 
-        // Finished or disposed gameplay must not
-        // retain active power-up effects.
+        // F06 - Clear recovery and all active effects.
+
+        shieldRecoveryNanos = 0L;
 
         powerUpContext.clear();
     }
@@ -426,6 +429,19 @@ public class GameController {
                         elapsedNanos
                 )
         );
+
+        // F06 - Recovery uses the same active
+        // gameplay time as the power-up effects.
+
+        if (shieldRecoveryNanos > 0) {
+
+            shieldRecoveryNanos =
+                    Math.max(
+                            0L,
+                            shieldRecoveryNanos
+                                    - elapsedNanos
+                    );
+        }
     }
 
     // =====================================================
@@ -763,20 +779,80 @@ public class GameController {
             return;
         }
 
-        // F06 - Ensure expired effects are removed
-        // before calculating the next snake movement.
-
         advancePowerUps();
+
+        // F06 - Temporarily suspend snake movement
+        // after an absorbed collision.
+        //
+        // Keep the game RUNNING so the player can
+        // queue a legal direction during recovery.
+
+        if (shieldRecoveryNanos > 0) {
+
+            return;
+        }
 
         gameLoop.tick();
     }
 
+    // =====================================================
+    // F06 - Shield-aware movement
+    // =====================================================
+
     private boolean moveSnake() {
 
-        return snake.move(
-                inputState.getDirection(),
-                coin.getPos()
-        );
+        Direction direction =
+                inputState.getDirection();
+
+        Direction previousDirection =
+                inputState.getLastDirection();
+
+        // Record the turn only when the movement
+        // can succeed. Record it at the old head
+        // position before the snake advances.
+
+        if (inputState.isKeyPressed()
+                && previousDirection != direction
+                && snake.canMove(
+                direction,
+                coin.getPos())) {
+
+            gameView.turnDir(
+                    snake,
+                    previousDirection,
+                    direction
+            );
+        }
+
+        boolean shieldWasActive =
+                powerUpContext.isShieldActive();
+
+        boolean collected =
+                snake.move(
+                        direction,
+                        coin.getPos(),
+                        powerUpContext::consumeShield
+                );
+
+        // A previously active Shield was consumed,
+        // and the snake survived the rejected move.
+
+        if (shieldWasActive
+                && !powerUpContext.isShieldActive()
+                && !snake.getDead()) {
+
+            inputState.rejectPendingDirection();
+
+            shieldRecoveryNanos =
+                    SHIELD_RECOVERY_NANOS;
+
+            GameLogger.info(
+                    LOGGER,
+                    "Shield absorbed a collision"
+            );
+        }
+
+        return collected;
     }
 
     private void incrementCollectionScore() {
@@ -927,17 +1003,6 @@ public class GameController {
         );
     }
 
-    private void recordTurn(
-            Direction previousDirection,
-            Direction currentDirection) {
-
-        gameView.turnDir(
-                snake,
-                previousDirection,
-                currentDirection
-        );
-    }
-
     // =====================================================
     // Navigation and session disposal
     // =====================================================
@@ -1007,9 +1072,6 @@ public class GameController {
 
     private void detachSessionHandlers() {
 
-        // F06 - Ensure the power-up timer cannot
-        // continue after leaving this game session.
-
         stopPlayback();
 
         dismissEndOverlay();
@@ -1056,7 +1118,7 @@ public class GameController {
 
         playbackControl.reset();
 
-        // F06 - Clear the previous session's timed effects.
+        // Clear active effects and Shield recovery.
 
         stopPlayback();
 
@@ -1085,8 +1147,6 @@ public class GameController {
                 obstacle,
                 randomSource
         );
-
-        // Apply base settings to the newly created snake.
 
         powerUpContext.clear();
 
@@ -1127,26 +1187,16 @@ public class GameController {
 
     private void powerCoin() {
 
-        // Account for elapsed time before activating
-        // a newly collected effect.
-
         advancePowerUps();
-
-        // Existing timed effects are no longer cleared
-        // whenever another coin is collected.
 
         coin.applyEffect(
                 powerUpContext
         );
 
-        // Preserve existing scoring behaviour.
-
         game.addPoints(
                 coin.getPoints()
         );
     }
-
-    // Preserve the existing Silver Coin behaviour.
 
     private void generatePowerUpObstacles() {
 
