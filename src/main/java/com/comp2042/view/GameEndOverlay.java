@@ -8,6 +8,7 @@ import com.comp2042.model.GameOutcome;
 import javafx.event.EventHandler;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -26,6 +27,8 @@ import javafx.stage.Stage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BooleanSupplier;
 
 public final class GameEndOverlay {
 
@@ -37,6 +40,9 @@ public final class GameEndOverlay {
 
     private static final double CARD_WIDTH = 300;
 
+    private static final Object DISMISS_KEY =
+            new Object();
+
     private GameEndOverlay() {
     }
 
@@ -44,7 +50,7 @@ public final class GameEndOverlay {
     // Display end-of-game overlay
     // =====================================================
 
-    public static void show(
+    public static Runnable show(
             Stage owner,
             Game game,
             GameOutcome outcome,
@@ -65,22 +71,29 @@ public final class GameEndOverlay {
 
         validateOutcome(outcome, adventure);
 
-        if (adventure) {
-            Objects.requireNonNull(levelSelectionAction);
-        }
-
         Scene scene = owner.getScene();
 
         StackPane boardPane = findBoardPane(scene);
 
         // Prevent duplicate end screen overlays.
 
-        if (boardPane.getChildren()
-                .stream()
-                .anyMatch(node ->
-                        OVERLAY_ID.equals(node.getId()))) {
+        for (Node child : boardPane.getChildren()) {
 
-            return;
+            if (OVERLAY_ID.equals(child.getId())) {
+
+                Object existingDismissAction =
+                        child.getProperties().get(
+                                DISMISS_KEY
+                        );
+
+                if (existingDismissAction
+                        instanceof Runnable dismissAction) {
+
+                    return dismissAction;
+                }
+
+                return () -> {};
+            }
         }
 
         installStylesheet(scene);
@@ -153,22 +166,21 @@ public final class GameEndOverlay {
         );
 
         // =================================================
-        // Outcome icon
+        // Outcome icon and title
         // =================================================
 
-        Label icon = createOutcomeIcon(outcome);
+        Label icon =
+                createOutcomeIcon(outcome);
 
-        // =================================================
-        // Outcome title
-        // =================================================
-
-        Label title = createOutcomeTitle(outcome);
+        Label title =
+                createOutcomeTitle(outcome);
 
         // =================================================
         // Current game mode
         // =================================================
 
-        Label subtitle = new Label(modeDescription);
+        Label subtitle =
+                new Label(modeDescription);
 
         subtitle.getStyleClass().add(
                 "game-end-subtitle"
@@ -200,7 +212,8 @@ public final class GameEndOverlay {
         // Navigation actions
         // =================================================
 
-        List<Button> buttons = new ArrayList<>();
+        List<Button> buttons =
+                new ArrayList<>();
 
         EventHandler<KeyEvent> keyboardHandler =
                 event -> handleKeyboardInput(
@@ -209,7 +222,20 @@ public final class GameEndOverlay {
                         buttons
                 );
 
-        Runnable dismissOverlay = () -> {
+        AtomicBoolean dismissed =
+                new AtomicBoolean(false);
+
+        // F04 - Allow safe dismissal from navigation,
+        // restart or session disposal.
+
+        BooleanSupplier dismissOverlay = () -> {
+
+            if (!dismissed.compareAndSet(
+                    false,
+                    true)) {
+
+                return false;
+            }
 
             scene.removeEventFilter(
                     KeyEvent.ANY,
@@ -217,7 +243,17 @@ public final class GameEndOverlay {
             );
 
             boardPane.getChildren().remove(overlay);
+
+            return true;
         };
+
+        Runnable dismissAction =
+                () -> dismissOverlay.getAsBoolean();
+
+        overlay.getProperties().put(
+                DISMISS_KEY,
+                dismissAction
+        );
 
         // =================================================
         // Primary replay button
@@ -238,20 +274,28 @@ public final class GameEndOverlay {
         // Secondary navigation buttons
         // =================================================
 
-        HBox secondaryButtons = new HBox(8);
+        HBox secondaryButtons =
+                new HBox(8);
 
         secondaryButtons.setAlignment(Pos.CENTER);
 
-        secondaryButtons.setMaxWidth(Double.MAX_VALUE);
+        secondaryButtons.setMaxWidth(
+                Double.MAX_VALUE
+        );
 
-        if (adventure) {
+        // Display Level Selection only when a valid
+        // Adventure navigation callback is available.
 
-            Button levelSelectionButton = createButton(
-                    "Level Selection",
-                    false,
-                    dismissOverlay,
-                    levelSelectionAction
-            );
+        if (adventure
+                && levelSelectionAction != null) {
+
+            Button levelSelectionButton =
+                    createButton(
+                            "Level Selection",
+                            false,
+                            dismissOverlay,
+                            levelSelectionAction
+                    );
 
             buttons.add(levelSelectionButton);
 
@@ -265,12 +309,13 @@ public final class GameEndOverlay {
             );
         }
 
-        Button mainMenuButton = createButton(
-                "Main Menu",
-                false,
-                dismissOverlay,
-                mainMenuAction
-        );
+        Button mainMenuButton =
+                createButton(
+                        "Main Menu",
+                        false,
+                        dismissOverlay,
+                        mainMenuAction
+                );
 
         buttons.add(mainMenuButton);
 
@@ -297,7 +342,9 @@ public final class GameEndOverlay {
 
         navigation.setFillWidth(true);
 
-        navigation.setMaxWidth(Double.MAX_VALUE);
+        navigation.setMaxWidth(
+                Double.MAX_VALUE
+        );
 
         // =================================================
         // Assemble end screen
@@ -328,6 +375,10 @@ public final class GameEndOverlay {
         );
 
         replayButton.requestFocus();
+
+        // Return the cleanup action to the controller.
+
+        return dismissAction;
     }
 
     // =====================================================
@@ -377,7 +428,8 @@ public final class GameEndOverlay {
                     );
         };
 
-        Label icon = new Label(symbol);
+        Label icon =
+                new Label(symbol);
 
         icon.getStyleClass().add(
                 "game-end-icon"
@@ -400,7 +452,9 @@ public final class GameEndOverlay {
                     );
         };
 
-        icon.getStyleClass().add(styleClass);
+        icon.getStyleClass().add(
+                styleClass
+        );
 
         return icon;
     }
@@ -426,7 +480,8 @@ public final class GameEndOverlay {
                     );
         };
 
-        Label title = new Label(text);
+        Label title =
+                new Label(text);
 
         title.getStyleClass().add(
                 "game-end-title"
@@ -434,7 +489,9 @@ public final class GameEndOverlay {
 
         title.setWrapText(true);
 
-        title.setMaxWidth(Double.MAX_VALUE);
+        title.setMaxWidth(
+                Double.MAX_VALUE
+        );
 
         return title;
     }
@@ -466,7 +523,8 @@ public final class GameEndOverlay {
                     );
         };
 
-        Label message = new Label(text);
+        Label message =
+                new Label(text);
 
         message.getStyleClass().add(
                 "game-end-message"
@@ -481,13 +539,15 @@ public final class GameEndOverlay {
 
         message.setWrapText(true);
 
-        message.setMaxWidth(Double.MAX_VALUE);
+        message.setMaxWidth(
+                Double.MAX_VALUE
+        );
 
         return message;
     }
 
     // =====================================================
-    // Create final score and coin statistics
+    // Final score and coin statistics
     // =====================================================
 
     private static HBox createStatistics(
@@ -495,7 +555,9 @@ public final class GameEndOverlay {
             boolean adventure) {
 
         String score =
-                String.valueOf(game.getScorePoints());
+                String.valueOf(
+                        game.getScorePoints()
+                );
 
         String collectedCoins =
                 String.valueOf(
@@ -508,15 +570,17 @@ public final class GameEndOverlay {
                     " / " + game.getObjectiveTarget();
         }
 
-        VBox scoreStatistic = createStatistic(
-                "Final Score",
-                score
-        );
+        VBox scoreStatistic =
+                createStatistic(
+                        "Final Score",
+                        score
+                );
 
-        VBox coinStatistic = createStatistic(
-                "Coins Collected",
-                collectedCoins
-        );
+        VBox coinStatistic =
+                createStatistic(
+                        "Coins Collected",
+                        collectedCoins
+                );
 
         HBox statistics = new HBox(
                 10,
@@ -526,7 +590,9 @@ public final class GameEndOverlay {
 
         statistics.setAlignment(Pos.CENTER);
 
-        statistics.setMaxWidth(Double.MAX_VALUE);
+        statistics.setMaxWidth(
+                Double.MAX_VALUE
+        );
 
         HBox.setHgrow(
                 scoreStatistic,
@@ -545,13 +611,15 @@ public final class GameEndOverlay {
             String heading,
             String value) {
 
-        Label headingLabel = new Label(heading);
+        Label headingLabel =
+                new Label(heading);
 
         headingLabel.getStyleClass().add(
                 "game-end-stat-heading"
         );
 
-        Label valueLabel = new Label(value);
+        Label valueLabel =
+                new Label(value);
 
         valueLabel.getStyleClass().add(
                 "game-end-stat-value"
@@ -573,7 +641,9 @@ public final class GameEndOverlay {
 
         statistic.setPrefWidth(115);
 
-        statistic.setMaxWidth(Double.MAX_VALUE);
+        statistic.setMaxWidth(
+                Double.MAX_VALUE
+        );
 
         return statistic;
     }
@@ -585,10 +655,11 @@ public final class GameEndOverlay {
     private static Button createButton(
             String text,
             boolean primary,
-            Runnable dismissOverlay,
+            BooleanSupplier dismissOverlay,
             Runnable action) {
 
-        Button button = new Button(text);
+        Button button =
+                new Button(text);
 
         button.getStyleClass().add(
                 "game-end-button"
@@ -602,15 +673,20 @@ public final class GameEndOverlay {
 
         button.setMinWidth(0);
 
-        button.setMaxWidth(Double.MAX_VALUE);
+        button.setMaxWidth(
+                Double.MAX_VALUE
+        );
 
         button.setWrapText(true);
 
         button.setOnAction(event -> {
 
-            dismissOverlay.run();
+            // Execute navigation only once.
 
-            action.run();
+            if (dismissOverlay.getAsBoolean()) {
+
+                action.run();
+            }
         });
 
         return button;
@@ -620,14 +696,16 @@ public final class GameEndOverlay {
     // Find existing gameplay board
     // =====================================================
 
-    private static StackPane findBoardPane(Scene scene) {
+    private static StackPane findBoardPane(
+            Scene scene) {
 
         Objects.requireNonNull(
                 scene,
                 "Gameplay scene must not be null."
         );
 
-        Parent root = scene.getRoot();
+        Parent root =
+                scene.getRoot();
 
         if (root instanceof BorderPane borderPane
                 && borderPane.getCenter()
@@ -650,18 +728,23 @@ public final class GameEndOverlay {
     // Load stylesheet
     // =====================================================
 
-    private static void installStylesheet(Scene scene) {
+    private static void installStylesheet(
+            Scene scene) {
 
-        String stylesheet = Objects.requireNonNull(
-                GameEndOverlay.class.getResource(
-                        STYLESHEET
-                ),
-                "Game end stylesheet is missing."
-        ).toExternalForm();
+        String stylesheet =
+                Objects.requireNonNull(
+                        GameEndOverlay.class.getResource(
+                                STYLESHEET
+                        ),
+                        "Game end stylesheet is missing."
+                ).toExternalForm();
 
-        if (!scene.getStylesheets().contains(stylesheet)) {
+        if (!scene.getStylesheets()
+                .contains(stylesheet)) {
 
-            scene.getStylesheets().add(stylesheet);
+            scene.getStylesheets().add(
+                    stylesheet
+            );
         }
     }
 
@@ -676,17 +759,21 @@ public final class GameEndOverlay {
 
         // Block typed and released gameplay events.
 
-        if (event.getEventType() != KeyEvent.KEY_PRESSED) {
+        if (event.getEventType()
+                != KeyEvent.KEY_PRESSED) {
 
             event.consume();
 
             return;
         }
 
-        KeyCode key = event.getCode();
+        KeyCode key =
+                event.getCode();
 
         int currentIndex =
-                buttons.indexOf(scene.getFocusOwner());
+                buttons.indexOf(
+                        scene.getFocusOwner()
+                );
 
         // Activate the currently focused overlay button.
 
@@ -734,8 +821,8 @@ public final class GameEndOverlay {
             buttons.get(nextIndex).requestFocus();
         }
 
-        // Prevent movement, pause and restart controls
-        // while the end screen is displayed.
+        // Prevent gameplay controls while the
+        // end screen is displayed.
 
         event.consume();
     }

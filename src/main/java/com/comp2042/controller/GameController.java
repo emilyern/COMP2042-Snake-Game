@@ -1,3 +1,4 @@
+
 package com.comp2042.controller;
 
 import com.comp2042.event.GameEventDispatcher;
@@ -9,6 +10,7 @@ import com.comp2042.model.AdventureBoardSetup;
 import com.comp2042.model.Direction;
 import com.comp2042.model.Game;
 import com.comp2042.model.GameMode;
+import com.comp2042.model.GameOutcome;
 import com.comp2042.model.GameState;
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.Snake;
@@ -23,6 +25,7 @@ import com.comp2042.util.GameResources;
 import com.comp2042.util.RandomSource;
 import com.comp2042.util.ResourceLoader;
 
+import com.comp2042.view.GameEndOverlay;
 import com.comp2042.view.GameView;
 import com.comp2042.view.PauseOverlay;
 
@@ -35,8 +38,6 @@ import javafx.beans.value.ChangeListener;
 import javafx.event.EventHandler;
 
 import javafx.scene.Scene;
-import javafx.scene.control.Alert;
-
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 
@@ -120,6 +121,17 @@ public class GameController {
             () -> {};
 
     private boolean adventureCompletionNotified = false;
+
+    // =====================================================
+    // F04 - End screen management
+    // =====================================================
+
+    private boolean endScreenNotified = false;
+
+    private Runnable endOverlayDismissAction =
+            () -> {};
+
+    private Runnable levelSelectionAction;
 
     // =====================================================
     // Animation and playback
@@ -539,6 +551,114 @@ public class GameController {
     }
 
     // =====================================================
+    // F04 - End screen management
+    // =====================================================
+
+    public void setLevelSelectionAction(
+            Runnable levelSelectionAction) {
+
+        this.levelSelectionAction =
+                Objects.requireNonNull(
+                        levelSelectionAction,
+                        "Level selection action must not be null"
+                );
+    }
+
+    private void notifyGameCompletion() {
+
+        if (endScreenNotified
+                || adventureCompletionNotified) {
+
+            return;
+        }
+
+        GameOutcome.resolve(
+                game,
+                playbackControl.getState(),
+                snake.getDead(),
+                placementExhausted
+        ).ifPresent(this::presentGameOutcome);
+    }
+
+    private void presentGameOutcome(
+            GameOutcome outcome) {
+
+        // Preserve the existing F07 victory mechanism.
+
+        if (outcome == GameOutcome.ADVENTURE_VICTORY) {
+
+            notifyAdventureCompletion();
+
+            return;
+        }
+
+        // Display the F04 in-game end screen.
+
+        endOverlayDismissAction =
+                GameEndOverlay.show(
+                        stage,
+                        game,
+                        outcome,
+                        getModeDescription(),
+                        this::reset,
+                        levelSelectionAction == null
+                                ? null
+                                : this::returnToLevelSelection,
+                        this::returnToMenu
+                );
+
+        endScreenNotified = true;
+
+        GameLogger.info(
+                LOGGER,
+                "Game finished: " + outcome
+        );
+    }
+
+    private String getModeDescription() {
+
+        if (game.getGameMode()
+                == GameMode.ADVENTURE) {
+
+            return game.getConfig()
+                    .getLevelConfig()
+                    .map(level ->
+                            "Adventure - Level "
+                                    + level.levelNumber()
+                                    + ": "
+                                    + level.name()
+                    )
+                    .orElse("Adventure Mode");
+        }
+
+        return "Endless Mode";
+    }
+
+    private void dismissEndOverlay() {
+
+        endOverlayDismissAction.run();
+
+        endOverlayDismissAction =
+                () -> {};
+    }
+
+    private void returnToLevelSelection() {
+
+        if (levelSelectionAction == null) {
+
+            return;
+        }
+
+        playbackControl.dispose();
+
+        detachSessionHandlers();
+
+        publishDisposalAndClear();
+
+        levelSelectionAction.run();
+    }
+
+    // =====================================================
     // Gameplay loop
     // =====================================================
 
@@ -604,6 +724,13 @@ public class GameController {
                 previousState
         );
 
+        // F04 - Handle termination before movement.
+
+        if (finished) {
+
+            notifyGameCompletion();
+        }
+
         return finished;
     }
 
@@ -640,9 +767,10 @@ public class GameController {
                 previousState
         );
 
-        // F07 - Gameplay is stopped before victory notification.
+        // F04 - Gameplay must be stopped before an end
+        // screen or Adventure victory notification.
 
-        notifyAdventureCompletion();
+        notifyGameCompletion();
     }
 
     private void updateGamePresentation() {
@@ -665,6 +793,18 @@ public class GameController {
     // =====================================================
 
     public void handle(KeyEvent event) {
+
+        // F04 - End screen controls own the keyboard
+        // while the end screen is displayed.
+
+        if (endScreenNotified
+                && playbackControl.getState()
+                == GameState.FINISHED) {
+
+            event.consume();
+
+            return;
+        }
 
         if (event.getCode() == KeyCode.P) {
 
@@ -713,6 +853,11 @@ public class GameController {
     // =====================================================
 
     private void returnToMenu() {
+
+        // F04 - Overlay navigation can invoke this method
+        // directly, so explicitly dispose gameplay first.
+
+        playbackControl.dispose();
 
         detachSessionHandlers();
 
@@ -775,6 +920,10 @@ public class GameController {
 
     private void detachSessionHandlers() {
 
+        // F04 - Remove the overlay and its keyboard filter.
+
+        dismissEndOverlay();
+
         detachPauseControls();
 
         stage.fullScreenProperty().removeListener(
@@ -805,6 +954,12 @@ public class GameController {
 
             return;
         }
+
+        // F04 - Clear previous end screen and input filter.
+
+        dismissEndOverlay();
+
+        endScreenNotified = false;
 
         int previousScore =
                 game.getScorePoints();
@@ -938,20 +1093,10 @@ public class GameController {
                     exception
             );
 
-            Alert alert =
-                    new Alert(Alert.AlertType.WARNING);
+            // F04 - Replace the old warning pop-up
+            // with the in-game end screen.
 
-            alert.setTitle("Placement unavailable");
-
-            alert.setHeaderText(
-                    "No available space for a new coin"
-            );
-
-            alert.setContentText(
-                    "Press TAB to restart the game"
-            );
-
-            alert.show();
+            notifyGameCompletion();
         }
     }
 }
