@@ -29,6 +29,10 @@ public class GameView {
 
     private PowerUpHud powerUpHud;
 
+    // F14 - Gameplay information layout.
+
+    private GameplayBoardPane boardPane;
+
     public GameView(Game game) {
 
         this.game = Objects.requireNonNull(game);
@@ -56,9 +60,12 @@ public class GameView {
         // Preserve the original gameplay scene dimensions.
 
         Scene scene = new Scene(
+
                 root,
+
                 boardWidth
                         + 2 * HudLayoutCalculator.PADDING,
+
                 boardHeight
                         + HudLayoutCalculator.HUD_HEIGHT
                         + PowerUpHud.HEIGHT
@@ -71,13 +78,15 @@ public class GameView {
                 coin
         );
 
-        // F14 - Display keyboard instructions using
-        // the unused space surrounding the original board.
+        // F14 - Display controls, the game objective
+        // and the coin reference guide.
 
-        GameplayBoardPane boardPane =
-                new GameplayBoardPane(
-                        boardRenderer.getCanvas()
-                );
+        boardPane = new GameplayBoardPane(
+
+                boardRenderer.getCanvas(),
+
+                game
+        );
 
         root.setTop(
                 hudView.getContainer()
@@ -128,6 +137,13 @@ public class GameView {
 
             hudView.applyFonts(fullscreen);
         }
+
+        // F14 - Recalculate available sidebar space.
+
+        if (boardPane != null) {
+
+            boardPane.requestLayout();
+        }
     }
 
     public void render(
@@ -140,6 +156,11 @@ public class GameView {
                 snake,
                 obstacle
         );
+
+        // F14 - Keep objective information consistent
+        // with the current gameplay state.
+
+        refreshObjective();
     }
 
     public void turnDir(
@@ -174,6 +195,8 @@ public class GameView {
                     game.getScorePoints()
             );
         }
+
+        refreshObjective();
     }
 
     public void onGameEvent(GameEvent event) {
@@ -188,6 +211,11 @@ public class GameView {
                     event.score()
             );
         }
+
+        // F14 - Refresh objectives after existing
+        // gameplay presentation updates.
+
+        refreshObjective();
     }
 
     // F06 - Display immutable power-up snapshots.
@@ -198,6 +226,18 @@ public class GameView {
         if (powerUpHud != null) {
 
             powerUpHud.update(snapshot);
+        }
+    }
+
+    /**
+     * F14 - Refreshes the information sidebar
+     * without modifying gameplay logic.
+     */
+    private void refreshObjective() {
+
+        if (boardPane != null) {
+
+            boardPane.refreshObjective();
         }
     }
 }
