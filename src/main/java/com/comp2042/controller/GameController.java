@@ -15,9 +15,15 @@ import com.comp2042.model.GameState;
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.Snake;
 
+import com.comp2042.model.leaderboard.CompletedScore;
+import com.comp2042.model.leaderboard.LeaderboardCategory;
+import com.comp2042.model.leaderboard.LeaderboardService;
+
 import com.comp2042.model.powerup.Coin;
 import com.comp2042.model.powerup.CoinFactory;
 import com.comp2042.model.powerup.TimedPowerUpContext;
+
+import com.comp2042.persistence.FileLeaderboardRepository;
 
 import com.comp2042.util.DefaultRandomSource;
 import com.comp2042.util.GameLogger;
@@ -45,7 +51,9 @@ import javafx.stage.WindowEvent;
 
 import javafx.util.Duration;
 
+import java.time.Clock;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.logging.Logger;
 
@@ -133,6 +141,14 @@ public class GameController {
     private Runnable levelSelectionAction;
 
     // =====================================================
+    // F09 - Leaderboard integration
+    // =====================================================
+
+    private final LeaderboardService leaderboardService;
+
+    private final LeaderboardSession leaderboardSession;
+
+    // =====================================================
     // Animation and playback
     // =====================================================
 
@@ -200,6 +216,36 @@ public class GameController {
             RandomSource randomSource,
             Runnable navigateToMenu) {
 
+        this(
+                snake,
+                coin,
+                game,
+                gameView,
+                obstacle,
+                stage,
+                randomSource,
+                navigateToMenu,
+                new LeaderboardService(
+                        new FileLeaderboardRepository()
+                ),
+                Clock.systemUTC()
+        );
+    }
+
+    // F09 - Inject leaderboard dependencies for testing.
+
+    public GameController(
+            Snake snake,
+            Coin coin,
+            Game game,
+            GameView gameView,
+            Obstacle obstacle,
+            Stage stage,
+            RandomSource randomSource,
+            Runnable navigateToMenu,
+            LeaderboardService leaderboardService,
+            Clock clock) {
+
         this.snake =
                 Objects.requireNonNull(snake);
 
@@ -227,6 +273,19 @@ public class GameController {
         this.coinFactory =
                 new CoinFactory(randomSource);
 
+        // F09 - Initialise leaderboard support.
+
+        this.leaderboardService =
+                Objects.requireNonNull(
+                        leaderboardService
+                );
+
+        this.leaderboardSession =
+                new LeaderboardSession(
+                        game,
+                        clock
+                );
+
         // F06 - Initialise timed power-up effects.
 
         powerUpContext =
@@ -250,16 +309,12 @@ public class GameController {
                 Animation.INDEFINITE
         );
 
-        // Initialise playback control.
-
         playbackControl =
                 new PlaybackControl(
                         this::resumePlayback,
                         this::pausePlayback,
                         this::stopPlayback
                 );
-
-        // Initialise event publishing.
 
         eventPublisher =
                 new GameEventPublisher(
@@ -269,8 +324,6 @@ public class GameController {
                         game::gameWon,
                         () -> this.snake.getDead()
                 );
-
-        // Initialise pause actions.
 
         pauseActions =
                 new PauseActions(
@@ -282,8 +335,6 @@ public class GameController {
 
         registerPresentationObservers();
 
-        // Initialise gameplay loop.
-
         gameLoop =
                 new GameLoop(
                         this::checkGameTermination,
@@ -294,8 +345,6 @@ public class GameController {
                         this::newCoin,
                         this::completeMovementTick
                 );
-
-        // Initialise fullscreen management.
 
         fullscreenControl =
                 new FullscreenControl(
@@ -309,9 +358,6 @@ public class GameController {
                                         this.coin
                                 )
                 );
-
-        // F06 - Record visual turns only after
-        // validating the requested movement.
 
         inputHandler =
                 new InputHandler(
@@ -361,6 +407,27 @@ public class GameController {
     }
 
     // =====================================================
+    // F09 - Leaderboard access
+    // =====================================================
+
+    public LeaderboardService getLeaderboardService() {
+
+        return leaderboardService;
+    }
+
+    public Optional<LeaderboardCategory>
+    getLeaderboardCategory() {
+
+        return leaderboardSession.getCategory();
+    }
+
+    public Optional<CompletedScore>
+    getCompletedScore() {
+
+        return leaderboardSession.getCompletedScore();
+    }
+
+    // =====================================================
     // F06 - Coordinated playback lifecycle
     // =====================================================
 
@@ -381,8 +448,6 @@ public class GameController {
 
         animation.pause();
 
-        // F06 - Freeze the visible countdown.
-
         updatePowerUpPresentation();
     }
 
@@ -394,8 +459,6 @@ public class GameController {
 
         powerUpLifecycle.stop();
 
-        // F06 - Clear all active effect cards.
-
         updatePowerUpPresentation();
     }
 
@@ -405,10 +468,6 @@ public class GameController {
 
         updatePowerUpPresentation();
     }
-
-    // =====================================================
-    // F06 - Power-up HUD presentation
-    // =====================================================
 
     private void updatePowerUpPresentation() {
 
@@ -641,7 +700,15 @@ public class GameController {
                 playbackControl.getState(),
                 snake.getDead(),
                 placementExhausted
-        ).ifPresent(this::presentGameOutcome);
+        ).ifPresent(outcome -> {
+
+            // F09 - Capture final score before displaying
+            // any victory or game over screen.
+
+            leaderboardSession.finish();
+
+            presentGameOutcome(outcome);
+        });
     }
 
     private void presentGameOutcome(
@@ -757,9 +824,6 @@ public class GameController {
 
         advancePowerUps();
 
-        // F06 - Allow the player to recover after
-        // Shield absorbs a collision.
-
         if (powerUpLifecycle.isRecovering()) {
 
             return;
@@ -810,9 +874,6 @@ public class GameController {
             inputState.rejectPendingDirection();
 
             powerUpLifecycle.beginShieldRecovery();
-
-            // F06 - Remove the consumed Shield
-            // from the HUD immediately.
 
             updatePowerUpPresentation();
 
@@ -1044,9 +1105,6 @@ public class GameController {
 
     private void detachSessionHandlers() {
 
-        // F06 - Stop both gameplay timelines
-        // and clear the active power-up HUD.
-
         stopPlayback();
 
         dismissEndOverlay();
@@ -1099,6 +1157,10 @@ public class GameController {
 
         adventureCompletionNotified = false;
 
+        // F09 - Start a fresh leaderboard attempt.
+
+        leaderboardSession.reset();
+
         game.resetScore();
 
         AdventureBoardSetup.initialise(
@@ -1120,9 +1182,6 @@ public class GameController {
                 obstacle,
                 randomSource
         );
-
-        // F06 - Clear all effects and restore
-        // the new snake's base settings.
 
         powerUpContext.clear();
 
@@ -1163,18 +1222,22 @@ public class GameController {
     // F06 - Power-up effects
     // =====================================================
 
-
     private void powerCoin() {
 
         advancePowerUps();
 
-        coin.applyEffect(powerUpContext);
+        coin.applyEffect(
+                powerUpContext
+        );
 
-        game.addPoints(coin.getPoints());
+        // Preserve the original coin scoring rules.
+
+        game.addPoints(
+                coin.getPoints()
+        );
 
         updatePowerUpPresentation();
     }
-
 
     private void generatePowerUpObstacles() {
 
