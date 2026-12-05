@@ -15,16 +15,12 @@ public final class GameInstructions {
     private GameInstructions() {
     }
 
-    // F03 - Immutable instruction entry.
-
     public record Entry(
             String title,
             String description,
             String imagePath) {
 
-        public Entry(
-                String title,
-                String description) {
+        public Entry(String title, String description) {
 
             this(title, description, null);
         }
@@ -65,47 +61,43 @@ public final class GameInstructions {
 
                 new Entry(
                         "Arrow Keys",
-                        "Start the game and control the snake's movement. "
-                                + "Use the arrow keys to navigate between "
-                                + "buttons when an end screen is displayed."
+                        "Start the game and control the snake's movement."
                 ),
 
                 new Entry(
                         "P",
-                        "Pause or resume the current game."
+                        "Pause or resume the current game. "
+                                + "All active power-up and recovery "
+                                + "countdowns freeze while paused."
                 ),
 
                 new Entry(
                         "TAB",
                         "Restart the current game using the same "
-                                + "configuration outside an end screen. "
-                                + "On an end screen, use TAB or Shift + TAB "
-                                + "to navigate between buttons."
+                                + "configuration. On an end screen, "
+                                + "use TAB or Shift+TAB to navigate "
+                                + "between buttons."
                 ),
-
-                // F04 - Keyboard activation of end-screen buttons.
 
                 new Entry(
                         "Enter / Space",
-                        "Activate the selected button when a Game Over "
-                                + "or Victory screen is displayed."
+                        "Activate the selected button "
+                                + "on an end screen."
                 ),
 
                 new Entry(
                         "F11",
-                        "Toggle fullscreen mode during gameplay."
+                        "Toggle fullscreen mode."
                 ),
 
                 new Entry(
                         "+ / -",
-                        "Enter or leave fullscreen mode during gameplay."
+                        "Enter or leave fullscreen mode."
                 ),
 
                 new Entry(
                         "ESC",
-                        "Exit fullscreen or return to the main menu "
-                                + "during gameplay. Use the Main Menu "
-                                + "button when an end screen is displayed."
+                        "Exit fullscreen or return to the main menu."
                 )
         );
     }
@@ -116,9 +108,8 @@ public final class GameInstructions {
 
     private static List<Entry> gameModes() {
 
-        List<Entry> entries = new ArrayList<>();
-
-        // F07 - Adventure Mode overview.
+        List<Entry> entries =
+                new ArrayList<>();
 
         entries.add(
                 new Entry(
@@ -131,9 +122,9 @@ public final class GameInstructions {
                 )
         );
 
-        // F07 - Generate instructions from level definitions.
-
-        entries.addAll(adventureLevelEntries());
+        entries.addAll(
+                adventureLevelEntries()
+        );
 
         entries.add(
                 new Entry(
@@ -153,31 +144,12 @@ public final class GameInstructions {
                 )
         );
 
-        // F04/F07 - Explain Adventure victory navigation.
-
         entries.add(
                 new Entry(
                         "Level Completion",
                         "Collect the required number of coins to display "
-                                + "the YOU WIN! screen. Continue to the next level "
-                                + "when available, replay the completed level, "
-                                + "return to Level Selection or return to "
-                                + "the main menu."
-                )
-        );
-
-        // F04 - Explain Adventure defeat navigation.
-
-        entries.add(
-                new Entry(
-                        "Adventure Game Over",
-                        "When the snake dies, the Game Over screen displays "
-                                + "your final score and collected coins. "
-                                + "Choose Retry Level to restart the current level, "
-                                + "Level Selection to choose an unlocked level, "
-                                + "or Main Menu to exit gameplay. "
-                                + "Losing does not unlock the next level "
-                                + "or remove previously unlocked levels."
+                                + "the YOU WIN! screen. Continue to the next "
+                                + "level or return to the main menu."
                 )
         );
 
@@ -188,15 +160,40 @@ public final class GameInstructions {
                 )
         );
 
-        // Existing Endless Mode instructions.
+        entries.add(
+                new Entry(
+                        "Adventure Game Over",
+                        "After a fatal collision, retry the current level, "
+                                + "return to the level selection screen "
+                                + "or return to the main menu."
+                )
+        );
 
         entries.add(
                 new Entry(
                         "Endless Mode",
                         "Survive as long as possible and achieve "
                                 + "the highest possible score. "
-                                + "Gameplay ends after a collision "
+                                + "Gameplay ends after an unprotected collision "
                                 + "or when no growth space remains."
+                )
+        );
+
+        entries.add(
+                new Entry(
+                        "Endless Game Over",
+                        "After a fatal collision, select Play Again "
+                                + "to restart with the same difficulty "
+                                + "or return to the main menu."
+                )
+        );
+
+        entries.add(
+                new Entry(
+                        "Endless Victory",
+                        "Complete the board to display the YOU WIN! "
+                                + "screen. Select Play Again to restart "
+                                + "or return to the main menu."
                 )
         );
 
@@ -221,32 +218,6 @@ public final class GameInstructions {
                 )
         );
 
-        // F04 - Explain Endless defeat and replay.
-
-        entries.add(
-                new Entry(
-                        "Endless Game Over",
-                        "After a fatal collision, the Game Over screen "
-                                + "displays your selected difficulty, "
-                                + "final score and collected coins. "
-                                + "Choose Play Again to restart with the same "
-                                + "difficulty or Main Menu to exit gameplay."
-                )
-        );
-
-        // F04 - Explain Endless victory.
-
-        entries.add(
-                new Entry(
-                        "Endless Victory",
-                        "Fulfil the Endless Mode completion condition "
-                                + "to display the YOU WIN! screen. "
-                                + "Review your final score, collected coins "
-                                + "and selected difficulty. "
-                                + "Choose Play Again or Main Menu."
-                )
-        );
-
         return List.copyOf(entries);
     }
 
@@ -254,24 +225,26 @@ public final class GameInstructions {
     // Adventure level instructions
     // =====================================================
 
-    // F07 - Use the repository as the source of level data.
-
     private static List<Entry> adventureLevelEntries() {
 
-        List<Entry> entries = new ArrayList<>();
+        List<Entry> entries =
+                new ArrayList<>();
 
         int levelNumber = 1;
 
         while (true) {
 
             LevelConfig level =
-                    LevelRepository.getLevel(levelNumber);
+                    LevelRepository.getLevel(
+                            levelNumber
+                    );
 
             entries.add(
                     adventureLevelEntry(level)
             );
 
-            if (LevelRepository.isFinalLevel(levelNumber)) {
+            if (LevelRepository.isFinalLevel(
+                    levelNumber)) {
 
                 break;
             }
@@ -328,18 +301,20 @@ public final class GameInstructions {
     }
 
     // =====================================================
-    // Power-ups
+    // F06 - Power-up instructions
     // =====================================================
 
     private static List<Entry> powerUps() {
 
-        return Arrays.stream(CoinType.values())
+        return Arrays.stream(
+                        CoinType.values()
+                )
                 .map(GameInstructions::coinEntry)
                 .toList();
     }
 
-
-    private static Entry coinEntry(CoinType coinType) {
+    private static Entry coinEntry(
+            CoinType coinType) {
 
         String name = switch (coinType) {
 
@@ -349,7 +324,7 @@ public final class GameInstructions {
 
             case RAINBOW -> "Rainbow Coin";
 
-            case BLUE -> "Blue Coin";
+            case BLUE -> "Blue Coin (Ghost)";
 
             case SILVER -> "Silver Coin";
 
@@ -361,36 +336,56 @@ public final class GameInstructions {
         String description = switch (coinType) {
 
             case NORMAL ->
-                    "Grows the snake and increases the score.";
+                    "Grows the snake and increases the score. "
+                            + "Does not cancel active power-ups.";
 
             case GOLD ->
-                    "Awards more score points than a normal coin.";
+                    "Awards more score points than a normal coin. "
+                            + "Does not cancel active power-ups.";
 
             case RAINBOW ->
                     "Increases the movement rate by "
                             + CoinType.RAINBOW_SPEED_BONUS
-                            + " for 6 seconds.";
+                            + " for 6 seconds. Collecting another "
+                            + "Rainbow Coin refreshes its duration. "
+                            + "Replaces Slow Motion if active.";
 
             case BLUE ->
-                    "Enables border wrapping for 8 seconds.";
+                    "Enables border wrapping for 8 seconds. "
+                            + "The snake can cross board boundaries "
+                            + "and emerge on the opposite side. "
+                            + "Does not protect against obstacles "
+                            + "or self-collision. Collecting another "
+                            + "Blue Coin refreshes its duration.";
 
             case SILVER ->
                     "Generates additional obstacles when "
-                            + "space is available on the board.";
+                            + "space is available on the board. "
+                            + "Only appears when no obstacles "
+                            + "are currently present.";
 
             case SHIELD ->
-                    "Protects against one fatal collision "
-                            + "for up to 10 seconds. After absorbing "
-                            + "a collision, the player has a brief "
-                            + "opportunity to change direction.";
+                    "Identified by an S marker. Protects against "
+                            + "one fatal collision for up to 10 seconds. "
+                            + "Protection is consumed on impact. "
+                            + "A 750 ms recovery window allows the "
+                            + "player to select a safe direction. "
+                            + "Collecting another Shield Coin "
+                            + "refreshes its duration without "
+                            + "stacking protection.";
 
             case SLOW_MOTION ->
-                    "Reduces the base movement rate by 35% "
-                            + "for 8 seconds.";
+                    "Identified by an M marker. Reduces the "
+                            + "base movement rate by 35% for 8 seconds. "
+                            + "Collecting another Slow Motion Coin "
+                            + "refreshes its duration without stacking "
+                            + "the speed reduction. "
+                            + "Replaces Rainbow if active.";
         };
 
         String title =
-                name + " — +" + coinType.getPoints() + " points";
+                name + " — +" + coinType.getPoints()
+                        + " points";
 
         return new Entry(
                 title,
@@ -398,7 +393,6 @@ public final class GameInstructions {
                 coinType.getImagePath()
         );
     }
-
 
     // =====================================================
     // General gameplay rules
@@ -419,18 +413,23 @@ public final class GameInstructions {
                 new Entry(
                         "Avoid Self-Collision",
                         "Colliding with occupied parts of the "
-                                + "snake's body ends the game."
+                                + "snake's body ends the game unless "
+                                + "an active Shield prevents the collision."
                 ),
 
                 new Entry(
                         "Avoid Obstacles",
-                        "Colliding with an obstacle ends the game."
+                        "Colliding with an obstacle ends the game "
+                                + "unless an active Shield absorbs "
+                                + "the collision."
                 ),
 
                 new Entry(
                         "Watch the Boundaries",
                         "Crossing a board boundary ends the game "
-                                + "when border wrapping is disabled."
+                                + "when border wrapping is disabled, "
+                                + "unless an active Shield absorbs "
+                                + "the collision."
                 ),
 
                 new Entry(
@@ -449,22 +448,16 @@ public final class GameInstructions {
                 new Entry(
                         "Endless Completion",
                         "Continue collecting coins and increasing "
-                                + "your score until a collision "
-                                + "or complete board occupancy. "
-                                + "Successful completion displays "
-                                + "the YOU WIN! screen."
+                                + "your score until an unprotected collision "
+                                + "or complete board occupancy."
                 ),
-
-                // F04 - Explain final statistics.
 
                 new Entry(
                         "Game Over Screen",
-                        "A fatal collision displays an in-game Game Over "
-                                + "screen containing your final score "
-                                + "and collected coins."
+                        "The game over screen displays your final score "
+                                + "and collected coin count. Restart or "
+                                + "return to the main menu."
                 ),
-
-                // F04 - Distinguish placement failure from victory.
 
                 new Entry(
                         "Placement Exhaustion",
@@ -474,15 +467,67 @@ public final class GameInstructions {
                                 + "of declaring a victory."
                 ),
 
-                // F04 - Explain interaction with result overlays.
-
                 new Entry(
                         "End Screen Navigation",
-                        "Gameplay stops when an end screen is displayed. "
-                                + "Use the mouse, arrow keys, TAB or Shift + TAB "
-                                + "to select a button. "
+                        "Use TAB or Shift+TAB to navigate between buttons. "
                                 + "Press Enter or Space to activate "
                                 + "the selected button."
+                ),
+
+                // F06 - Timed power-up rules.
+
+                new Entry(
+                        "Power-Up Timing",
+                        "Timed power-ups count down during active gameplay. "
+                                + "Pause freezes their remaining durations "
+                                + "and resume continues the countdown. "
+                                + "Normal and Gold Coins do not cancel "
+                                + "active effects."
+                ),
+
+                new Entry(
+                        "Power-Up Interactions",
+                        "Rainbow and Slow Motion cannot be active "
+                                + "at the same time. Collecting either "
+                                + "replaces the other. Shield and Ghost "
+                                + "can coexist with either speed effect. "
+                                + "Repeated collection refreshes duration "
+                                + "without stacking the effect."
+                ),
+
+                new Entry(
+                        "Power-Up HUD",
+                        "Active power-ups appear below the gameplay board. "
+                                + "Each card displays the effect name, "
+                                + "remaining time and progress bar. "
+                                + "Expired or consumed effects disappear "
+                                + "automatically."
+                ),
+
+                new Entry(
+                        "Shield Recovery",
+                        "Shield prevents one fatal collision without "
+                                + "moving the snake into an invalid cell. "
+                                + "Movement is suspended for at least "
+                                + "750 ms of active gameplay time. "
+                                + "Choose a safe direction before "
+                                + "movement resumes."
+                ),
+
+                new Entry(
+                        "Power-Up Availability",
+                        "When power-ups are disabled, only Normal Coins "
+                                + "appear. Silver Coins cannot appear "
+                                + "while obstacles already exist."
+                ),
+
+                new Entry(
+                        "Power-Up Reset",
+                        "Restarting the game, completing a level, "
+                                + "reaching Game Over or Victory, "
+                                + "or leaving the gameplay session "
+                                + "clears all active power-ups. "
+                                + "Effects never carry into the next level."
                 )
         );
     }
