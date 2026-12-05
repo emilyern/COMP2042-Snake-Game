@@ -7,36 +7,49 @@ import com.comp2042.app.WindowAppearance;
 
 import com.comp2042.model.Game;
 import com.comp2042.model.GameConfig;
+import com.comp2042.model.GameMode;
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.Snake;
 
 import com.comp2042.model.powerup.Coin;
 
 import com.comp2042.util.DefaultRandomSource;
+import com.comp2042.util.GameLogger;
+import com.comp2042.util.GameResources;
 import com.comp2042.util.RandomSource;
+import com.comp2042.util.ResourceLoader;
 
 import com.comp2042.view.GameView;
 
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+
 import javafx.stage.Stage;
 
+import java.io.IOException;
+import java.util.logging.Logger;
+
 public class MainMenuController {
+
+    private static final Logger LOGGER =
+            GameLogger.getLogger(MainMenuController.class);
 
     private final ViewManager viewManager =
             Main.getViewManager();
 
-    // F02 - Shared menu action coordination.
     private final MenuActions menuActions =
             new MenuActions(
-                    this::startGame,
+                    this::showGameModes,
                     this::showInstructions,
                     this::showSettings
             );
 
     // =====================================================
-    // F02 - Main menu button handlers
+    // Main menu button handlers
     // =====================================================
 
     @FXML
@@ -58,10 +71,89 @@ public class MainMenuController {
     }
 
     // =====================================================
-    // Game initialisation and navigation
+    // F15 - Game mode selection
     // =====================================================
 
-    private void startGame() {
+    private void showGameModes() {
+
+        Stage primaryStage =
+                viewManager.getPrimaryStage();
+
+        Scene mainMenuScene =
+                primaryStage.getScene();
+
+        FXMLLoader loader =
+                new FXMLLoader(
+                        ResourceLoader.requireUrl(
+                                GameResources.GAME_MODE_FXML
+                        )
+                );
+
+        Parent modeRoot;
+
+        try {
+
+            modeRoot = loader.load();
+
+        } catch (IOException exception) {
+
+            GameLogger.error(
+                    LOGGER,
+                    "Unable to load game mode selection",
+                    exception
+            );
+
+            throw new IllegalStateException(
+                    "Unable to load game mode selection",
+                    exception
+            );
+        }
+
+        GameModeController modeController =
+                loader.getController();
+
+        Runnable returnToMainMenu = () -> {
+
+            primaryStage.setScene(mainMenuScene);
+
+            primaryStage.sizeToScene();
+        };
+
+        modeController.configure(
+
+                gameMode -> {
+
+                    returnToMainMenu.run();
+
+                    startGame(gameMode);
+                },
+
+                returnToMainMenu
+        );
+
+        Scene modeScene =
+                new Scene(modeRoot);
+
+        modeScene.getStylesheets().add(
+                ResourceLoader.requireUrl(
+                        GameResources.GAME_MODE_STYLESHEET
+                ).toExternalForm()
+        );
+
+        primaryStage.setScene(modeScene);
+
+        primaryStage.sizeToScene();
+    }
+
+    // =====================================================
+    // Gameplay initialisation
+    // =====================================================
+
+    private void startGame(GameMode gameMode) {
+
+        // F15 - Use the selected gameplay mode.
+        GameConfig config =
+                GameConfig.forMode(gameMode);
 
         Stage primaryStage =
                 viewManager.getPrimaryStage();
@@ -85,7 +177,8 @@ public class MainMenuController {
         Scene gameScene =
                 createGameScene(
                         gameStage,
-                        navigator
+                        navigator,
+                        config
                 );
 
         gameStage.setScene(gameScene);
@@ -93,14 +186,18 @@ public class MainMenuController {
         navigator.showGame(
                 gameStage::show
         );
+
+        GameLogger.info(
+                LOGGER,
+                "Started game mode: "
+                        + config.getGameMode()
+        );
     }
 
     private Scene createGameScene(
             Stage gameStage,
-            SceneNavigator navigator) {
-
-        GameConfig config =
-                GameConfig.defaults();
+            SceneNavigator navigator,
+            GameConfig config) {
 
         Game game =
                 new Game(config);
@@ -159,14 +256,14 @@ public class MainMenuController {
                 controller::handle
         );
 
-        // F01 - Preserve interactive pause controls.
+        // F01 - Preserve pause and resume functionality.
         controller.installPauseControls(gameScene);
 
         return gameScene;
     }
 
     // =====================================================
-    // F02 - Basic instructions dialog
+    // Existing F02 instructions dialog
     // =====================================================
 
     private void showInstructions() {
@@ -189,6 +286,14 @@ public class MainMenuController {
                 your own body and active board boundaries.
 
                 Special coins provide different effects.
+
+                GAME MODES
+
+                Adventure Mode:
+                Complete the required coin objective.
+
+                Endless Mode:
+                Survive and achieve the highest possible score.
                 """;
 
         showInformation(
@@ -199,7 +304,7 @@ public class MainMenuController {
     }
 
     // =====================================================
-    // F02 - Current game settings
+    // Existing F02 settings dialog
     // =====================================================
 
     private void showSettings() {
@@ -208,7 +313,7 @@ public class MainMenuController {
                 GameConfig.defaults();
 
         String settings = """
-                Difficulty: %s
+                Default Difficulty: %s
 
                 Board Size: %d x %d
 

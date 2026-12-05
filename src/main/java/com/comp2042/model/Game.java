@@ -1,5 +1,8 @@
 package com.comp2042.model;
 
+import com.comp2042.model.mode.GameModeRules;
+import com.comp2042.model.mode.GameModeRulesFactory;
+
 import javafx.scene.paint.Color;
 
 import java.util.Objects;
@@ -9,24 +12,21 @@ public class Game {
     private static final Color BOARD_COLOR =
             Color.web("feffe4");
 
-    private static final int LARGE_BOARD_HEIGHT_THRESHOLD =
-            50;
+    private static final int LARGE_BOARD_HEIGHT_THRESHOLD = 50;
 
-    private static final int INITIAL_SNAKE_LENGTH =
-            2;
+    private static final int INITIAL_SNAKE_LENGTH = 2;
 
-    private static final double DEFAULT_CELL_SIZE =
-            20.0;
+    private static final double DEFAULT_CELL_SIZE = 20.0;
 
-    private static final double LARGE_BOARD_CELL_SIZE =
-            10.0;
+    private static final double LARGE_BOARD_CELL_SIZE = 10.0;
 
     private final GameConfig config;
 
-    // R17 - More descriptive internal field naming.
     private final double cellSize;
 
-    // R17 - Distinguish collected coins from score points.
+    // F15 - Mode-specific gameplay strategy.
+    private final GameModeRules gameModeRules;
+
     private int collectedCoinCount;
 
     private int requiredCoinCount;
@@ -57,13 +57,16 @@ public class Game {
         );
 
         cellSize =
-                config.getHeight()
-                        > LARGE_BOARD_HEIGHT_THRESHOLD
+                config.getHeight() > LARGE_BOARD_HEIGHT_THRESHOLD
                         ? LARGE_BOARD_CELL_SIZE
                         : DEFAULT_CELL_SIZE;
 
         requiredCoinCount =
                 calculateInitialRequiredCoinCount();
+
+        // F15 - Select the appropriate strategy.
+        gameModeRules =
+                GameModeRulesFactory.create(config);
     }
 
     public GameConfig getConfig() {
@@ -71,7 +74,11 @@ public class Game {
         return config;
     }
 
-    // R17 - Descriptive calculation-method naming.
+    public GameMode getGameMode() {
+
+        return config.getGameMode();
+    }
+
     private int calculateInitialRequiredCoinCount() {
 
         return config.getWidth()
@@ -79,15 +86,23 @@ public class Game {
                 - INITIAL_SNAKE_LENGTH;
     }
 
+    // F15 - Delegate completion to the selected strategy.
     public boolean gameWon() {
 
-        return collectedCoinCount
-                >= requiredCoinCount;
+        return gameModeRules.isCompleted(
+                collectedCoinCount,
+                requiredCoinCount
+        );
     }
 
     public void incScore() {
 
         collectedCoinCount++;
+    }
+
+    public int getCollectedCoinCount() {
+
+        return collectedCoinCount;
     }
 
     public void decMaxScore(int obstacleCount) {
@@ -122,7 +137,6 @@ public class Game {
         return BOARD_COLOR;
     }
 
-    // Preserve existing rendering interface.
     public double getMultiplier() {
 
         return cellSize;
