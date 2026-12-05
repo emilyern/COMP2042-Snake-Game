@@ -50,14 +50,17 @@ public final class AudioEventListener {
         Objects.requireNonNull(coinType);
 
         if (finished || disposed) {
+
             return;
         }
 
         SoundEffect effect = switch (coinType) {
 
-            case NORMAL -> SoundEffect.NORMAL_COIN;
+            case NORMAL ->
+                    SoundEffect.NORMAL_COIN;
 
-            case GOLD -> SoundEffect.GOLD_COIN;
+            case GOLD ->
+                    SoundEffect.GOLD_COIN;
 
             case RAINBOW, BLUE, SILVER, SHIELD, SLOW_MOTION ->
                     SoundEffect.POWER_UP;
@@ -114,10 +117,16 @@ public final class AudioEventListener {
     public void onGameFinished(boolean victory) {
 
         if (finished || disposed) {
+
             return;
         }
 
         finished = true;
+
+        // F10 - Stop gameplay music for every outcome,
+        // including coin placement exhaustion.
+
+        stopGameplayMusicSafely();
 
         playSafely(
                 victory
@@ -133,6 +142,7 @@ public final class AudioEventListener {
     public void onGameReset(OptionalInt newHighScore) {
 
         if (disposed) {
+
             return;
         }
 
@@ -153,10 +163,13 @@ public final class AudioEventListener {
     public void onGameDisposed() {
 
         if (disposed) {
+
             return;
         }
 
         disposed = true;
+
+        stopGameplayMusicSafely();
 
         stopEffectsSafely();
     }
@@ -176,6 +189,29 @@ public final class AudioEventListener {
             LOGGER.log(
                     Level.WARNING,
                     "Unable to play gameplay sound: " + effect,
+                    exception
+            );
+        }
+    }
+
+    private void stopGameplayMusicSafely() {
+
+        try {
+
+            if (audioManager.getCurrentTrack()
+                    .filter(track ->
+                            track == MusicTrack.GAMEPLAY
+                    )
+                    .isPresent()) {
+
+                audioManager.stopMusic();
+            }
+
+        } catch (RuntimeException | LinkageError exception) {
+
+            LOGGER.log(
+                    Level.WARNING,
+                    "Unable to stop gameplay music",
                     exception
             );
         }

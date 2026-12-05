@@ -6,8 +6,7 @@ import com.comp2042.app.SceneNavigator;
 import com.comp2042.app.ViewManager;
 import com.comp2042.app.WindowAppearance;
 
-import com.comp2042.audio.AudioManager;
-import com.comp2042.audio.JavaFxAudioService;
+import com.comp2042.audio.ApplicationAudio;
 
 import com.comp2042.event.GameEventType;
 
@@ -80,12 +79,11 @@ public class MainMenuController {
                     new FileLeaderboardRepository()
             );
 
-    // F10 - Shared audio manager.
+    // F10 - Use application-wide audio ownership.
+    // May be null during isolated FXML resource tests.
 
-    private final AudioManager audioManager =
-            new AudioManager(
-                    new JavaFxAudioService()
-            );
+    private final ApplicationAudio applicationAudio =
+            Main.getApplicationAudio();
 
     private final MenuActions menuActions =
             new MenuActions(
@@ -523,6 +521,19 @@ public class MainMenuController {
         primaryStage.setResizable(false);
 
         bounds.applyTo(primaryStage);
+
+        // F10 - Continue menu music without restarting
+        // the track during navigation.
+
+        playMenuMusic();
+    }
+
+    private void playMenuMusic() {
+
+        if (applicationAudio != null) {
+
+            applicationAudio.showMenu();
+        }
     }
 
     // =====================================================
@@ -589,6 +600,14 @@ public class MainMenuController {
             gameStage.show();
 
             menuBounds.applyTo(gameStage);
+
+            // F10 - Switch from menu music to
+            // gameplay music when the game appears.
+
+            if (applicationAudio != null) {
+
+                applicationAudio.showGameplay();
+            }
         });
 
         if (config.getLevelConfig().isPresent()) {
@@ -676,8 +695,9 @@ public class MainMenuController {
                         obstacle,
                         gameStage,
                         randomSource,
-                        () -> navigator.showMainMenu(
-                                gameStage::close
+                        () -> returnToMenu(
+                                navigator,
+                                gameStage
                         ),
                         leaderboardService,
                         Clock.systemUTC()
@@ -707,11 +727,9 @@ public class MainMenuController {
                 controller
         );
 
-        // F10 - Install gameplay sound effects.
+        // F10 - Gameplay effects and music lifecycle.
 
-        controller.installGameplayAudio(
-                audioManager
-        );
+        installGameplayAudio(controller);
 
         // F07 - Adventure-specific functionality.
 
@@ -720,8 +738,9 @@ public class MainMenuController {
             controller.setLevelSelectionAction(
                     () -> {
 
-                        navigator.showMainMenu(
-                                gameStage::close
+                        returnToMenu(
+                                navigator,
+                                gameStage
                         );
 
                         reopenLevelSelection.run();
@@ -762,6 +781,66 @@ public class MainMenuController {
         });
 
         return gameScene;
+    }
+
+    // =====================================================
+    // F10 - Gameplay audio integration
+    // =====================================================
+
+    private void installGameplayAudio(
+            GameController controller) {
+
+        if (applicationAudio == null) {
+
+            return;
+        }
+
+        controller.installGameplayAudio(
+                applicationAudio.getManager()
+        );
+
+        // Respond to existing gameplay lifecycle events.
+
+        GameEventType[] musicEvents = {
+
+                GameEventType.GAME_STARTED,
+
+                GameEventType.GAME_PAUSED,
+
+                GameEventType.GAME_RESUMED,
+
+                GameEventType.GAME_RESET,
+
+                GameEventType.GAME_OVER,
+
+                GameEventType.GAME_WON,
+
+                GameEventType.GAME_DISPOSED
+        };
+
+        for (GameEventType type : musicEvents) {
+
+            controller.subscribe(
+                    type,
+                    event -> applicationAudio.onGameplayEvent(
+                            event.type()
+                    )
+            );
+        }
+    }
+
+    private void returnToMenu(
+            SceneNavigator navigator,
+            Stage gameStage) {
+
+        navigator.showMainMenu(
+                gameStage::close
+        );
+
+        // Restore menu music after the game session
+        // has been closed and disposed.
+
+        playMenuMusic();
     }
 
     // =====================================================
@@ -840,8 +919,9 @@ public class MainMenuController {
         );
 
         Runnable returnToMainMenu =
-                () -> navigator.showMainMenu(
-                        gameStage::close
+                () -> returnToMenu(
+                        navigator,
+                        gameStage
                 );
 
         Platform.runLater(() -> {
