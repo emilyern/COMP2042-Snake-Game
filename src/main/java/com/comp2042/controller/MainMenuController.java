@@ -113,7 +113,6 @@ public class MainMenuController {
 
                 gameMode -> {
 
-                    // F05 - Endless Mode requires difficulty selection.
                     if (gameMode == GameMode.ENDLESS) {
 
                         showDifficultySelection(
@@ -123,7 +122,6 @@ public class MainMenuController {
 
                     } else {
 
-                        // Adventure Mode retains its own configuration.
                         returnToMainMenu.run();
 
                         startGame(
@@ -184,7 +182,6 @@ public class MainMenuController {
                     startGame(config);
                 },
 
-                // Back returns to the existing mode-selection scene.
                 () -> showMenuScene(modeScene)
         );
 
@@ -192,7 +189,55 @@ public class MainMenuController {
     }
 
     // =====================================================
-    // Shared selection-screen loading and navigation
+    // F03 - Dedicated How to Play interface
+    // =====================================================
+
+    private void showInstructions() {
+
+        Scene mainMenuScene =
+                viewManager
+                        .getPrimaryStage()
+                        .getScene();
+
+        FXMLLoader loader =
+                new FXMLLoader(
+                        ResourceLoader.requireUrl(
+                                GameResources.INSTRUCTIONS_FXML
+                        )
+                );
+
+        Parent instructionsRoot =
+                loadSelection(
+                        loader,
+                        "instructions screen"
+                );
+
+        InstructionsController instructionsController =
+                loader.getController();
+
+        Scene instructionsScene =
+                new Scene(instructionsRoot);
+
+        instructionsScene.getStylesheets().add(
+                ResourceLoader.requireUrl(
+                        GameResources.INSTRUCTIONS_STYLESHEET
+                ).toExternalForm()
+        );
+
+        instructionsController.configure(
+                () -> showMenuScene(mainMenuScene)
+        );
+
+        showMenuScene(instructionsScene);
+
+        GameLogger.info(
+                LOGGER,
+                "Instructions screen opened"
+        );
+    }
+
+    // =====================================================
+    // Shared screen loading and navigation
     // =====================================================
 
     private Parent loadSelection(
@@ -340,53 +385,6 @@ public class MainMenuController {
         controller.installPauseControls(gameScene);
 
         return gameScene;
-    }
-
-    // =====================================================
-    // Gameplay instructions
-    // =====================================================
-
-    private void showInstructions() {
-
-        String instructions = """
-                CONTROLS
-
-                Arrow Keys - Start and move the snake
-                P - Pause or resume the game
-                TAB - Restart the game
-                F11 - Toggle fullscreen
-                ESC - Exit fullscreen or return to main menu
-
-                GAME RULES
-
-                Collect coins to increase your score
-                and grow the snake.
-
-                Avoid colliding with obstacles,
-                your own body and active board boundaries.
-
-                Special coins provide different effects.
-
-                GAME MODES
-
-                Adventure Mode:
-                Complete the required coin objective.
-
-                Endless Mode:
-                Survive and achieve the highest possible score.
-
-                ENDLESS DIFFICULTIES
-
-                Easy - Normal speed with border wrapping.
-                Normal - Normal speed with solid boundaries.
-                Hard - Faster movement with solid boundaries.
-                """;
-
-        showInformation(
-                "How to Play",
-                "Game Controls and Rules",
-                instructions
-        );
     }
 
     // =====================================================
