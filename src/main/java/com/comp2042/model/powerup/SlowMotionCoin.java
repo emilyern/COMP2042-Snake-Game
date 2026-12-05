@@ -7,19 +7,17 @@ import com.comp2042.model.Snake;
 import com.comp2042.util.DefaultRandomSource;
 import com.comp2042.util.RandomSource;
 
-// F06 - Collectible Slow Motion power-up.
-
 public class SlowMotionCoin extends Coin {
 
     public SlowMotionCoin(
-            int x,
-            int y,
+            int width,
+            int height,
             Snake snake,
             Obstacle obstacle) {
 
         this(
-                x,
-                y,
+                width,
+                height,
                 snake,
                 obstacle,
                 new DefaultRandomSource()
@@ -27,15 +25,15 @@ public class SlowMotionCoin extends Coin {
     }
 
     public SlowMotionCoin(
-            int x,
-            int y,
+            int width,
+            int height,
             Snake snake,
             Obstacle obstacle,
             RandomSource randomSource) {
 
         super(
-                x,
-                y,
+                width,
+                height,
                 snake,
                 obstacle,
                 randomSource,

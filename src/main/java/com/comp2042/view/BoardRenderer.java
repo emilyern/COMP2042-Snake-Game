@@ -234,6 +234,7 @@ public final class BoardRenderer {
     // Coin rendering
     // =====================================================
 
+
     private void drawCoin(Coin coin) {
 
         double cellSize =
@@ -255,18 +256,8 @@ public final class BoardRenderer {
                 coinSize,
                 coinSize
         );
-
-        // F06 - Preserve existing coin artwork.
-        // Add markers only to Shield and Slow Motion.
-
-        CoinMarkerRenderer.draw(
-                gc,
-                coin.getType(),
-                x,
-                y,
-                coinSize
-        );
     }
+
 
     // =====================================================
     // Obstacle rendering

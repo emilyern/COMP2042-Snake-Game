@@ -10,31 +10,31 @@ import com.comp2042.util.RandomSource;
 public class GoldCoin extends Coin {
 
     public GoldCoin(
-            int x,
-            int y,
-            Snake snek,
+            int width,
+            int height,
+            Snake snake,
             Obstacle obstacle) {
 
         this(
-                x,
-                y,
-                snek,
+                width,
+                height,
+                snake,
                 obstacle,
                 new DefaultRandomSource()
         );
     }
 
     public GoldCoin(
-            int x,
-            int y,
-            Snake snek,
+            int width,
+            int height,
+            Snake snake,
             Obstacle obstacle,
             RandomSource randomSource) {
 
         super(
-                x,
-                y,
-                snek,
+                width,
+                height,
+                snake,
                 obstacle,
                 randomSource,
                 CoinType.GOLD

@@ -87,6 +87,12 @@ public final class GameResources {
     public static final String POWER_UP_HUD_STYLESHEET =
             "/css/power-up-hud.css";
 
+    public static final String SHIELD_COIN =
+            "/resources/views/res/shieldcoin.png";
+
+    public static final String SLOW_MOTION_COIN =
+            "/resources/views/res/slowmotioncoin.png";
+
     private GameResources() {
     }
 }

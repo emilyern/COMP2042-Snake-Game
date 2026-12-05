@@ -313,6 +313,7 @@ public final class GameInstructions {
                 .toList();
     }
 
+
     private static Entry coinEntry(
             CoinType coinType) {
 
@@ -328,9 +329,9 @@ public final class GameInstructions {
 
             case SILVER -> "Silver Coin";
 
-            case SHIELD -> "Shield Coin (S)";
+            case SHIELD -> "Shield Coin (Green)";
 
-            case SLOW_MOTION -> "Slow Motion Coin (M)";
+            case SLOW_MOTION -> "Slow Motion Coin (Purple)";
         };
 
         String description = switch (coinType) {
@@ -341,6 +342,7 @@ public final class GameInstructions {
 
             case GOLD ->
                     "Awards more score points than a normal coin. "
+                            + "Awards 15 points per collection. "
                             + "Does not cancel active power-ups.";
 
             case RAINBOW ->
@@ -365,7 +367,7 @@ public final class GameInstructions {
                             + "are currently present.";
 
             case SHIELD ->
-                    "Identified by an S marker. Protects against "
+                    "Identified by its green colour. Protects against "
                             + "one fatal collision for up to 10 seconds. "
                             + "Protection is consumed on impact. "
                             + "A 750 ms recovery window allows the "
@@ -375,7 +377,7 @@ public final class GameInstructions {
                             + "stacking protection.";
 
             case SLOW_MOTION ->
-                    "Identified by an M marker. Reduces the "
+                    "Identified by its purple colour. Reduces the "
                             + "base movement rate by 35% for 8 seconds. "
                             + "Collecting another Slow Motion Coin "
                             + "refreshes its duration without stacking "
@@ -393,6 +395,7 @@ public final class GameInstructions {
                 coinType.getImagePath()
         );
     }
+
 
     // =====================================================
     // General gameplay rules

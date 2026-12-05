@@ -38,6 +38,8 @@ class PowerUpInstructionsTest {
                 .orElseThrow();
     }
 
+    // Test 1
+
     @Test
     void shouldDisplayAllSevenCoinTypes() {
 
@@ -54,14 +56,22 @@ class PowerUpInstructionsTest {
         assertEquals(7, entries.size());
     }
 
+    // Test 2
+
     @Test
-    void shieldShouldDescribeItsMarkerAndProtection() {
+    void shieldShouldDescribeItsColourAndProtection() {
 
         GameInstructions.Entry shield =
                 coinEntry("Shield");
 
         assertTrue(
-                shield.title().contains("(S)")
+                shield.title().contains("(Green)")
+        );
+
+        assertTrue(
+                shield.description().contains(
+                        "green colour"
+                )
         );
 
         assertTrue(
@@ -89,14 +99,22 @@ class PowerUpInstructionsTest {
         );
     }
 
+    // Test 3
+
     @Test
-    void slowMotionShouldDescribeItsMarkerAndReduction() {
+    void slowMotionShouldDescribeItsColourAndReduction() {
 
         GameInstructions.Entry slowMotion =
                 coinEntry("Slow Motion");
 
         assertTrue(
-                slowMotion.title().contains("(M)")
+                slowMotion.title().contains("(Purple)")
+        );
+
+        assertTrue(
+                slowMotion.description().contains(
+                        "purple colour"
+                )
         );
 
         assertTrue(
@@ -115,6 +133,8 @@ class PowerUpInstructionsTest {
                 )
         );
     }
+
+    // Test 4
 
     @Test
     void rainbowShouldDescribeTimedSpeedBonus() {
@@ -149,6 +169,8 @@ class PowerUpInstructionsTest {
         );
     }
 
+    // Test 5
+
     @Test
     void ghostShouldDescribeWrappingAndLimitations() {
 
@@ -180,6 +202,8 @@ class PowerUpInstructionsTest {
         );
     }
 
+    // Test 6
+
     @Test
     void normalAndGoldShouldPreserveActiveEffects() {
 
@@ -199,6 +223,8 @@ class PowerUpInstructionsTest {
                         )
         );
     }
+
+    // Test 7
 
     @Test
     void instructionsShouldExplainPauseAndResumeTiming() {
@@ -233,6 +259,8 @@ class PowerUpInstructionsTest {
                 pauseControl.contains("countdowns freeze")
         );
     }
+
+    // Test 8
 
     @Test
     void instructionsShouldExplainEffectInteractions() {
@@ -273,6 +301,8 @@ class PowerUpInstructionsTest {
         );
     }
 
+    // Test 9
+
     @Test
     void instructionsShouldExplainPowerUpHud() {
 
@@ -298,6 +328,8 @@ class PowerUpInstructionsTest {
         );
     }
 
+    // Test 10
+
     @Test
     void instructionsShouldExplainShieldRecovery() {
 
@@ -322,6 +354,8 @@ class PowerUpInstructionsTest {
                 recovery.contains("safe direction")
         );
     }
+
+    // Test 11
 
     @Test
     void instructionsShouldExplainPowerUpAvailability() {
@@ -350,6 +384,8 @@ class PowerUpInstructionsTest {
         );
     }
 
+    // Test 12
+
     @Test
     void instructionsShouldExplainLifecycleCleanup() {
 
@@ -375,7 +411,9 @@ class PowerUpInstructionsTest {
         );
 
         assertTrue(
-                reset.contains("clears all active power-ups")
+                reset.contains(
+                        "clears all active power-ups"
+                )
         );
 
         assertTrue(
@@ -385,22 +423,53 @@ class PowerUpInstructionsTest {
         );
     }
 
+    // Test 13 - Recoloured coin sprites.
+
     @Test
-    void newCoinsShouldReuseNormalCoinArtwork() {
+    void newCoinsShouldUseDifferentColouredSprites() {
 
         String normalImage =
                 coinEntry("Normal").imagePath();
 
-        assertEquals(
+        String shieldImage =
+                coinEntry("Shield").imagePath();
+
+        String slowMotionImage =
+                coinEntry("Slow Motion").imagePath();
+
+        assertNotNull(normalImage);
+
+        assertNotNull(shieldImage);
+
+        assertNotNull(slowMotionImage);
+
+        assertNotEquals(
                 normalImage,
-                coinEntry("Shield").imagePath()
+                shieldImage
+        );
+
+        assertNotEquals(
+                normalImage,
+                slowMotionImage
+        );
+
+        assertNotEquals(
+                shieldImage,
+                slowMotionImage
         );
 
         assertEquals(
-                normalImage,
-                coinEntry("Slow Motion").imagePath()
+                CoinType.SHIELD.getImagePath(),
+                shieldImage
+        );
+
+        assertEquals(
+                CoinType.SLOW_MOTION.getImagePath(),
+                slowMotionImage
         );
     }
+
+    // Test 14
 
     @Test
     void allCoinDescriptionsShouldRetainCorrectPoints() {
@@ -412,6 +481,11 @@ class PowerUpInstructionsTest {
 
         CoinType[] types =
                 CoinType.values();
+
+        assertEquals(
+                types.length,
+                entries.size()
+        );
 
         for (int index = 0;
              index < types.length;
@@ -427,5 +501,27 @@ class PowerUpInstructionsTest {
                             )
             );
         }
+    }
+
+    // Test 15 - Gold Coin scoring regression.
+
+    @Test
+    void goldInstructionsShouldDisplayFifteenPoints() {
+
+        GameInstructions.Entry gold =
+                coinEntry("Gold");
+
+        assertTrue(
+                gold.title().contains("+15 points")
+        );
+
+        assertTrue(
+                gold.description().contains("15 points")
+        );
+
+        assertEquals(
+                15,
+                CoinType.GOLD.getPoints()
+        );
     }
 }

@@ -1163,26 +1163,18 @@ public class GameController {
     // F06 - Power-up effects
     // =====================================================
 
-    private void powerCoin() {
 
-        // Account for elapsed time before activating
-        // the newly collected effect.
+    private void powerCoin() {
 
         advancePowerUps();
 
-        coin.applyEffect(
-                powerUpContext
-        );
+        coin.applyEffect(powerUpContext);
 
-        game.addPoints(
-                coin.getPoints()
-        );
-
-        // F06 - Immediately display activated,
-        // refreshed or replaced power-ups.
+        game.addPoints(coin.getPoints());
 
         updatePowerUpPresentation();
     }
+
 
     private void generatePowerUpObstacles() {
 

@@ -3,6 +3,7 @@ package com.comp2042.model.powerup;
 
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.Snake;
+
 import com.comp2042.util.GameResources;
 import com.comp2042.util.RandomSource;
 
@@ -18,13 +19,22 @@ class NewCoinEffectsTest {
     private static final double EPSILON =
             0.000001;
 
-    private Snake snake;
+    private static final double BASE_SPEED =
+            8.0;
+
+    private static final int WIDTH = 5;
+
+    private static final int HEIGHT = 5;
 
     private Obstacle obstacle;
+
+    private Snake snake;
 
     private TimedPowerUpContext context;
 
     private double effectiveSpeed;
+
+    private boolean effectiveWrapping;
 
     private final RandomSource randomSource =
             bound -> 0;
@@ -32,128 +42,181 @@ class NewCoinEffectsTest {
     @BeforeEach
     void setUp() {
 
-        obstacle = new Obstacle(5, 5);
-
-        snake = new Snake(
-                5, 5, false, obstacle
+        obstacle = new Obstacle(
+                WIDTH,
+                HEIGHT
         );
 
-        effectiveSpeed = 8.0;
+        snake = new Snake(
+                WIDTH,
+                HEIGHT,
+                false,
+                obstacle
+        );
+
+        effectiveSpeed =
+                BASE_SPEED;
+
+        effectiveWrapping = false;
 
         context = new TimedPowerUpContext(
-                () -> 8.0,
+                () -> BASE_SPEED,
                 () -> false,
                 speed -> effectiveSpeed = speed,
-                snake::ignoreBorders,
+                wrapping -> effectiveWrapping = wrapping,
                 () -> {}
         );
     }
 
-    private ShieldCoin shieldCoin() {
+    // =====================================================
+    // Test helpers
+    // =====================================================
+
+    private ShieldCoin createShieldCoin() {
 
         return new ShieldCoin(
-                5,
-                5,
+                WIDTH,
+                HEIGHT,
                 snake,
                 obstacle,
                 randomSource
         );
     }
 
-    private SlowMotionCoin slowMotionCoin() {
+    private SlowMotionCoin createSlowMotionCoin() {
 
         return new SlowMotionCoin(
-                5,
-                5,
+                WIDTH,
+                HEIGHT,
                 snake,
                 obstacle,
                 randomSource
         );
     }
 
-    // Test 1 - Shield Coin definition.
+    private RainbowCoin createRainbowCoin() {
+
+        return new RainbowCoin(
+                WIDTH,
+                HEIGHT,
+                snake,
+                obstacle,
+                randomSource
+        );
+    }
+
+    private Duration remaining(
+            PowerUpType type) {
+
+        return context.snapshot()
+                .find(type)
+                .orElseThrow()
+                .remainingDuration();
+    }
+
+    // =====================================================
+    // Coin properties
+    // =====================================================
+
+    // Test 1
 
     @Test
     void shieldCoinShouldHaveCorrectProperties() {
 
-        Coin coin =
-                shieldCoin();
+        ShieldCoin shield =
+                createShieldCoin();
 
         assertEquals(
                 CoinType.SHIELD,
-                coin.getType()
+                shield.getType()
         );
 
         assertEquals(
                 5,
-                coin.getPoints()
+                shield.getPoints()
         );
 
         assertEquals(
+                GameResources.SHIELD_COIN,
+                shield.getType().getImagePath()
+        );
+
+        assertNotEquals(
                 GameResources.NORMAL_COIN,
-                coin.getType().getImagePath()
+                shield.getType().getImagePath()
+        );
+
+        assertNotEquals(
+                GameResources.SLOW_MOTION_COIN,
+                shield.getType().getImagePath()
         );
     }
 
-    // Test 2 - Slow Motion Coin definition.
+    // Test 2
 
     @Test
     void slowMotionCoinShouldHaveCorrectProperties() {
 
-        Coin coin =
-                slowMotionCoin();
+        SlowMotionCoin slowMotion =
+                createSlowMotionCoin();
 
         assertEquals(
                 CoinType.SLOW_MOTION,
-                coin.getType()
+                slowMotion.getType()
         );
 
         assertEquals(
                 5,
-                coin.getPoints()
+                slowMotion.getPoints()
         );
 
         assertEquals(
+                GameResources.SLOW_MOTION_COIN,
+                slowMotion.getType().getImagePath()
+        );
+
+        assertNotEquals(
                 GameResources.NORMAL_COIN,
-                coin.getType().getImagePath()
+                slowMotion.getType().getImagePath()
+        );
+
+        assertNotEquals(
+                GameResources.SHIELD_COIN,
+                slowMotion.getType().getImagePath()
         );
     }
 
-    // Test 3 - Original coin points remain unchanged.
+    // Test 3
 
     @Test
-    void originalCoinPointsShouldBePreserved() {
+    void originalCoinPropertiesShouldRemainUnchanged() {
 
         assertAll(
 
                 () -> assertEquals(
-                        5, CoinType.NORMAL.getPoints()
+                        5,
+                        CoinType.NORMAL.getPoints()
                 ),
 
                 () -> assertEquals(
-                        15, CoinType.GOLD.getPoints()
+                        15,
+                        CoinType.GOLD.getPoints()
                 ),
 
                 () -> assertEquals(
-                        5, CoinType.RAINBOW.getPoints()
+                        5,
+                        CoinType.RAINBOW.getPoints()
                 ),
 
                 () -> assertEquals(
-                        5, CoinType.BLUE.getPoints()
+                        5,
+                        CoinType.BLUE.getPoints()
                 ),
 
                 () -> assertEquals(
-                        5, CoinType.SILVER.getPoints()
-                )
-        );
-    }
-
-    // Test 4 - Original image resources remain unchanged.
-
-    @Test
-    void originalCoinResourcesShouldBePreserved() {
-
-        assertAll(
+                        5,
+                        CoinType.SILVER.getPoints()
+                ),
 
                 () -> assertEquals(
                         GameResources.NORMAL_COIN,
@@ -182,129 +245,136 @@ class NewCoinEffectsTest {
         );
     }
 
-    // Test 5 - Shield activates through Coin.applyEffect.
+    // =====================================================
+    // Shield effect
+    // =====================================================
+
+    // Test 4
 
     @Test
-    void shieldCoinShouldActivateShield() {
+    void shieldCoinShouldActivateShieldEffect() {
 
-        shieldCoin().applyEffect(context);
+        ShieldCoin shield =
+                createShieldCoin();
+
+        shield.applyEffect(context);
 
         assertTrue(
                 context.isShieldActive()
+        );
+
+        assertTrue(
+                context.snapshot().isActive(
+                        PowerUpType.SHIELD
+                )
         );
 
         assertEquals(
                 Duration.ofSeconds(10),
-                context.snapshot()
-                        .find(PowerUpType.SHIELD)
-                        .orElseThrow()
-                        .remainingDuration()
+                remaining(PowerUpType.SHIELD)
         );
 
         assertEquals(
-                8.0,
+                BASE_SPEED,
                 effectiveSpeed,
                 EPSILON
+        );
+
+        assertFalse(
+                effectiveWrapping
         );
     }
 
-    // Test 6 - Slow Motion activates through Coin.applyEffect.
+    // =====================================================
+    // Slow Motion effect
+    // =====================================================
+
+    // Test 5
 
     @Test
-    void slowMotionCoinShouldActivateSlowMotion() {
+    void slowMotionCoinShouldReduceMovementSpeed() {
 
-        slowMotionCoin().applyEffect(context);
+        SlowMotionCoin slowMotion =
+                createSlowMotionCoin();
+
+        slowMotion.applyEffect(context);
 
         assertTrue(
-                context.snapshot()
-                        .isActive(PowerUpType.SLOW_MOTION)
-        );
-
-        assertEquals(
-                5.2,
-                effectiveSpeed,
-                EPSILON
+                context.snapshot().isActive(
+                        PowerUpType.SLOW_MOTION
+                )
         );
 
         assertEquals(
                 Duration.ofSeconds(8),
-                context.snapshot()
-                        .find(PowerUpType.SLOW_MOTION)
-                        .orElseThrow()
-                        .remainingDuration()
-        );
-    }
-
-    // Test 7 - Collectible effects remain compatible.
-
-    @Test
-    void shieldAndSlowMotionCoinsShouldCoexist() {
-
-        shieldCoin().applyEffect(context);
-
-        slowMotionCoin().applyEffect(context);
-
-        assertTrue(
-                context.isShieldActive()
-        );
-
-        assertTrue(
-                context.snapshot()
-                        .isActive(PowerUpType.SLOW_MOTION)
+                remaining(
+                        PowerUpType.SLOW_MOTION
+                )
         );
 
         assertEquals(
-                2,
-                context.snapshot().effects().size()
-        );
-    }
-
-    // Test 8 - Preserve existing Rainbow bonus.
-
-    @Test
-    void rainbowCoinShouldRetainOriginalSpeedBonus() {
-
-        RainbowCoin rainbowCoin =
-                new RainbowCoin(
-                        5,
-                        5,
-                        snake,
-                        obstacle,
-                        randomSource
-                );
-
-        rainbowCoin.applyEffect(context);
-
-        assertEquals(
-                5.0,
-                rainbowCoin.getSpeedBonus(),
-                EPSILON
-        );
-
-        assertEquals(
-                13.0,
+                BASE_SPEED * 0.65,
                 effectiveSpeed,
                 EPSILON
         );
-    }
 
-    // Test 9 - Slow Motion replaces Rainbow.
-
-    @Test
-    void slowMotionCoinShouldReplaceRainbowEffect() {
-
-        CoinType.RAINBOW.applyEffect(context);
-
-        slowMotionCoin().applyEffect(context);
+        assertEquals(
+                5.2,
+                effectiveSpeed,
+                EPSILON
+        );
 
         assertFalse(
-                context.snapshot()
-                        .isActive(PowerUpType.RAINBOW)
+                context.isShieldActive()
+        );
+    }
+
+    // =====================================================
+    // Compatible power-up effects
+    // =====================================================
+
+    // Test 6
+
+    @Test
+    void shieldAndSlowMotionShouldCoexistWithGhost() {
+
+        ShieldCoin shield =
+                createShieldCoin();
+
+        SlowMotionCoin slowMotion =
+                createSlowMotionCoin();
+
+        context.enableBorderWrapping();
+
+        shield.applyEffect(context);
+
+        slowMotion.applyEffect(context);
+
+        assertEquals(
+                3,
+                context.snapshot().effects().size()
         );
 
         assertTrue(
-                context.snapshot()
-                        .isActive(PowerUpType.SLOW_MOTION)
+                context.snapshot().isActive(
+                        PowerUpType.SHIELD
+                )
+        );
+
+        assertTrue(
+                context.snapshot().isActive(
+                        PowerUpType.SLOW_MOTION
+                )
+        );
+
+        assertTrue(
+                context.snapshot().isActive(
+                        PowerUpType.GHOST
+                )
+        );
+
+        assertTrue(
+                effectiveWrapping
         );
 
         assertEquals(
@@ -314,23 +384,36 @@ class NewCoinEffectsTest {
         );
     }
 
-    // Test 10 - Rainbow replaces Slow Motion.
+    // =====================================================
+    // Rainbow effect
+    // =====================================================
+
+    // Test 7
 
     @Test
-    void rainbowCoinShouldReplaceSlowMotionEffect() {
+    void rainbowCoinShouldRetainOriginalSpeedBonus() {
 
-        slowMotionCoin().applyEffect(context);
+        RainbowCoin rainbow =
+                createRainbowCoin();
 
-        CoinType.RAINBOW.applyEffect(context);
-
-        assertFalse(
-                context.snapshot()
-                        .isActive(PowerUpType.SLOW_MOTION)
-        );
+        rainbow.applyEffect(context);
 
         assertTrue(
-                context.snapshot()
-                        .isActive(PowerUpType.RAINBOW)
+                context.snapshot().isActive(
+                        PowerUpType.RAINBOW
+                )
+        );
+
+        assertEquals(
+                Duration.ofSeconds(6),
+                remaining(PowerUpType.RAINBOW)
+        );
+
+        assertEquals(
+                BASE_SPEED
+                        + CoinType.RAINBOW_SPEED_BONUS,
+                effectiveSpeed,
+                EPSILON
         );
 
         assertEquals(
@@ -340,14 +423,148 @@ class NewCoinEffectsTest {
         );
     }
 
-    // Test 11 - Normal and Gold coins preserve timed effects.
+    // =====================================================
+    // Conflicting speed effects
+    // =====================================================
+
+    // Test 8
 
     @Test
-    void normalAndGoldCoinsShouldNotCancelPowerUps() {
+    void rainbowShouldReplaceActiveSlowMotion() {
 
-        shieldCoin().applyEffect(context);
+        SlowMotionCoin slowMotion =
+                createSlowMotionCoin();
 
-        slowMotionCoin().applyEffect(context);
+        RainbowCoin rainbow =
+                createRainbowCoin();
+
+        slowMotion.applyEffect(context);
+
+        assertEquals(
+                5.2,
+                effectiveSpeed,
+                EPSILON
+        );
+
+        rainbow.applyEffect(context);
+
+        assertFalse(
+                context.snapshot().isActive(
+                        PowerUpType.SLOW_MOTION
+                )
+        );
+
+        assertTrue(
+                context.snapshot().isActive(
+                        PowerUpType.RAINBOW
+                )
+        );
+
+        assertEquals(
+                13.0,
+                effectiveSpeed,
+                EPSILON
+        );
+
+        assertEquals(
+                1,
+                context.snapshot().effects().size()
+        );
+
+        assertEquals(
+                Duration.ofSeconds(6),
+                remaining(PowerUpType.RAINBOW)
+        );
+    }
+
+    // Test 9
+
+    @Test
+    void slowMotionShouldReplaceActiveRainbow() {
+
+        RainbowCoin rainbow =
+                createRainbowCoin();
+
+        SlowMotionCoin slowMotion =
+                createSlowMotionCoin();
+
+        rainbow.applyEffect(context);
+
+        assertEquals(
+                13.0,
+                effectiveSpeed,
+                EPSILON
+        );
+
+        slowMotion.applyEffect(context);
+
+        assertFalse(
+                context.snapshot().isActive(
+                        PowerUpType.RAINBOW
+                )
+        );
+
+        assertTrue(
+                context.snapshot().isActive(
+                        PowerUpType.SLOW_MOTION
+                )
+        );
+
+        assertEquals(
+                5.2,
+                effectiveSpeed,
+                EPSILON
+        );
+
+        assertEquals(
+                1,
+                context.snapshot().effects().size()
+        );
+
+        assertEquals(
+                Duration.ofSeconds(8),
+                remaining(
+                        PowerUpType.SLOW_MOTION
+                )
+        );
+    }
+
+    // =====================================================
+    // Normal and Gold Coin interactions
+    // =====================================================
+
+    // Test 10
+
+    @Test
+    void normalAndGoldCoinsShouldPreserveActiveEffects() {
+
+        ShieldCoin shield =
+                createShieldCoin();
+
+        SlowMotionCoin slowMotion =
+                createSlowMotionCoin();
+
+        Coin normal = new Coin(
+                WIDTH,
+                HEIGHT,
+                snake,
+                obstacle,
+                randomSource
+        );
+
+        GoldCoin gold = new GoldCoin(
+                WIDTH,
+                HEIGHT,
+                snake,
+                obstacle,
+                randomSource
+        );
+
+        shield.applyEffect(context);
+
+        slowMotion.applyEffect(context);
+
+        context.enableBorderWrapping();
 
         context.advance(
                 Duration.ofSeconds(2)
@@ -356,9 +573,14 @@ class NewCoinEffectsTest {
         PowerUpSnapshot before =
                 context.snapshot();
 
-        CoinType.NORMAL.applyEffect(context);
+        normal.applyEffect(context);
 
-        CoinType.GOLD.applyEffect(context);
+        assertEquals(
+                before,
+                context.snapshot()
+        );
+
+        gold.applyEffect(context);
 
         assertEquals(
                 before,
@@ -366,31 +588,66 @@ class NewCoinEffectsTest {
         );
 
         assertEquals(
+                5,
+                normal.getPoints()
+        );
+
+        assertEquals(
+                15,
+                gold.getPoints()
+        );
+
+        assertEquals(
                 5.2,
                 effectiveSpeed,
                 EPSILON
         );
-    }
 
-    // Test 12 - Repeated Shield Coin refreshes duration.
-
-    @Test
-    void repeatedShieldCoinShouldRefreshProtection() {
-
-        shieldCoin().applyEffect(context);
-
-        context.advance(
-                Duration.ofSeconds(6)
+        assertTrue(
+                effectiveWrapping
         );
 
-        shieldCoin().applyEffect(context);
+        assertTrue(
+                context.isShieldActive()
+        );
+    }
+
+    // =====================================================
+    // Repeated collection
+    // =====================================================
+
+    // Test 11
+
+    @Test
+    void collectingAnotherShieldShouldRefreshDuration() {
+
+        ShieldCoin first =
+                createShieldCoin();
+
+        first.applyEffect(context);
+
+        context.advance(
+                Duration.ofSeconds(4)
+        );
+
+        assertEquals(
+                Duration.ofSeconds(6),
+                remaining(PowerUpType.SHIELD)
+        );
+
+        ShieldCoin second =
+                createShieldCoin();
+
+        second.applyEffect(context);
 
         assertEquals(
                 Duration.ofSeconds(10),
-                context.snapshot()
-                        .find(PowerUpType.SHIELD)
-                        .orElseThrow()
-                        .remainingDuration()
+                remaining(PowerUpType.SHIELD)
+        );
+
+        assertEquals(
+                1,
+                context.snapshot().effects().size()
         );
 
         assertTrue(
@@ -400,20 +657,49 @@ class NewCoinEffectsTest {
         assertFalse(
                 context.consumeShield()
         );
+
+        assertFalse(
+                context.isShieldActive()
+        );
     }
 
-    // Test 13 - Repeated Slow Motion refreshes duration.
+    // Test 12
 
     @Test
-    void repeatedSlowMotionCoinShouldNotStackReduction() {
+    void collectingAnotherSlowMotionShouldRefreshDuration() {
 
-        slowMotionCoin().applyEffect(context);
+        SlowMotionCoin first =
+                createSlowMotionCoin();
+
+        first.applyEffect(context);
 
         context.advance(
-                Duration.ofSeconds(5)
+                Duration.ofSeconds(3)
         );
 
-        slowMotionCoin().applyEffect(context);
+        assertEquals(
+                Duration.ofSeconds(5),
+                remaining(
+                        PowerUpType.SLOW_MOTION
+                )
+        );
+
+        SlowMotionCoin second =
+                createSlowMotionCoin();
+
+        second.applyEffect(context);
+
+        assertEquals(
+                Duration.ofSeconds(8),
+                remaining(
+                        PowerUpType.SLOW_MOTION
+                )
+        );
+
+        assertEquals(
+                1,
+                context.snapshot().effects().size()
+        );
 
         assertEquals(
                 5.2,
@@ -421,28 +707,38 @@ class NewCoinEffectsTest {
                 EPSILON
         );
 
+        context.advance(
+                Duration.ofSeconds(8)
+        );
+
+        assertFalse(
+                context.snapshot().isActive(
+                        PowerUpType.SLOW_MOTION
+                )
+        );
+
         assertEquals(
-                Duration.ofSeconds(8),
-                context.snapshot()
-                        .find(PowerUpType.SLOW_MOTION)
-                        .orElseThrow()
-                        .remainingDuration()
+                BASE_SPEED,
+                effectiveSpeed,
+                EPSILON
         );
     }
 
-    // Test 14 - New default constructors.
+    // =====================================================
+    // Default constructors
+    // =====================================================
+
+    // Test 13
 
     @Test
-    void newCoinsShouldSupportDefaultRandomSource() {
+    void shieldCoinDefaultConstructorShouldWork() {
 
-        Coin shield =
+        ShieldCoin shield =
                 new ShieldCoin(
-                        5, 5, snake, obstacle
-                );
-
-        Coin slowMotion =
-                new SlowMotionCoin(
-                        5, 5, snake, obstacle
+                        WIDTH,
+                        HEIGHT,
+                        snake,
+                        obstacle
                 );
 
         assertEquals(
@@ -451,8 +747,84 @@ class NewCoinEffectsTest {
         );
 
         assertEquals(
+                5,
+                shield.getPoints()
+        );
+
+        assertEquals(
+                GameResources.SHIELD_COIN,
+                shield.getType().getImagePath()
+        );
+
+        assertNotNull(
+                shield.getPos()
+        );
+
+        assertNotEquals(
+                snake.getHead(),
+                shield.getPos()
+        );
+
+        assertFalse(
+                snake.getBody().contains(
+                        shield.getPos()
+                )
+        );
+
+        assertFalse(
+                obstacle.getObstacles().contains(
+                        shield.getPos()
+                )
+        );
+    }
+
+    // Test 14
+
+    @Test
+    void slowMotionCoinDefaultConstructorShouldWork() {
+
+        SlowMotionCoin slowMotion =
+                new SlowMotionCoin(
+                        WIDTH,
+                        HEIGHT,
+                        snake,
+                        obstacle
+                );
+
+        assertEquals(
                 CoinType.SLOW_MOTION,
                 slowMotion.getType()
+        );
+
+        assertEquals(
+                5,
+                slowMotion.getPoints()
+        );
+
+        assertEquals(
+                GameResources.SLOW_MOTION_COIN,
+                slowMotion.getType().getImagePath()
+        );
+
+        assertNotNull(
+                slowMotion.getPos()
+        );
+
+        assertNotEquals(
+                snake.getHead(),
+                slowMotion.getPos()
+        );
+
+        assertFalse(
+                snake.getBody().contains(
+                        slowMotion.getPos()
+                )
+        );
+
+        assertFalse(
+                obstacle.getObstacles().contains(
+                        slowMotion.getPos()
+                )
         );
     }
 }

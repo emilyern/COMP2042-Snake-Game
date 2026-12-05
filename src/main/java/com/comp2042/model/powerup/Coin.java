@@ -114,7 +114,7 @@ public class Coin {
     // R07 - Delegate score points to coin metadata.
     public int getPoints() {
 
-        return type.getPoints();
+        return getType().getPoints();
     }
 
     public Image getImage() {

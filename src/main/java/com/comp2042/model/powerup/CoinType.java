@@ -37,17 +37,15 @@ public enum CoinType {
             PowerUpContext::generateObstacles
     ),
 
-    // F06 - Reuse the existing normal coin artwork.
-
     SHIELD(
             5,
-            GameResources.NORMAL_COIN,
+            GameResources.SHIELD_COIN,
             PowerUpContext::enableShield
     ),
 
     SLOW_MOTION(
             5,
-            GameResources.NORMAL_COIN,
+            GameResources.SLOW_MOTION_COIN,
             PowerUpContext::enableSlowMotion
     );
 
@@ -67,9 +65,11 @@ public enum CoinType {
 
         this.points = points;
 
-        this.imagePath = imagePath;
+        this.imagePath =
+                Objects.requireNonNull(imagePath);
 
-        this.effect = effect;
+        this.effect =
+                Objects.requireNonNull(effect);
     }
 
     public int getPoints() {
@@ -82,7 +82,8 @@ public enum CoinType {
         return imagePath;
     }
 
-    public void applyEffect(PowerUpContext context) {
+    public void applyEffect(
+            PowerUpContext context) {
 
         Objects.requireNonNull(context);
 
