@@ -21,14 +21,17 @@ import javafx.scene.layout.StackPane;
 import javafx.stage.Screen;
 
 // R13 - GameView implements the Observer interface.
+
 public class GameView implements GameEventListener {
 
     private final Game game;
 
     // R12 - Dedicated board-rendering component.
+
     private final BoardRenderer boardRenderer;
 
     // R12 - Dedicated HUD presentation component.
+
     private HudView hudView;
 
     public GameView(Game game) {
@@ -39,7 +42,10 @@ public class GameView implements GameEventListener {
                 new BoardRenderer(game);
     }
 
-    // R12 - Coordinate scene creation and layout.
+    // =====================================================
+    // R12 - Coordinate scene creation and layout
+    // =====================================================
+
     public Scene createScene(
             Snake snake,
             Coin coin) {
@@ -74,11 +80,13 @@ public class GameView implements GameEventListener {
         );
 
         // R12 - Delegate HUD presentation.
+
         root.setTop(
                 hudView.getContainer()
         );
 
         // R12 - Delegate the rendering surface.
+
         StackPane boardPane = new StackPane(
                 boardRenderer.getCanvas()
         );
@@ -95,6 +103,7 @@ public class GameView implements GameEventListener {
     }
 
     // Preserve existing scene-initialisation interface.
+
     public void makeScene(
             Scene scene,
             Snake snake,
@@ -112,7 +121,10 @@ public class GameView implements GameEventListener {
         );
     }
 
-    // B19/R12 - Coordinate fullscreen layout.
+    // =====================================================
+    // B19/R12 - Coordinate fullscreen layout
+    // =====================================================
+
     public void applyFullscreenLayout(
             boolean fullscreen,
             Obstacle obstacle,
@@ -144,9 +156,11 @@ public class GameView implements GameEventListener {
         }
 
         // R12 - Delegate rendering-surface resizing.
+
         boardRenderer.resize(scale);
 
         // R12 - Delegate HUD font management.
+
         hudView.applyFonts(fullscreen);
 
         render(
@@ -156,7 +170,10 @@ public class GameView implements GameEventListener {
         );
     }
 
-    // R12 - High-level board-rendering interface.
+    // =====================================================
+    // R12 - High-level board-rendering interface
+    // =====================================================
+
     public void render(
             Coin coin,
             Snake snake,
@@ -169,7 +186,10 @@ public class GameView implements GameEventListener {
         );
     }
 
-    // R12 - Delegate turn tracking.
+    // =====================================================
+    // R12 - Delegate turn tracking
+    // =====================================================
+
     public void turnDir(
             Snake snake,
             Direction previousDirection,
@@ -183,6 +203,7 @@ public class GameView implements GameEventListener {
     }
 
     // B17/R12 - Clear previous turning information.
+
     public void resetTurns() {
 
         boardRenderer.resetTurns();
@@ -192,25 +213,20 @@ public class GameView implements GameEventListener {
     // R13 - Observer Pattern integration
     // =====================================================
 
-    // Receive immutable gameplay-presentation information.
     @Override
     public void onGameEvent(GameEvent event) {
 
         // Only handle presentation-related notifications.
+
         if (event.type()
                 != GameEventType.PRESENTATION_UPDATED) {
 
             return;
         }
 
-        // Preserve the existing presentation-update order.
-        hudView.showGameWon(
-                event.won()
-        );
-
-        hudView.showGameOver(
-                event.dead()
-        );
+        // F04 - Terminal outcomes are presented by
+        // GameEndOverlay or AdventureWinDialog.
+        // The HUD only updates the current score.
 
         hudView.updateScore(
                 event.score()
@@ -218,26 +234,9 @@ public class GameView implements GameEventListener {
     }
 
     // =====================================================
-    // Existing presentation compatibility methods
+    // Existing score-presentation interface
     // =====================================================
 
-    // Preserve the existing game-over presentation interface.
-    public void gameOver(Snake snake) {
-
-        hudView.showGameOver(
-                snake.getDead()
-        );
-    }
-
-    // Preserve the existing victory presentation interface.
-    public void gameWon() {
-
-        hudView.showGameWon(
-                game.gameWon()
-        );
-    }
-
-    // Preserve the existing score-presentation interface.
     public void updateScoreLabel() {
 
         hudView.updateScore(

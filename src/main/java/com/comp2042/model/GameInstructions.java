@@ -16,21 +16,27 @@ public final class GameInstructions {
     }
 
     // F03 - Immutable instruction entry.
+
     public record Entry(
             String title,
             String description,
             String imagePath) {
 
-        public Entry(String title, String description) {
+        public Entry(
+                String title,
+                String description) {
+
             this(title, description, null);
         }
     }
 
     public static InstructionTopic defaultTopic() {
+
         return InstructionTopic.CONTROLS;
     }
 
-    public static List<Entry> getEntries(InstructionTopic topic) {
+    public static List<Entry> getEntries(
+            InstructionTopic topic) {
 
         Objects.requireNonNull(
                 topic,
@@ -38,9 +44,13 @@ public final class GameInstructions {
         );
 
         return switch (topic) {
+
             case CONTROLS -> controls();
+
             case GAME_MODES -> gameModes();
+
             case POWER_UPS -> powerUps();
+
             case RULES -> rules();
         };
     }
@@ -55,7 +65,9 @@ public final class GameInstructions {
 
                 new Entry(
                         "Arrow Keys",
-                        "Start the game and control the snake's movement."
+                        "Start the game and control the snake's movement. "
+                                + "Use the arrow keys to navigate between "
+                                + "buttons when an end screen is displayed."
                 ),
 
                 new Entry(
@@ -65,22 +77,35 @@ public final class GameInstructions {
 
                 new Entry(
                         "TAB",
-                        "Restart the current game using the same configuration."
+                        "Restart the current game using the same "
+                                + "configuration outside an end screen. "
+                                + "On an end screen, use TAB or Shift + TAB "
+                                + "to navigate between buttons."
+                ),
+
+                // F04 - Keyboard activation of end-screen buttons.
+
+                new Entry(
+                        "Enter / Space",
+                        "Activate the selected button when a Game Over "
+                                + "or Victory screen is displayed."
                 ),
 
                 new Entry(
                         "F11",
-                        "Toggle fullscreen mode."
+                        "Toggle fullscreen mode during gameplay."
                 ),
 
                 new Entry(
                         "+ / -",
-                        "Enter or leave fullscreen mode."
+                        "Enter or leave fullscreen mode during gameplay."
                 ),
 
                 new Entry(
                         "ESC",
-                        "Exit fullscreen or return to the main menu."
+                        "Exit fullscreen or return to the main menu "
+                                + "during gameplay. Use the Main Menu "
+                                + "button when an end screen is displayed."
                 )
         );
     }
@@ -94,6 +119,7 @@ public final class GameInstructions {
         List<Entry> entries = new ArrayList<>();
 
         // F07 - Adventure Mode overview.
+
         entries.add(
                 new Entry(
                         "Adventure Mode",
@@ -106,6 +132,7 @@ public final class GameInstructions {
         );
 
         // F07 - Generate instructions from level definitions.
+
         entries.addAll(adventureLevelEntries());
 
         entries.add(
@@ -126,12 +153,31 @@ public final class GameInstructions {
                 )
         );
 
+        // F04/F07 - Explain Adventure victory navigation.
+
         entries.add(
                 new Entry(
                         "Level Completion",
                         "Collect the required number of coins to display "
-                                + "the YOU WIN! screen. Continue to the next "
-                                + "level or return to the main menu."
+                                + "the YOU WIN! screen. Continue to the next level "
+                                + "when available, replay the completed level, "
+                                + "return to Level Selection or return to "
+                                + "the main menu."
+                )
+        );
+
+        // F04 - Explain Adventure defeat navigation.
+
+        entries.add(
+                new Entry(
+                        "Adventure Game Over",
+                        "When the snake dies, the Game Over screen displays "
+                                + "your final score and collected coins. "
+                                + "Choose Retry Level to restart the current level, "
+                                + "Level Selection to choose an unlocked level, "
+                                + "or Main Menu to exit gameplay. "
+                                + "Losing does not unlock the next level "
+                                + "or remove previously unlocked levels."
                 )
         );
 
@@ -143,6 +189,7 @@ public final class GameInstructions {
         );
 
         // Existing Endless Mode instructions.
+
         entries.add(
                 new Entry(
                         "Endless Mode",
@@ -154,15 +201,50 @@ public final class GameInstructions {
         );
 
         entries.add(
-                difficultyEntry("Easy", Difficulty.EASY)
+                difficultyEntry(
+                        "Easy",
+                        Difficulty.EASY
+                )
         );
 
         entries.add(
-                difficultyEntry("Normal", Difficulty.NORMAL)
+                difficultyEntry(
+                        "Normal",
+                        Difficulty.NORMAL
+                )
         );
 
         entries.add(
-                difficultyEntry("Hard", Difficulty.HARD)
+                difficultyEntry(
+                        "Hard",
+                        Difficulty.HARD
+                )
+        );
+
+        // F04 - Explain Endless defeat and replay.
+
+        entries.add(
+                new Entry(
+                        "Endless Game Over",
+                        "After a fatal collision, the Game Over screen "
+                                + "displays your selected difficulty, "
+                                + "final score and collected coins. "
+                                + "Choose Play Again to restart with the same "
+                                + "difficulty or Main Menu to exit gameplay."
+                )
+        );
+
+        // F04 - Explain Endless victory.
+
+        entries.add(
+                new Entry(
+                        "Endless Victory",
+                        "Fulfil the Endless Mode completion condition "
+                                + "to display the YOU WIN! screen. "
+                                + "Review your final score, collected coins "
+                                + "and selected difficulty. "
+                                + "Choose Play Again or Main Menu."
+                )
         );
 
         return List.copyOf(entries);
@@ -173,6 +255,7 @@ public final class GameInstructions {
     // =====================================================
 
     // F07 - Use the repository as the source of level data.
+
     private static List<Entry> adventureLevelEntries() {
 
         List<Entry> entries = new ArrayList<>();
@@ -184,9 +267,12 @@ public final class GameInstructions {
             LevelConfig level =
                     LevelRepository.getLevel(levelNumber);
 
-            entries.add(adventureLevelEntry(level));
+            entries.add(
+                    adventureLevelEntry(level)
+            );
 
             if (LevelRepository.isFinalLevel(levelNumber)) {
+
                 break;
             }
 
@@ -196,7 +282,8 @@ public final class GameInstructions {
         return List.copyOf(entries);
     }
 
-    private static Entry adventureLevelEntry(LevelConfig level) {
+    private static Entry adventureLevelEntry(
+            LevelConfig level) {
 
         String title =
                 "Level "
@@ -209,7 +296,10 @@ public final class GameInstructions {
                         + level.coinTarget()
                         + " coins to complete this level.";
 
-        return new Entry(title, description);
+        return new Entry(
+                title,
+                description
+        );
     }
 
     // =====================================================
@@ -231,7 +321,10 @@ public final class GameInstructions {
                         + " moves per second. "
                         + borderDescription;
 
-        return new Entry(title, description);
+        return new Entry(
+                title,
+                description
+        );
     }
 
     // =====================================================
@@ -245,7 +338,8 @@ public final class GameInstructions {
                 .toList();
     }
 
-    private static Entry coinEntry(CoinType coinType) {
+    private static Entry coinEntry(
+            CoinType coinType) {
 
         String name = switch (coinType) {
 
@@ -342,7 +436,39 @@ public final class GameInstructions {
                         "Endless Completion",
                         "Continue collecting coins and increasing "
                                 + "your score until a collision "
-                                + "or complete board occupancy."
+                                + "or complete board occupancy. "
+                                + "Successful completion displays "
+                                + "the YOU WIN! screen."
+                ),
+
+                // F04 - Explain final statistics.
+
+                new Entry(
+                        "Game Over Screen",
+                        "A fatal collision displays an in-game Game Over "
+                                + "screen containing your final score "
+                                + "and collected coins."
+                ),
+
+                // F04 - Distinguish placement failure from victory.
+
+                new Entry(
+                        "Placement Exhaustion",
+                        "If another coin cannot be placed before "
+                                + "the victory condition is achieved, "
+                                + "the GAME ENDED screen is displayed. "
+                                + "This outcome is not counted as a victory."
+                ),
+
+                // F04 - Explain interaction with result overlays.
+
+                new Entry(
+                        "End Screen Navigation",
+                        "Gameplay stops when an end screen is displayed. "
+                                + "Use the mouse, arrow keys, TAB or Shift + TAB "
+                                + "to select a button. "
+                                + "Press Enter or Space to activate "
+                                + "the selected button."
                 )
         );
     }
