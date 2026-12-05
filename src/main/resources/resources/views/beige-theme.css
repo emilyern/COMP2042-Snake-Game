@@ -1,0 +1,94 @@
+/* F14 - Shared beige colour theme. */
+
+.root,
+.power-up-hud {
+    -snake-background: #F5F0E6;
+    -snake-panel: #E8DFCF;
+    -snake-card: #FCF8EF;
+    -snake-border: #CBB89D;
+    -snake-text: #5C4632;
+    -snake-muted-text: #756653;
+    -snake-accent: #46613B;
+}
+
+/* Main window backgrounds */
+
+.root,
+#mainMenuRoot,
+.menu-root,
+.mode-root,
+.difficulty-root,
+.level-root,
+.instructions-root,
+.leaderboard-root,
+.audio-settings-root,
+.saved-games-root {
+    -fx-background-color: -snake-background;
+}
+
+/* Screen headings */
+
+.menu-title,
+.mode-title,
+.difficulty-title,
+.level-title,
+.instructions-title,
+.leaderboard-title,
+.settings-title,
+.saved-games-title {
+    -fx-text-fill: -snake-text;
+}
+
+/* Information cards */
+
+.mode-card,
+.instruction-card,
+.keyboard-illustration,
+.audio-card,
+.save-slot-card {
+    -fx-background-color: -snake-card;
+    -fx-border-color: -snake-border;
+}
+
+/* Secondary information panels */
+
+.settings-information,
+.leaderboard-stat-card {
+    -fx-background-color: -snake-panel;
+}
+
+/* Scrollable instruction area */
+
+.instruction-scroll > .viewport {
+    -fx-background-color: -snake-background;
+}
+
+/* Secondary text */
+
+.mode-description,
+.difficulty-subtitle,
+.difficulty-description,
+.level-subtitle,
+.instruction-card-description,
+.leaderboard-subtitle,
+.settings-subtitle,
+.audio-card-description,
+.saved-games-subtitle,
+.save-slot-detail,
+.save-slot-date {
+    -fx-text-fill: -snake-muted-text;
+}
+
+/* F14 - Reserved for the upcoming gameplay sidebars. */
+
+.gameplay-guide {
+    -fx-background-color: -snake-panel;
+}
+
+.gameplay-guide-title {
+    -fx-text-fill: -snake-text;
+}
+
+.gameplay-guide-description {
+    -fx-text-fill: -snake-muted-text;
+}

@@ -8,6 +8,10 @@ public final class GameResources {
     private static final String IMAGE_ROOT =
             VIEW_ROOT + "res/";
 
+    // F14 - Shared beige colour stylesheet.
+    public static final String BEIGE_THEME_STYLESHEET =
+            VIEW_ROOT + "beige-theme.css";
+
     public static final String MAIN_MENU_FXML =
             VIEW_ROOT + "MainMenu.fxml";
 
@@ -27,6 +31,7 @@ public final class GameResources {
             VIEW_ROOT + "difficulty-selection.css";
 
     // F03 - Instructions resources.
+
     public static final String INSTRUCTIONS_FXML =
             VIEW_ROOT + "Instructions.fxml";
 
@@ -73,6 +78,7 @@ public final class GameResources {
             IMAGE_ROOT + "silvercoin.png";
 
     // F07 - Adventure level selection resources.
+
     public static final String LEVEL_SELECTION_FXML =
             VIEW_ROOT + "LevelSelection.fxml";
 
@@ -88,10 +94,10 @@ public final class GameResources {
             "/css/power-up-hud.css";
 
     public static final String SHIELD_COIN =
-            "/resources/views/res/shieldcoin.png";
+            IMAGE_ROOT + "shieldcoin.png";
 
     public static final String SLOW_MOTION_COIN =
-            "/resources/views/res/slowmotioncoin.png";
+            IMAGE_ROOT + "slowmotioncoin.png";
 
     public static final String LEADERBOARD_STYLESHEET =
             "/css/leaderboard.css";

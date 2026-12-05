@@ -1,4 +1,3 @@
-
 package com.comp2042.view;
 
 import com.comp2042.event.GameEvent;
@@ -13,10 +12,8 @@ import com.comp2042.model.powerup.Coin;
 import com.comp2042.model.powerup.PowerUpSnapshot;
 
 import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.StackPane;
 
 import java.util.Objects;
 
@@ -29,7 +26,12 @@ public class GameView {
     private HudView hudView;
 
     // F06 - Active power-up presentation.
+
     private PowerUpHud powerUpHud;
+
+    // F14 - Gameplay information layout.
+
+    private GameplayBoardPane boardPane;
 
     public GameView(Game game) {
 
@@ -55,25 +57,36 @@ public class GameView {
         double boardHeight =
                 boardRenderer.getBaseHeight();
 
+        // Preserve the original gameplay scene dimensions.
+
         Scene scene = new Scene(
+
                 root,
+
                 boardWidth
                         + 2 * HudLayoutCalculator.PADDING,
+
                 boardHeight
                         + HudLayoutCalculator.HUD_HEIGHT
                         + PowerUpHud.HEIGHT
                         + 2 * HudLayoutCalculator.PADDING
         );
 
-        makeScene(scene, snake, coin);
-
-        StackPane boardPane = new StackPane(
-                boardRenderer.getCanvas()
+        makeScene(
+                scene,
+                snake,
+                coin
         );
 
-        boardPane.setAlignment(Pos.CENTER);
+        // F14 - Display controls, the game objective
+        // and the coin reference guide.
 
-        boardPane.setMinSize(0, 0);
+        boardPane = new GameplayBoardPane(
+
+                boardRenderer.getCanvas(),
+
+                game
+        );
 
         root.setTop(
                 hudView.getContainer()
@@ -124,6 +137,13 @@ public class GameView {
 
             hudView.applyFonts(fullscreen);
         }
+
+        // F14 - Recalculate available sidebar space.
+
+        if (boardPane != null) {
+
+            boardPane.requestLayout();
+        }
     }
 
     public void render(
@@ -136,6 +156,11 @@ public class GameView {
                 snake,
                 obstacle
         );
+
+        // F14 - Keep objective information consistent
+        // with the current gameplay state.
+
+        refreshObjective();
     }
 
     public void turnDir(
@@ -150,7 +175,10 @@ public class GameView {
         );
     }
 
+    // F11 - Restore saved snake corner graphics.
+
     public void restoreTurns(Snake snake) {
+
         boardRenderer.restoreTurns(snake);
     }
 
@@ -167,6 +195,8 @@ public class GameView {
                     game.getScorePoints()
             );
         }
+
+        refreshObjective();
     }
 
     public void onGameEvent(GameEvent event) {
@@ -181,6 +211,11 @@ public class GameView {
                     event.score()
             );
         }
+
+        // F14 - Refresh objectives after existing
+        // gameplay presentation updates.
+
+        refreshObjective();
     }
 
     // F06 - Display immutable power-up snapshots.
@@ -191,6 +226,18 @@ public class GameView {
         if (powerUpHud != null) {
 
             powerUpHud.update(snapshot);
+        }
+    }
+
+    /**
+     * F14 - Refreshes the information sidebar
+     * without modifying gameplay logic.
+     */
+    private void refreshObjective() {
+
+        if (boardPane != null) {
+
+            boardPane.refreshObjective();
         }
     }
 }

@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
@@ -12,7 +13,7 @@
         fx:id="mainMenuRoot"
         prefWidth="760.0"
         prefHeight="700.0"
-        style="-fx-background-color: white;"
+        stylesheets="@beige-theme.css"
         xmlns="http://javafx.com/javafx/21"
         xmlns:fx="http://javafx.com/fxml/1"
         fx:controller="com.comp2042.controller.MainMenuController">
@@ -51,11 +52,11 @@
 
                 </ImageView>
 
-                <!-- Game title -->
+                <!-- F14 - Beige theme heading -->
 
                 <Label
                         text="SNAKE GAME"
-                        style="-fx-text-fill: #204f25;
+                        style="-fx-text-fill: -snake-text;
                                -fx-font-weight: bold;">
 
                     <font>
@@ -104,12 +105,12 @@
                                 onAction="#handleContinueGame"
                                 prefWidth="420.0"
                                 prefHeight="49.0"
-                                style="-fx-background-color: white;
+                                style="-fx-background-color: -snake-card;
                                        -fx-background-radius: 10px;
                                        -fx-border-radius: 10px;
-                                       -fx-border-color: #43863a;
+                                       -fx-border-color: -snake-border;
                                        -fx-border-width: 1.5px;
-                                       -fx-text-fill: #204f25;
+                                       -fx-text-fill: -snake-text;
                                        -fx-font-size: 18px;
                                        -fx-font-weight: bold;
                                        -fx-cursor: hand;"/>
@@ -123,12 +124,12 @@
                                 onAction="#handleHowToPlay"
                                 prefWidth="420.0"
                                 prefHeight="49.0"
-                                style="-fx-background-color: white;
+                                style="-fx-background-color: -snake-card;
                                        -fx-background-radius: 10px;
                                        -fx-border-radius: 10px;
-                                       -fx-border-color: #43863a;
+                                       -fx-border-color: -snake-border;
                                        -fx-border-width: 1.5px;
-                                       -fx-text-fill: #204f25;
+                                       -fx-text-fill: -snake-text;
                                        -fx-font-size: 18px;
                                        -fx-font-weight: bold;
                                        -fx-cursor: hand;"/>
@@ -142,12 +143,12 @@
                                 onAction="#handleLeaderboard"
                                 prefWidth="420.0"
                                 prefHeight="49.0"
-                                style="-fx-background-color: white;
+                                style="-fx-background-color: -snake-card;
                                        -fx-background-radius: 10px;
                                        -fx-border-radius: 10px;
-                                       -fx-border-color: #43863a;
+                                       -fx-border-color: -snake-border;
                                        -fx-border-width: 1.5px;
-                                       -fx-text-fill: #204f25;
+                                       -fx-text-fill: -snake-text;
                                        -fx-font-size: 18px;
                                        -fx-font-weight: bold;
                                        -fx-cursor: hand;"/>
@@ -161,12 +162,12 @@
                                 onAction="#handleSettings"
                                 prefWidth="420.0"
                                 prefHeight="49.0"
-                                style="-fx-background-color: white;
+                                style="-fx-background-color: -snake-card;
                                        -fx-background-radius: 10px;
                                        -fx-border-radius: 10px;
-                                       -fx-border-color: #43863a;
+                                       -fx-border-color: -snake-border;
                                        -fx-border-width: 1.5px;
-                                       -fx-text-fill: #204f25;
+                                       -fx-text-fill: -snake-text;
                                        -fx-font-size: 18px;
                                        -fx-font-weight: bold;
                                        -fx-cursor: hand;"/>
@@ -179,7 +180,7 @@
 
                 <Label
                         text="ADVANCED SNAKE"
-                        style="-fx-text-fill: #71866e;
+                        style="-fx-text-fill: -snake-muted-text;
                                -fx-font-size: 12px;
                                -fx-font-weight: bold;">
 
