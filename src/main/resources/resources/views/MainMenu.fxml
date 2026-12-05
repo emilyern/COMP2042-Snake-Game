@@ -1,4 +1,3 @@
-<?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
@@ -6,15 +5,15 @@
 <?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.AnchorPane?>
-<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
-<?import javafx.scene.shape.SVGPath?>
+<?import javafx.scene.text.Font?>
 
 <AnchorPane
-        prefWidth="560.0"
-        prefHeight="510.0"
-        styleClass="menu-root"
-        xmlns="http://javafx.com/javafx/25"
+        fx:id="mainMenuRoot"
+        prefWidth="760.0"
+        prefHeight="700.0"
+        style="-fx-background-color: white;"
+        xmlns="http://javafx.com/javafx/21"
         xmlns:fx="http://javafx.com/fxml/1"
         fx:controller="com.comp2042.controller.MainMenuController">
 
@@ -22,7 +21,7 @@
 
         <VBox
                 alignment="CENTER"
-                spacing="14.0"
+                spacing="20.0"
                 AnchorPane.topAnchor="0.0"
                 AnchorPane.bottomAnchor="0.0"
                 AnchorPane.leftAnchor="0.0"
@@ -30,145 +29,146 @@
 
             <padding>
                 <Insets
-                        top="28.0"
-                        right="30.0"
-                        bottom="28.0"
-                        left="30.0"/>
+                        top="30.0"
+                        bottom="30.0"
+                        left="40.0"
+                        right="40.0"/>
             </padding>
 
             <children>
 
-                <!-- F02 - Existing application icon -->
+                <!-- Original game logo -->
 
-                <StackPane
-                        maxWidth="126.0"
-                        maxHeight="126.0"
-                        styleClass="menu-logo-frame">
+                <ImageView
+                        fitHeight="135.0"
+                        fitWidth="135.0"
+                        preserveRatio="true"
+                        smooth="false">
 
-                    <children>
+                    <image>
+                        <Image url="@res/SnakeLogoWhite.png"/>
+                    </image>
 
-                        <ImageView
-                                fitWidth="100.0"
-                                fitHeight="100.0"
-                                preserveRatio="true"
-                                smooth="false">
+                </ImageView>
 
-                            <image>
-                                <Image
-                                        url="@res/SnakeLogoWhite.png"/>
-                            </image>
-
-                        </ImageView>
-
-                    </children>
-
-                </StackPane>
-
-
-                <!-- F02 - Application title -->
+                <!-- Game title -->
 
                 <Label
                         text="SNAKE GAME"
-                        styleClass="menu-title">
+                        style="-fx-text-fill: #204f25;
+                               -fx-font-weight: bold;">
 
-                    <VBox.margin>
-                        <Insets
-                                top="5.0"
-                                bottom="15.0"/>
-                    </VBox.margin>
+                    <font>
+                        <Font name="Arial Black" size="42.0"/>
+                    </font>
 
                 </Label>
 
+                <!-- Main menu buttons -->
 
-                <!-- Play Game -->
+                <VBox
+                        alignment="CENTER"
+                        spacing="16.0">
 
-                <Button
-                        id="playButton"
-                        text="Play Game"
-                        prefWidth="300.0"
-                        prefHeight="54.0"
-                        styleClass="menu-button"
-                        onAction="#handleStart">
+                    <VBox.margin>
+                        <Insets top="12.0"/>
+                    </VBox.margin>
 
-                    <graphic>
+                    <children>
 
-                        <SVGPath
-                                id="playIcon"
-                                styleClass="menu-icon"
-                                content="M 5 3 L 19 12 L 5 21 Z"/>
+                        <!-- Play Game -->
 
-                    </graphic>
+                        <Button
+                                fx:id="startButton"
+                                text="PLAY GAME"
+                                mnemonicParsing="false"
+                                onAction="#handleStart"
+                                prefWidth="420.0"
+                                prefHeight="56.0"
+                                style="-fx-background-color: #389525;
+                                       -fx-background-radius: 10px;
+                                       -fx-border-radius: 10px;
+                                       -fx-border-color: #287522;
+                                       -fx-border-width: 1.5px;
+                                       -fx-text-fill: white;
+                                       -fx-font-size: 19px;
+                                       -fx-font-weight: bold;
+                                       -fx-cursor: hand;"/>
 
-                </Button>
+                        <!-- How to Play -->
 
+                        <Button
+                                fx:id="howToPlayButton"
+                                text="HOW TO PLAY"
+                                mnemonicParsing="false"
+                                onAction="#handleHowToPlay"
+                                prefWidth="420.0"
+                                prefHeight="56.0"
+                                style="-fx-background-color: white;
+                                       -fx-background-radius: 10px;
+                                       -fx-border-radius: 10px;
+                                       -fx-border-color: #43863a;
+                                       -fx-border-width: 1.5px;
+                                       -fx-text-fill: #204f25;
+                                       -fx-font-size: 18px;
+                                       -fx-font-weight: bold;
+                                       -fx-cursor: hand;"/>
 
-                <!-- How to Play -->
+                        <!-- F09 - Leaderboard -->
 
-                <Button
-                        id="instructionsButton"
-                        text="How to Play"
-                        prefWidth="300.0"
-                        prefHeight="54.0"
-                        styleClass="menu-button"
-                        onAction="#handleHowToPlay">
+                        <Button
+                                fx:id="leaderboardButton"
+                                text="LEADERBOARD"
+                                mnemonicParsing="false"
+                                onAction="#handleLeaderboard"
+                                prefWidth="420.0"
+                                prefHeight="56.0"
+                                style="-fx-background-color: white;
+                                       -fx-background-radius: 10px;
+                                       -fx-border-radius: 10px;
+                                       -fx-border-color: #43863a;
+                                       -fx-border-width: 1.5px;
+                                       -fx-text-fill: #204f25;
+                                       -fx-font-size: 18px;
+                                       -fx-font-weight: bold;
+                                       -fx-cursor: hand;"/>
 
-                    <graphic>
+                        <!-- Settings -->
 
-                        <SVGPath
-                                styleClass="menu-icon"
-                                content="M 12 2
-                                         A 10 10 0 1 1 12 22
-                                         A 10 10 0 1 1 12 2
-                                         M 9 9
-                                         C 9 5 16 5 16 9
-                                         C 16 12 12 12 12 15
-                                         M 12 18 L 12 18.2"/>
+                        <Button
+                                fx:id="settingsButton"
+                                text="SETTINGS"
+                                mnemonicParsing="false"
+                                onAction="#handleSettings"
+                                prefWidth="420.0"
+                                prefHeight="56.0"
+                                style="-fx-background-color: white;
+                                       -fx-background-radius: 10px;
+                                       -fx-border-radius: 10px;
+                                       -fx-border-color: #43863a;
+                                       -fx-border-width: 1.5px;
+                                       -fx-text-fill: #204f25;
+                                       -fx-font-size: 18px;
+                                       -fx-font-weight: bold;
+                                       -fx-cursor: hand;"/>
 
-                    </graphic>
+                    </children>
 
-                </Button>
+                </VBox>
 
+                <!-- Footer -->
 
-                <!-- Settings -->
+                <Label
+                        text="ADVANCED SNAKE"
+                        style="-fx-text-fill: #71866e;
+                               -fx-font-size: 12px;
+                               -fx-font-weight: bold;">
 
-                <Button
-                        id="settingsButton"
-                        text="Settings"
-                        prefWidth="300.0"
-                        prefHeight="54.0"
-                        styleClass="menu-button"
-                        onAction="#handleSettings">
+                    <VBox.margin>
+                        <Insets top="10.0"/>
+                    </VBox.margin>
 
-                    <graphic>
-
-                        <SVGPath
-                                styleClass="menu-icon"
-                                content="M 9 2
-                                         L 15 2
-                                         L 16 5
-                                         L 19 6
-                                         L 22 9
-                                         L 20 12
-                                         L 22 15
-                                         L 19 18
-                                         L 16 19
-                                         L 15 22
-                                         L 9 22
-                                         L 8 19
-                                         L 5 18
-                                         L 2 15
-                                         L 4 12
-                                         L 2 9
-                                         L 5 6
-                                         L 8 5
-                                         Z
-                                         M 12 8
-                                         A 4 4 0 1 1 12 16
-                                         A 4 4 0 1 1 12 8"/>
-
-                    </graphic>
-
-                </Button>
+                </Label>
 
             </children>
 

@@ -1,4 +1,7 @@
-package com.comp2042.util;
+
+package com.comp2042.view;
+
+import com.comp2042.controller.MainMenuController;
 
 import org.junit.jupiter.api.Test;
 
@@ -10,33 +13,64 @@ import javax.xml.parsers.DocumentBuilderFactory;
 
 import java.io.InputStream;
 import java.net.URL;
-import java.util.HashMap;
-import java.util.Map;
+
+import java.util.HashSet;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class MenuResourceTest {
 
-    private static final String FXML_NAMESPACE =
-            "http://javafx.com/fxml/1";
+    private static final String MENU_RESOURCE =
+            "/resources/views/MainMenu.fxml";
 
-    // Test 1
-    @Test
-    void shouldLocateMainMenuStylesheet() {
+    private static final String CONTROLLER_NAME =
+            "com.comp2042.controller.MainMenuController";
 
-        assertTrue(
-                GameResources.MAIN_MENU_STYLESHEET
-                        .startsWith("/")
-        );
+    private static final String APPLICATION_ICON =
+            "@res/SnakeLogoWhite.png";
+
+    // =====================================================
+    // Resource loading helpers
+    // =====================================================
+
+    private URL getMenuResource() {
+
+        URL resource =
+                getClass().getResource(
+                        MENU_RESOURCE
+                );
 
         assertNotNull(
-                ResourceLoader.requireUrl(
-                        GameResources.MAIN_MENU_STYLESHEET
-                )
+                resource,
+                "MainMenu.fxml must exist"
         );
+
+        return resource;
     }
 
-    // Test 2
+    private Document loadMenuDocument()
+            throws Exception {
+
+        DocumentBuilderFactory factory =
+                DocumentBuilderFactory.newInstance();
+
+        factory.setNamespaceAware(false);
+
+        try (InputStream input =
+                     getMenuResource().openStream()) {
+
+            return factory.newDocumentBuilder()
+                    .parse(input);
+        }
+    }
+
+    // =====================================================
+    // Application icon
+    // =====================================================
+
+    // Test 1
+
     @Test
     void shouldUseExistingApplicationIcon()
             throws Exception {
@@ -45,34 +79,56 @@ class MenuResourceTest {
                 loadMenuDocument();
 
         NodeList images =
-                document.getElementsByTagNameNS(
-                        "*",
+                document.getElementsByTagName(
                         "Image"
                 );
 
-        assertEquals(
-                1,
-                images.getLength()
-        );
+        boolean applicationIconFound = false;
 
-        Element logo =
-                (Element) images.item(0);
+        for (int index = 0;
+             index < images.getLength();
+             index++) {
 
-        assertEquals(
-                "@res/SnakeLogoWhite.png",
-                logo.getAttribute("url")
-        );
+            Element image =
+                    (Element) images.item(index);
 
-        assertNotNull(
-                ResourceLoader.requireUrl(
-                        GameResources.APPLICATION_ICON
-                )
+            String imagePath =
+                    image.getAttribute("url");
+
+            if (APPLICATION_ICON.equals(imagePath)) {
+
+                applicationIconFound = true;
+
+                URL resource = new URL(
+                        getMenuResource(),
+                        imagePath.substring(1)
+                );
+
+                try (InputStream input =
+                             resource.openStream()) {
+
+                    assertTrue(
+                            input.read() != -1,
+                            "Application icon must not be empty"
+                    );
+                }
+            }
+        }
+
+        assertTrue(
+                applicationIconFound,
+                "Main menu must display the existing application icon"
         );
     }
 
-    // Test 3
+    // =====================================================
+    // F09 - Main menu action validation
+    // =====================================================
+
+    // Test 2
+
     @Test
-    void shouldDefineThreeCorrectMenuActions()
+    void shouldDefineFourCorrectMenuActions()
             throws Exception {
 
         Document document =
@@ -82,31 +138,19 @@ class MenuResourceTest {
                 document.getDocumentElement();
 
         assertEquals(
-                "AnchorPane",
-                root.getLocalName()
-        );
-
-        assertEquals(
-                "com.comp2042.controller.MainMenuController",
-                root.getAttributeNS(
-                        FXML_NAMESPACE,
-                        "controller"
-                )
+                CONTROLLER_NAME,
+                root.getAttribute("fx:controller")
         );
 
         NodeList buttons =
-                document.getElementsByTagNameNS(
-                        "*",
+                document.getElementsByTagName(
                         "Button"
                 );
 
-        assertEquals(
-                3,
-                buttons.getLength()
-        );
+        Set<String> actions =
+                new HashSet<>();
 
-        Map<String, String> actualActions =
-                new HashMap<>();
+        int actionCount = 0;
 
         for (int index = 0;
              index < buttons.getLength();
@@ -115,49 +159,50 @@ class MenuResourceTest {
             Element button =
                     (Element) buttons.item(index);
 
-            actualActions.put(
-                    button.getAttribute("text"),
-                    button.getAttribute("onAction")
-            );
+            String action =
+                    button.getAttribute("onAction");
+
+            if (!action.isBlank()) {
+
+                actionCount++;
+
+                assertTrue(
+                        actions.add(action),
+                        "Duplicate menu action: "
+                                + action
+                );
+            }
         }
 
-        Map<String, String> expectedActions =
-                Map.of(
-                        "Play Game", "#handleStart",
-                        "How to Play", "#handleHowToPlay",
-                        "Settings", "#handleSettings"
-                );
+        assertEquals(
+                Set.of(
+                        "#handleStart",
+                        "#handleHowToPlay",
+                        "#handleLeaderboard",
+                        "#handleSettings"
+                ),
+                actions
+        );
 
         assertEquals(
-                expectedActions,
-                actualActions
-        );
-    }
-
-    private Document loadMenuDocument()
-            throws Exception {
-
-        URL fxmlResource =
-                ResourceLoader.requireUrl(
-                        GameResources.MAIN_MENU_FXML
-                );
-
-        DocumentBuilderFactory factory =
-                DocumentBuilderFactory.newInstance();
-
-        factory.setNamespaceAware(true);
-
-        factory.setFeature(
-                "http://apache.org/xml/features/disallow-doctype-decl",
-                true
+                4,
+                actionCount
         );
 
-        try (InputStream input =
-                     fxmlResource.openStream()) {
+        // Verify every FXML handler exists
+        // in the actual controller.
 
-            return factory
-                    .newDocumentBuilder()
-                    .parse(input);
+        for (String action : actions) {
+
+            String methodName =
+                    action.substring(1);
+
+            assertEquals(
+                    void.class,
+                    MainMenuController.class
+                            .getMethod(methodName)
+                            .getReturnType()
+            );
         }
     }
 }

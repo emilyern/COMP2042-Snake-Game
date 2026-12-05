@@ -15,9 +15,15 @@ import com.comp2042.model.GameState;
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.Snake;
 
+import com.comp2042.model.leaderboard.CompletedScore;
+import com.comp2042.model.leaderboard.LeaderboardCategory;
+import com.comp2042.model.leaderboard.LeaderboardService;
+
 import com.comp2042.model.powerup.Coin;
 import com.comp2042.model.powerup.CoinFactory;
 import com.comp2042.model.powerup.TimedPowerUpContext;
+
+import com.comp2042.persistence.FileLeaderboardRepository;
 
 import com.comp2042.util.DefaultRandomSource;
 import com.comp2042.util.GameLogger;
@@ -27,16 +33,20 @@ import com.comp2042.util.ResourceLoader;
 
 import com.comp2042.view.GameEndOverlay;
 import com.comp2042.view.GameView;
+import com.comp2042.view.HighScoreDialog;
 import com.comp2042.view.PauseOverlay;
 
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 
+import javafx.application.Platform;
+
 import javafx.beans.value.ChangeListener;
 import javafx.event.EventHandler;
 
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 
@@ -45,7 +55,10 @@ import javafx.stage.WindowEvent;
 
 import javafx.util.Duration;
 
+import java.io.IOException;
+import java.time.Clock;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.logging.Logger;
 
@@ -133,6 +146,16 @@ public class GameController {
     private Runnable levelSelectionAction;
 
     // =====================================================
+    // F09 - Leaderboard integration
+    // =====================================================
+
+    private final LeaderboardService leaderboardService;
+
+    private final LeaderboardSession leaderboardSession;
+
+    private boolean completionPending;
+
+    // =====================================================
     // Animation and playback
     // =====================================================
 
@@ -200,6 +223,34 @@ public class GameController {
             RandomSource randomSource,
             Runnable navigateToMenu) {
 
+        this(
+                snake,
+                coin,
+                game,
+                gameView,
+                obstacle,
+                stage,
+                randomSource,
+                navigateToMenu,
+                new LeaderboardService(
+                        new FileLeaderboardRepository()
+                ),
+                Clock.systemUTC()
+        );
+    }
+
+    public GameController(
+            Snake snake,
+            Coin coin,
+            Game game,
+            GameView gameView,
+            Obstacle obstacle,
+            Stage stage,
+            RandomSource randomSource,
+            Runnable navigateToMenu,
+            LeaderboardService leaderboardService,
+            Clock clock) {
+
         this.snake =
                 Objects.requireNonNull(snake);
 
@@ -227,6 +278,19 @@ public class GameController {
         this.coinFactory =
                 new CoinFactory(randomSource);
 
+        // F09 - Initialise leaderboard support.
+
+        this.leaderboardService =
+                Objects.requireNonNull(
+                        leaderboardService
+                );
+
+        this.leaderboardSession =
+                new LeaderboardSession(
+                        game,
+                        clock
+                );
+
         // F06 - Initialise timed power-up effects.
 
         powerUpContext =
@@ -250,16 +314,12 @@ public class GameController {
                 Animation.INDEFINITE
         );
 
-        // Initialise playback control.
-
         playbackControl =
                 new PlaybackControl(
                         this::resumePlayback,
                         this::pausePlayback,
                         this::stopPlayback
                 );
-
-        // Initialise event publishing.
 
         eventPublisher =
                 new GameEventPublisher(
@@ -269,8 +329,6 @@ public class GameController {
                         game::gameWon,
                         () -> this.snake.getDead()
                 );
-
-        // Initialise pause actions.
 
         pauseActions =
                 new PauseActions(
@@ -282,8 +340,6 @@ public class GameController {
 
         registerPresentationObservers();
 
-        // Initialise gameplay loop.
-
         gameLoop =
                 new GameLoop(
                         this::checkGameTermination,
@@ -294,8 +350,6 @@ public class GameController {
                         this::newCoin,
                         this::completeMovementTick
                 );
-
-        // Initialise fullscreen management.
 
         fullscreenControl =
                 new FullscreenControl(
@@ -309,9 +363,6 @@ public class GameController {
                                         this.coin
                                 )
                 );
-
-        // F06 - Record visual turns only after
-        // validating the requested movement.
 
         inputHandler =
                 new InputHandler(
@@ -361,6 +412,27 @@ public class GameController {
     }
 
     // =====================================================
+    // F09 - Leaderboard access
+    // =====================================================
+
+    public LeaderboardService getLeaderboardService() {
+
+        return leaderboardService;
+    }
+
+    public Optional<LeaderboardCategory>
+    getLeaderboardCategory() {
+
+        return leaderboardSession.getCategory();
+    }
+
+    public Optional<CompletedScore>
+    getCompletedScore() {
+
+        return leaderboardSession.getCompletedScore();
+    }
+
+    // =====================================================
     // F06 - Coordinated playback lifecycle
     // =====================================================
 
@@ -381,8 +453,6 @@ public class GameController {
 
         animation.pause();
 
-        // F06 - Freeze the visible countdown.
-
         updatePowerUpPresentation();
     }
 
@@ -394,8 +464,6 @@ public class GameController {
 
         powerUpLifecycle.stop();
 
-        // F06 - Clear all active effect cards.
-
         updatePowerUpPresentation();
     }
 
@@ -405,10 +473,6 @@ public class GameController {
 
         updatePowerUpPresentation();
     }
-
-    // =====================================================
-    // F06 - Power-up HUD presentation
-    // =====================================================
 
     private void updatePowerUpPresentation() {
 
@@ -628,10 +692,12 @@ public class GameController {
                 );
     }
 
+
     private void notifyGameCompletion() {
 
         if (endScreenNotified
-                || adventureCompletionNotified) {
+                || adventureCompletionNotified
+                || completionPending) {
 
             return;
         }
@@ -641,7 +707,163 @@ public class GameController {
                 playbackControl.getState(),
                 snake.getDead(),
                 placementExhausted
-        ).ifPresent(this::presentGameOutcome);
+        ).ifPresent(outcome -> {
+
+            Optional<CompletedScore> completed =
+                    leaderboardSession.finish();
+
+            if (completed.isEmpty()
+                    || completed.orElseThrow().score() == 0) {
+
+                presentGameOutcome(outcome);
+
+                return;
+            }
+
+            CompletedScore result =
+                    completed.orElseThrow();
+
+            // F09 - Display the existing end screen immediately
+            // when the score does not qualify for the leaderboard.
+
+            try {
+
+                if (!leaderboardService.qualifies(result)) {
+
+                    presentGameOutcome(outcome);
+
+                    return;
+                }
+
+            } catch (IOException
+                     | SecurityException exception) {
+
+                GameLogger.warning(
+                        LOGGER,
+                        "Unable to access leaderboard",
+                        exception
+                );
+
+                presentGameOutcome(outcome);
+
+                return;
+            }
+
+            // Only qualifying scores require a modal dialog.
+
+            completionPending = true;
+
+            Platform.runLater(
+                    () -> processLeaderboardResult(
+                            outcome,
+                            result
+                    )
+            );
+        });
+    }
+
+
+    // =====================================================
+    // F09 - Qualified leaderboard submission
+    // =====================================================
+
+    private boolean isPendingResult(
+            CompletedScore result) {
+
+        return completionPending
+                && !playbackControl.isDisposed()
+                && playbackControl.getState()
+                == GameState.FINISHED
+                && leaderboardSession
+                .getCompletedScore()
+                .orElse(null) == result;
+    }
+
+    private void processLeaderboardResult(
+            GameOutcome outcome,
+            CompletedScore result) {
+
+        if (!isPendingResult(result)) {
+
+            return;
+        }
+
+        LeaderboardSubmission submission =
+                new LeaderboardSubmission(
+                        result,
+                        leaderboardService
+                );
+
+        try {
+
+            if (submission.qualifies()) {
+
+                HighScoreDialog.show(
+                        stage,
+                        submission
+                );
+
+                if (submission.isSubmitted()) {
+
+                    GameLogger.info(
+                            LOGGER,
+                            "Leaderboard score saved: "
+                                    + result.score()
+                    );
+                }
+            }
+
+        } catch (IOException
+                 | SecurityException exception) {
+
+            GameLogger.warning(
+                    LOGGER,
+                    "Unable to access leaderboard",
+                    exception
+            );
+
+            if (isPendingResult(result)
+                    && stage.isShowing()) {
+
+                showLeaderboardUnavailable();
+            }
+
+        } finally {
+
+            // Ignore obsolete callbacks after a restart
+            // or session disposal.
+
+            if (isPendingResult(result)) {
+
+                completionPending = false;
+
+                presentGameOutcome(outcome);
+            }
+        }
+    }
+
+    private void showLeaderboardUnavailable() {
+
+        Alert alert = new Alert(
+                Alert.AlertType.WARNING
+        );
+
+        alert.initOwner(stage);
+
+        alert.setTitle(
+                "Leaderboard unavailable"
+        );
+
+        alert.setHeaderText(
+                "Unable to read saved leaderboard scores"
+        );
+
+        alert.setContentText(
+                "Your game result is still valid. "
+                        + "Continue to the game end screen."
+        );
+
+        alert.showAndWait();
     }
 
     private void presentGameOutcome(
@@ -757,9 +979,6 @@ public class GameController {
 
         advancePowerUps();
 
-        // F06 - Allow the player to recover after
-        // Shield absorbs a collision.
-
         if (powerUpLifecycle.isRecovering()) {
 
             return;
@@ -810,9 +1029,6 @@ public class GameController {
             inputState.rejectPendingDirection();
 
             powerUpLifecycle.beginShieldRecovery();
-
-            // F06 - Remove the consumed Shield
-            // from the HUD immediately.
 
             updatePowerUpPresentation();
 
@@ -935,6 +1151,16 @@ public class GameController {
 
     public void handle(KeyEvent event) {
 
+        // F09 - Prevent gameplay input while a
+        // leaderboard submission is pending.
+
+        if (completionPending) {
+
+            event.consume();
+
+            return;
+        }
+
         if (endScreenNotified
                 && playbackControl.getState()
                 == GameState.FINISHED) {
@@ -1044,8 +1270,7 @@ public class GameController {
 
     private void detachSessionHandlers() {
 
-        // F06 - Stop both gameplay timelines
-        // and clear the active power-up HUD.
+        completionPending = false;
 
         stopPlayback();
 
@@ -1077,7 +1302,8 @@ public class GameController {
 
     public void reset() {
 
-        if (playbackControl.isDisposed()) {
+        if (playbackControl.isDisposed()
+                || completionPending) {
 
             return;
         }
@@ -1085,6 +1311,8 @@ public class GameController {
         dismissEndOverlay();
 
         endScreenNotified = false;
+
+        completionPending = false;
 
         int previousScore =
                 game.getScorePoints();
@@ -1098,6 +1326,8 @@ public class GameController {
         placementExhausted = false;
 
         adventureCompletionNotified = false;
+
+        leaderboardSession.reset();
 
         game.resetScore();
 
@@ -1120,9 +1350,6 @@ public class GameController {
                 obstacle,
                 randomSource
         );
-
-        // F06 - Clear all effects and restore
-        // the new snake's base settings.
 
         powerUpContext.clear();
 
@@ -1163,18 +1390,20 @@ public class GameController {
     // F06 - Power-up effects
     // =====================================================
 
-
     private void powerCoin() {
 
         advancePowerUps();
 
-        coin.applyEffect(powerUpContext);
+        coin.applyEffect(
+                powerUpContext
+        );
 
-        game.addPoints(coin.getPoints());
+        game.addPoints(
+                coin.getPoints()
+        );
 
         updatePowerUpPresentation();
     }
-
 
     private void generatePowerUpObstacles() {
 
