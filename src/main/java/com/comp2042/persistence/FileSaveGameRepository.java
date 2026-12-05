@@ -22,13 +22,10 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Properties;
+import java.util.UUID;
 
 /**
  * F11 - File-based saved game persistence.
- *
- * Adventure and Endless games have independent save slots.
- * Existing saves are replaced only after the new data
- * has been successfully written.
  */
 public final class FileSaveGameRepository
         implements SaveGameRepository {
@@ -42,14 +39,15 @@ public final class FileSaveGameRepository
     private static final String ENDLESS_FILE =
             "endless-save.properties";
 
+    private static final String COMPLETED_DIRECTORY =
+            "completed-sessions";
+
     private static final int MAX_FILE_BYTES =
             1_048_576;
 
     private final Path directory;
 
-    // =====================================================
-    // Constructors
-    // =====================================================
+    private final CompletedSessionStore completedSessions;
 
     public FileSaveGameRepository() {
 
@@ -70,6 +68,13 @@ public final class FileSaveGameRepository
                         )
                         .toAbsolutePath()
                         .normalize();
+
+        completedSessions =
+                new CompletedSessionStore(
+                        this.directory.resolve(
+                                COMPLETED_DIRECTORY
+                        )
+                );
     }
 
     public Path getDirectory() {
@@ -92,11 +97,11 @@ public final class FileSaveGameRepository
     }
 
     // =====================================================
-    // Check save availability
+    // Save availability
     // =====================================================
 
     @Override
-    public boolean exists(GameMode mode)
+    public synchronized boolean exists(GameMode mode)
             throws IOException {
 
         Path file = getFilePath(mode);
@@ -126,7 +131,11 @@ public final class FileSaveGameRepository
     }
 
     // =====================================================
-    // Load saved game
+    // Read saved gameplay
+    //
+    // The repository reads stored snapshots.
+    // SaveGameService determines whether the session
+    // is eligible to be resumed.
     // =====================================================
 
     @Override
@@ -156,8 +165,7 @@ public final class FileSaveGameRepository
             );
         }
 
-        Properties properties =
-                new Properties();
+        Properties properties = new Properties();
 
         try (Reader reader =
                      new InputStreamReader(
@@ -201,8 +209,14 @@ public final class FileSaveGameRepository
                 "Saved game must not be null"
         );
 
-        // Validate and encode before modifying
-        // any existing files.
+        // F11 - Completed sessions cannot be saved again.
+
+        if (isCompleted(savedGame.sessionId())) {
+
+            throw new IOException(
+                    "Completed gameplay cannot be saved again"
+            );
+        }
 
         Properties properties =
                 SaveGameCodec.encode(savedGame);
@@ -280,7 +294,7 @@ public final class FileSaveGameRepository
     }
 
     // =====================================================
-    // Delete saved game
+    // Delete saved gameplay
     // =====================================================
 
     @Override
@@ -295,5 +309,23 @@ public final class FileSaveGameRepository
         return Files.deleteIfExists(
                 getFilePath(mode)
         );
+    }
+
+    // =====================================================
+    // F11 - Completed session protection
+    // =====================================================
+
+    @Override
+    public synchronized boolean isCompleted(UUID sessionId)
+            throws IOException {
+
+        return completedSessions.isCompleted(sessionId);
+    }
+
+    @Override
+    public synchronized boolean claimCompletion(UUID sessionId)
+            throws IOException {
+
+        return completedSessions.claimCompletion(sessionId);
     }
 }

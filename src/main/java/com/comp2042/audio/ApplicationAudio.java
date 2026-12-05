@@ -1,4 +1,3 @@
-
 package com.comp2042.audio;
 
 import com.comp2042.event.GameEventType;
@@ -11,7 +10,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * F10 - Application-wide audio lifecycle management.
+ * F10 / F11 - Application-wide audio lifecycle management.
  */
 public final class ApplicationAudio implements AutoCloseable {
 
@@ -68,7 +67,7 @@ public final class ApplicationAudio implements AutoCloseable {
     }
 
     // =====================================================
-    // Persistent audio settings
+    // Persistent settings
     // =====================================================
 
     public void saveSettings(
@@ -82,9 +81,6 @@ public final class ApplicationAudio implements AutoCloseable {
                     "Application audio is closed"
             );
         }
-
-        // Save first so that a failed save does not
-        // silently change the committed preferences.
 
         repository.save(settings);
 
@@ -123,8 +119,28 @@ public final class ApplicationAudio implements AutoCloseable {
         });
     }
 
-    public void onGameplayEvent(
-            GameEventType type) {
+    // =====================================================
+    // F11 - Loaded gameplay starts silently
+    // =====================================================
+
+    /**
+     * Called when a saved game has been successfully
+     * restored in the paused state.
+     *
+     * Gameplay music begins only after the player resumes.
+     */
+    public void showLoadedGameplayPaused() {
+
+        runSafely(manager::stopMusic);
+
+        runSafely(manager::stopEffects);
+    }
+
+    // =====================================================
+    // Gameplay lifecycle events
+    // =====================================================
+
+    public void onGameplayEvent(GameEventType type) {
 
         Objects.requireNonNull(type);
 
@@ -154,8 +170,7 @@ public final class ApplicationAudio implements AutoCloseable {
                     runSafely(this::stopGameplayMusic);
 
             default -> {
-                // Presentation and scoring events
-                // do not change background music.
+                // Other events do not change music.
             }
         }
     }
@@ -170,9 +185,6 @@ public final class ApplicationAudio implements AutoCloseable {
     }
 
     private void stopGameplayMusic() {
-
-        // An old gameplay session must not stop
-        // music that has already switched to the menu.
 
         if (isGameplayTrackSelected()) {
 
