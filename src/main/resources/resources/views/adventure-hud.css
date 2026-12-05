@@ -1,0 +1,35 @@
+/* F07 - Adventure Objective HUD */
+
+.adventure-hud {
+    -fx-padding: 2px 0;
+    -fx-font-family: "Arial";
+}
+
+.adventure-level-label {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #174e1c;
+}
+
+.adventure-objective-label {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #174e1c;
+}
+
+.adventure-objective-progress {
+    -fx-pref-height: 7px;
+}
+
+.adventure-objective-progress > .track {
+    -fx-background-color: #dcebd7;
+    -fx-background-radius: 5px;
+    -fx-padding: 0;
+}
+
+.adventure-objective-progress > .bar {
+    -fx-background-color: #399c27;
+    -fx-background-insets: 0;
+    -fx-background-radius: 5px;
+    -fx-padding: 0;
+}

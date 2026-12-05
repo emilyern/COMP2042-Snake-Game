@@ -79,6 +79,9 @@ public final class GameResources {
     public static final String LEVEL_SELECTION_STYLESHEET =
             VIEW_ROOT + "level-selection.css";
 
+    public static final String ADVENTURE_HUD_STYLESHEET =
+            VIEW_ROOT + "adventure-hud.css";
+
     private GameResources() {
     }
 }
