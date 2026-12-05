@@ -10,6 +10,7 @@ import com.comp2042.model.Game;
 import com.comp2042.model.GameState;
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.Snake;
+import com.comp2042.model.AdventureBoardSetup;
 
 import com.comp2042.model.powerup.Coin;
 import com.comp2042.model.powerup.CoinFactory;
@@ -726,7 +727,12 @@ public class GameController {
 
         placementExhausted = false;
 
-        obstacle.reset();
+        game.resetScore();
+
+        AdventureBoardSetup.initialise(
+                game,
+                obstacle
+        );
 
         snake = new Snake(
                 game.getWidth(),

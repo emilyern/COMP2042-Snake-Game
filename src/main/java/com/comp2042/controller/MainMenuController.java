@@ -10,6 +10,7 @@ import com.comp2042.model.GameConfig;
 import com.comp2042.model.GameMode;
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.Snake;
+import com.comp2042.model.AdventureBoardSetup;
 
 import com.comp2042.model.powerup.Coin;
 
@@ -337,6 +338,11 @@ public class MainMenuController {
                         game.getHeight(),
                         randomSource
                 );
+
+        AdventureBoardSetup.initialise(
+                game,
+                obstacle
+        );
 
         Snake snake =
                 new Snake(
