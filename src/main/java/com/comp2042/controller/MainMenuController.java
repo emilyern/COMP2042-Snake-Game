@@ -6,6 +6,9 @@ import com.comp2042.app.SceneNavigator;
 import com.comp2042.app.ViewManager;
 import com.comp2042.app.WindowAppearance;
 
+import com.comp2042.audio.AudioManager;
+import com.comp2042.audio.JavaFxAudioService;
+
 import com.comp2042.event.GameEventType;
 
 import com.comp2042.model.AdventureBoardSetup;
@@ -58,8 +61,6 @@ public class MainMenuController {
     private static final Logger LOGGER =
             GameLogger.getLogger(MainMenuController.class);
 
-    // Standard menu content dimensions.
-
     private static final double MENU_WIDTH = 760.0;
 
     private static final double MENU_HEIGHT = 700.0;
@@ -77,6 +78,13 @@ public class MainMenuController {
     private final LeaderboardService leaderboardService =
             new LeaderboardService(
                     new FileLeaderboardRepository()
+            );
+
+    // F10 - Shared audio manager.
+
+    private final AudioManager audioManager =
+            new AudioManager(
+                    new JavaFxAudioService()
             );
 
     private final MenuActions menuActions =
@@ -289,9 +297,7 @@ public class MainMenuController {
         }
 
         LevelConfig level =
-                LevelRepository.getLevel(
-                        levelNumber
-                );
+                LevelRepository.getLevel(levelNumber);
 
         GameConfig config =
                 GameConfig.forAdventureLevel(level);
@@ -386,7 +392,6 @@ public class MainMenuController {
                 );
 
         instructionsController.configure(
-
                 () -> showMenuScene(mainMenuScene)
         );
 
@@ -437,11 +442,12 @@ public class MainMenuController {
 
         Objects.requireNonNull(stylesheet);
 
-        Scene scene = new Scene(
-                root,
-                MENU_WIDTH,
-                MENU_HEIGHT
-        );
+        Scene scene =
+                new Scene(
+                        root,
+                        MENU_WIDTH,
+                        MENU_HEIGHT
+                );
 
         scene.getStylesheets().add(
                 ResourceLoader.requireUrl(
@@ -516,9 +522,6 @@ public class MainMenuController {
 
         primaryStage.setResizable(false);
 
-        // Preserve the existing window size and position.
-        // Do not call sizeToScene() during navigation.
-
         bounds.applyTo(primaryStage);
     }
 
@@ -547,9 +550,6 @@ public class MainMenuController {
 
         Stage primaryStage =
                 viewManager.getPrimaryStage();
-
-        // Capture the main menu window dimensions before
-        // opening the separate gameplay stage.
 
         WindowBounds menuBounds =
                 WindowBounds.capture(primaryStage);
@@ -580,9 +580,6 @@ public class MainMenuController {
 
         gameStage.setScene(gameScene);
 
-        // Keep gameplay at the same normal window size
-        // as the main menu.
-
         gameStage.setResizable(false);
 
         menuBounds.applyTo(gameStage);
@@ -590,9 +587,6 @@ public class MainMenuController {
         navigator.showGame(() -> {
 
             gameStage.show();
-
-            // Preserve dimensions after JavaFX completes
-            // the initial stage display.
 
             menuBounds.applyTo(gameStage);
         });
@@ -705,12 +699,18 @@ public class MainMenuController {
                 gameScene
         );
 
-        // F09 - Install category-specific high score HUD.
+        // F09 - Category-specific high score HUD.
 
         installHighScoreHud(
                 gameScene,
                 game,
                 controller
+        );
+
+        // F10 - Install gameplay sound effects.
+
+        controller.installGameplayAudio(
+                audioManager
         );
 
         // F07 - Adventure-specific functionality.
@@ -737,26 +737,19 @@ public class MainMenuController {
                     ).toExternalForm()
             );
 
-            adventureHud.attachTo(
-                    gameScene
-            );
+            adventureHud.attachTo(gameScene);
 
             controller.subscribe(
-
                     GameEventType.PRESENTATION_UPDATED,
-
                     event -> adventureHud.update()
             );
 
             controller.subscribe(
-
                     GameEventType.GAME_RESET,
-
                     event -> adventureHud.update()
             );
 
             controller.setAdventureCompletionAction(
-
                     () -> handleAdventureCompletion(
                             level,
                             game,
@@ -796,18 +789,14 @@ public class MainMenuController {
                     );
 
                     controller.subscribe(
-
                             GameEventType.SCORE_CHANGED,
-
                             event -> highScoreHud.update(
                                     game.getScorePoints()
                             )
                     );
 
                     controller.subscribe(
-
                             GameEventType.GAME_RESET,
-
                             event -> highScoreHud.reload(
                                     game.getScorePoints()
                             )
