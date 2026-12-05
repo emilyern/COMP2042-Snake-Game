@@ -1,7 +1,11 @@
+
 package com.comp2042.model;
 
+import com.comp2042.model.level.LevelConfig;
+import com.comp2042.model.level.LevelRepository;
 import com.comp2042.model.powerup.CoinType;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -18,18 +22,15 @@ public final class GameInstructions {
             String imagePath) {
 
         public Entry(String title, String description) {
-
             this(title, description, null);
         }
     }
 
     public static InstructionTopic defaultTopic() {
-
         return InstructionTopic.CONTROLS;
     }
 
-    public static List<Entry> getEntries(
-            InstructionTopic topic) {
+    public static List<Entry> getEntries(InstructionTopic topic) {
 
         Objects.requireNonNull(
                 topic,
@@ -37,13 +38,9 @@ public final class GameInstructions {
         );
 
         return switch (topic) {
-
             case CONTROLS -> controls();
-
             case GAME_MODES -> gameModes();
-
             case POWER_UPS -> powerUps();
-
             case RULES -> rules();
         };
     }
@@ -94,39 +91,130 @@ public final class GameInstructions {
 
     private static List<Entry> gameModes() {
 
-        return List.of(
+        List<Entry> entries = new ArrayList<>();
 
+        // F07 - Adventure Mode overview.
+        entries.add(
                 new Entry(
                         "Adventure Mode",
-                        "Collect "
-                                + GameConfig.DEFAULT_ADVENTURE_TARGET
-                                + " coins to complete the current challenge."
-                ),
+                        "Complete progressive levels by collecting "
+                                + "the required number of coins. "
+                                + "Begin with the first level and unlock "
+                                + "the remaining levels through successful "
+                                + "completion."
+                )
+        );
 
+        // F07 - Generate instructions from level definitions.
+        entries.addAll(adventureLevelEntries());
+
+        entries.add(
+                new Entry(
+                        "Level Progression",
+                        "Complete the current level to unlock the next level. "
+                                + "Unlocked levels can be selected from "
+                                + "the Adventure level selection screen."
+                )
+        );
+
+        entries.add(
+                new Entry(
+                        "Coin Objectives",
+                        "Every collected coin counts as one coin towards "
+                                + "the level objective, regardless of its "
+                                + "score value or power-up effect."
+                )
+        );
+
+        entries.add(
+                new Entry(
+                        "Level Completion",
+                        "Collect the required number of coins to display "
+                                + "the YOU WIN! screen. Continue to the next "
+                                + "level or return to the main menu."
+                )
+        );
+
+        entries.add(
+                new Entry(
+                        "Adventure Completion",
+                        "Complete the final level to finish Adventure Mode."
+                )
+        );
+
+        // Existing Endless Mode instructions.
+        entries.add(
                 new Entry(
                         "Endless Mode",
                         "Survive as long as possible and achieve "
                                 + "the highest possible score. "
                                 + "Gameplay ends after a collision "
                                 + "or when no growth space remains."
-                ),
-
-                difficultyEntry(
-                        "Easy",
-                        Difficulty.EASY
-                ),
-
-                difficultyEntry(
-                        "Normal",
-                        Difficulty.NORMAL
-                ),
-
-                difficultyEntry(
-                        "Hard",
-                        Difficulty.HARD
                 )
         );
+
+        entries.add(
+                difficultyEntry("Easy", Difficulty.EASY)
+        );
+
+        entries.add(
+                difficultyEntry("Normal", Difficulty.NORMAL)
+        );
+
+        entries.add(
+                difficultyEntry("Hard", Difficulty.HARD)
+        );
+
+        return List.copyOf(entries);
     }
+
+    // =====================================================
+    // Adventure level instructions
+    // =====================================================
+
+    // F07 - Use the repository as the source of level data.
+    private static List<Entry> adventureLevelEntries() {
+
+        List<Entry> entries = new ArrayList<>();
+
+        int levelNumber = 1;
+
+        while (true) {
+
+            LevelConfig level =
+                    LevelRepository.getLevel(levelNumber);
+
+            entries.add(adventureLevelEntry(level));
+
+            if (LevelRepository.isFinalLevel(levelNumber)) {
+                break;
+            }
+
+            levelNumber++;
+        }
+
+        return List.copyOf(entries);
+    }
+
+    private static Entry adventureLevelEntry(LevelConfig level) {
+
+        String title =
+                "Level "
+                        + level.levelNumber()
+                        + " - "
+                        + level.name();
+
+        String description =
+                "Collect "
+                        + level.coinTarget()
+                        + " coins to complete this level.";
+
+        return new Entry(title, description);
+    }
+
+    // =====================================================
+    // Endless difficulty instructions
+    // =====================================================
 
     private static Entry difficultyEntry(
             String title,
@@ -143,10 +231,7 @@ public final class GameInstructions {
                         + " moves per second. "
                         + borderDescription;
 
-        return new Entry(
-                title,
-                description
-        );
+        return new Entry(title, description);
     }
 
     // =====================================================
@@ -218,7 +303,9 @@ public final class GameInstructions {
                 new Entry(
                         "Collect Coins",
                         "Collect coins to increase your score "
-                                + "and grow the snake."
+                                + "and grow the snake. In Adventure Mode, "
+                                + "each collected coin contributes one "
+                                + "towards the current level objective."
                 ),
 
                 new Entry(
@@ -247,7 +334,8 @@ public final class GameInstructions {
                 new Entry(
                         "Adventure Completion",
                         "Complete the required coin objective "
-                                + "to win the current challenge."
+                                + "to win the current level. Complete "
+                                + "the final level to finish Adventure Mode."
                 ),
 
                 new Entry(
