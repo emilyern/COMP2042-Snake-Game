@@ -35,6 +35,7 @@ import com.comp2042.util.ResourceLoader;
 
 import com.comp2042.view.AdventureHud;
 import com.comp2042.view.AdventureWinDialog;
+import com.comp2042.view.AudioSettingsView;
 import com.comp2042.view.GameView;
 import com.comp2042.view.HighScoreHud;
 import com.comp2042.view.LeaderboardView;
@@ -79,8 +80,7 @@ public class MainMenuController {
                     new FileLeaderboardRepository()
             );
 
-    // F10 - Use application-wide audio ownership.
-    // May be null during isolated FXML resource tests.
+    // F10 - Application-wide audio ownership.
 
     private final ApplicationAudio applicationAudio =
             Main.getApplicationAudio();
@@ -522,9 +522,6 @@ public class MainMenuController {
 
         bounds.applyTo(primaryStage);
 
-        // F10 - Continue menu music without restarting
-        // the track during navigation.
-
         playMenuMusic();
     }
 
@@ -600,9 +597,6 @@ public class MainMenuController {
             gameStage.show();
 
             menuBounds.applyTo(gameStage);
-
-            // F10 - Switch from menu music to
-            // gameplay music when the game appears.
 
             if (applicationAudio != null) {
 
@@ -713,13 +707,13 @@ public class MainMenuController {
                 controller::handle
         );
 
-        // F01 - Install pause controls.
+        // F01 - Pause controls.
 
         controller.installPauseControls(
                 gameScene
         );
 
-        // F09 - Category-specific high score HUD.
+        // F09 - High score HUD.
 
         installHighScoreHud(
                 gameScene,
@@ -727,7 +721,7 @@ public class MainMenuController {
                 controller
         );
 
-        // F10 - Gameplay effects and music lifecycle.
+        // F10 - Gameplay audio.
 
         installGameplayAudio(controller);
 
@@ -799,8 +793,6 @@ public class MainMenuController {
                 applicationAudio.getManager()
         );
 
-        // Respond to existing gameplay lifecycle events.
-
         GameEventType[] musicEvents = {
 
                 GameEventType.GAME_STARTED,
@@ -836,9 +828,6 @@ public class MainMenuController {
         navigator.showMainMenu(
                 gameStage::close
         );
-
-        // Restore menu music after the game session
-        // has been closed and disposed.
 
         playMenuMusic();
     }
@@ -965,62 +954,58 @@ public class MainMenuController {
     }
 
     // =====================================================
-    // Current game settings
+    // F10 - Dedicated audio settings page
     // =====================================================
 
     private void showSettings() {
 
-        GameConfig config =
-                GameConfig.defaults();
+        Stage primaryStage =
+                viewManager.getPrimaryStage();
 
-        String settings = """
-                Board Size: %d x %d
+        if (applicationAudio == null) {
 
-                Power-ups: %s
+            Alert alert =
+                    new Alert(
+                            Alert.AlertType.WARNING
+                    );
 
-                Adventure Mode uses level-specific
-                gameplay configurations.
+            alert.initOwner(primaryStage);
 
-                Endless Mode difficulty is selected
-                before starting gameplay.
-                """.formatted(
-                config.getWidth(),
-                config.getHeight(),
-                config.isPowerUp()
-                        ? "Enabled"
-                        : "Disabled"
-        );
+            alert.setTitle(
+                    "Settings unavailable"
+            );
 
-        showInformation(
-                "Settings",
-                "Current Game Settings",
-                settings
-        );
-    }
+            alert.setHeaderText(
+                    "Audio settings are unavailable"
+            );
 
-    private void showInformation(
-            String title,
-            String header,
-            String content) {
+            alert.setContentText(
+                    "The audio system has not been initialised."
+            );
 
-        Alert alert =
-                new Alert(
-                        Alert.AlertType.INFORMATION
+            alert.showAndWait();
+
+            return;
+        }
+
+        Scene mainMenuScene =
+                primaryStage.getScene();
+
+        AudioSettingsView settingsView =
+                new AudioSettingsView(
+                        applicationAudio,
+                        () -> showMenuScene(mainMenuScene)
                 );
 
-        alert.initOwner(
-                viewManager.getPrimaryStage()
+        Scene settingsScene =
+                settingsView.createScene();
+
+        showMenuScene(settingsScene);
+
+        GameLogger.info(
+                LOGGER,
+                "Audio settings screen opened"
         );
-
-        alert.setTitle(title);
-
-        alert.setHeaderText(header);
-
-        alert.setContentText(content);
-
-        alert.getDialogPane().setPrefWidth(420);
-
-        alert.showAndWait();
     }
 
     public ViewManager getViewManager() {

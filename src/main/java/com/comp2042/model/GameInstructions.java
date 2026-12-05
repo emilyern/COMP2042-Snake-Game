@@ -17,16 +17,12 @@ public final class GameInstructions {
     private GameInstructions() {
     }
 
-    // F03 - Immutable instruction entry.
-
     public record Entry(
             String title,
             String description,
             String imagePath) {
 
-        public Entry(
-                String title,
-                String description) {
+        public Entry(String title, String description) {
 
             this(title, description, null);
         }
@@ -53,7 +49,7 @@ public final class GameInstructions {
 
             case POWER_UPS -> powerUps();
 
-            case RULES -> rulesWithLeaderboard();
+            case RULES -> rulesWithAudio();
         };
     }
 
@@ -117,8 +113,6 @@ public final class GameInstructions {
 
         List<Entry> entries = new ArrayList<>();
 
-        // F07 - Adventure Mode overview.
-
         entries.add(
                 new Entry(
                         "Adventure Mode",
@@ -130,11 +124,7 @@ public final class GameInstructions {
                 )
         );
 
-        // F07 - Generate instructions from level definitions.
-
-        entries.addAll(
-                adventureLevelEntries()
-        );
+        entries.addAll(adventureLevelEntries());
 
         entries.add(
                 new Entry(
@@ -177,8 +167,6 @@ public final class GameInstructions {
                 )
         );
 
-        // F04 - Adventure defeat instructions.
-
         entries.add(
                 new Entry(
                         "Adventure Game Over",
@@ -194,8 +182,6 @@ public final class GameInstructions {
                 )
         );
 
-        // F15 - Endless Mode overview.
-
         entries.add(
                 new Entry(
                         "Endless Mode",
@@ -206,8 +192,6 @@ public final class GameInstructions {
                                 + "remains."
                 )
         );
-
-        // F04 - Endless defeat instructions.
 
         entries.add(
                 new Entry(
@@ -233,27 +217,16 @@ public final class GameInstructions {
                 )
         );
 
-        // F05 - Difficulty descriptions.
-
         entries.add(
-                difficultyEntry(
-                        "Easy",
-                        Difficulty.EASY
-                )
+                difficultyEntry("Easy", Difficulty.EASY)
         );
 
         entries.add(
-                difficultyEntry(
-                        "Normal",
-                        Difficulty.NORMAL
-                )
+                difficultyEntry("Normal", Difficulty.NORMAL)
         );
 
         entries.add(
-                difficultyEntry(
-                        "Hard",
-                        Difficulty.HARD
-                )
+                difficultyEntry("Hard", Difficulty.HARD)
         );
 
         return List.copyOf(entries);
@@ -265,24 +238,18 @@ public final class GameInstructions {
 
     private static List<Entry> adventureLevelEntries() {
 
-        List<Entry> entries =
-                new ArrayList<>();
+        List<Entry> entries = new ArrayList<>();
 
         int levelNumber = 1;
 
         while (true) {
 
             LevelConfig level =
-                    LevelRepository.getLevel(
-                            levelNumber
-                    );
+                    LevelRepository.getLevel(levelNumber);
 
-            entries.add(
-                    adventureLevelEntry(level)
-            );
+            entries.add(adventureLevelEntry(level));
 
-            if (LevelRepository.isFinalLevel(
-                    levelNumber)) {
+            if (LevelRepository.isFinalLevel(levelNumber)) {
 
                 break;
             }
@@ -307,10 +274,7 @@ public final class GameInstructions {
                         + level.coinTarget()
                         + " coins to complete this level.";
 
-        return new Entry(
-                title,
-                description
-        );
+        return new Entry(title, description);
     }
 
     // =====================================================
@@ -332,10 +296,7 @@ public final class GameInstructions {
                         + " moves per second. "
                         + borderDescription;
 
-        return new Entry(
-                title,
-                description
-        );
+        return new Entry(title, description);
     }
 
     // =====================================================
@@ -345,9 +306,7 @@ public final class GameInstructions {
     private static List<Entry> powerUps() {
 
         return Arrays.stream(CoinType.values())
-
                 .map(GameInstructions::coinEntry)
-
                 .toList();
     }
 
@@ -499,9 +458,6 @@ public final class GameInstructions {
                                 + "coin objective results in victory."
                 ),
 
-                // F04 - End screen behaviour.
-                // Include all final gameplay statistics.
-
                 new Entry(
                         "Game Over Screen",
                         "A fatal collision displays the GAME OVER "
@@ -535,8 +491,6 @@ public final class GameInstructions {
                                 + "Enter or Space to activate "
                                 + "the focused button."
                 ),
-
-                // F06 - Timed power-up rules.
 
                 new Entry(
                         "Power-Up Timing",
@@ -609,10 +563,7 @@ public final class GameInstructions {
 
     private static List<Entry> rulesWithLeaderboard() {
 
-        List<Entry> entries =
-                new ArrayList<>(rules());
-
-        // High score HUD.
+        List<Entry> entries = new ArrayList<>(rules());
 
         entries.add(
                 new Entry(
@@ -625,8 +576,6 @@ public final class GameInstructions {
                 )
         );
 
-        // Leaderboard navigation.
-
         entries.add(
                 new Entry(
                         "Leaderboard",
@@ -637,8 +586,6 @@ public final class GameInstructions {
                                 + "and Endless difficulty."
                 )
         );
-
-        // Ranking rules.
 
         entries.add(
                 new Entry(
@@ -651,8 +598,6 @@ public final class GameInstructions {
                                 + "priority."
                 )
         );
-
-        // Player name and score submission.
 
         entries.add(
                 new Entry(
@@ -669,8 +614,6 @@ public final class GameInstructions {
                 )
         );
 
-        // Local persistence.
-
         entries.add(
                 new Entry(
                         "Saved Leaderboard Records",
@@ -681,6 +624,96 @@ public final class GameInstructions {
                                 + "Adventure levels and Endless "
                                 + "difficulties maintain separate "
                                 + "rankings."
+                )
+        );
+
+        return List.copyOf(entries);
+    }
+
+    // =====================================================
+    // F10 - Sound system instructions
+    // =====================================================
+
+    private static List<Entry> rulesWithAudio() {
+
+        List<Entry> entries =
+                new ArrayList<>(rulesWithLeaderboard());
+
+        entries.add(
+                new Entry(
+                        "Background Music",
+                        "The main menu and gameplay use separate "
+                                + "looping background music tracks. "
+                                + "Menu music continues when navigating "
+                                + "between menu pages. Gameplay music "
+                                + "starts when entering a game."
+                )
+        );
+
+        entries.add(
+                new Entry(
+                        "Sound Effects",
+                        "Normal coins, Gold Coins, special coins, "
+                                + "shield protection, menu interactions, "
+                                + "Game Over and Victory have sound "
+                                + "effects. Audio feedback does not "
+                                + "change the gameplay rules."
+                )
+        );
+
+        entries.add(
+                new Entry(
+                        "High Score Sound",
+                        "A special sound plays the first time your "
+                                + "current score exceeds the saved "
+                                + "high score during a game session. "
+                                + "The achievement sound does not repeat "
+                                + "for every subsequent score increase."
+                )
+        );
+
+        entries.add(
+                new Entry(
+                        "Music and Pause",
+                        "Press P to pause gameplay and background "
+                                + "music. Resuming gameplay continues "
+                                + "the music. Game Over and Victory "
+                                + "stop gameplay music before playing "
+                                + "the corresponding outcome sound."
+                )
+        );
+
+        entries.add(
+                new Entry(
+                        "Audio Settings",
+                        "Select Settings from the main menu to "
+                                + "enable or disable background music "
+                                + "and sound effects independently. "
+                                + "Adjust each volume slider from "
+                                + "0% to 100%."
+                )
+        );
+
+        entries.add(
+                new Entry(
+                        "Save Audio Preferences",
+                        "Select Save Settings to apply and store "
+                                + "your audio preferences locally. "
+                                + "Saved preferences remain available "
+                                + "after closing and reopening the game. "
+                                + "Back to Main Menu or ESC discards "
+                                + "unsaved changes."
+                )
+        );
+
+        entries.add(
+                new Entry(
+                        "Restore Audio Defaults",
+                        "Select Restore Defaults to enable both "
+                                + "audio channels and restore music "
+                                + "volume to 50% and sound effects "
+                                + "volume to 70%. Select Save Settings "
+                                + "to apply the default configuration."
                 )
         );
 
