@@ -4,6 +4,7 @@ package com.comp2042.model.powerup;
 import com.comp2042.model.GridPoint;
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.Snake;
+import com.comp2042.model.save.CoinSnapshot;
 
 import com.comp2042.util.DefaultRandomSource;
 import com.comp2042.util.PlacementFinder;
@@ -99,6 +100,14 @@ public class Coin {
         ).orElseThrow(
                 NoAvailablePositionException::new
         );
+    }
+
+    /** Restores the exact coin position and metadata without random placement. */
+    public Coin(CoinSnapshot snapshot) {
+        Objects.requireNonNull(snapshot);
+        this.pos = snapshot.position();
+        this.type = snapshot.type();
+        this.image = ResourceLoader.loadImage(type.getImagePath());
     }
 
     public GridPoint getPos() {

@@ -1,4 +1,3 @@
-
 package com.comp2042.controller;
 
 import com.comp2042.app.Main;
@@ -19,12 +18,14 @@ import com.comp2042.model.Snake;
 
 import com.comp2042.model.leaderboard.LeaderboardService;
 
+import com.comp2042.model.level.AdventureProgressService;
 import com.comp2042.model.level.LevelConfig;
 import com.comp2042.model.level.LevelProgression;
 import com.comp2042.model.level.LevelRepository;
 
 import com.comp2042.model.powerup.Coin;
 
+import com.comp2042.persistence.FileAdventureProgressRepository;
 import com.comp2042.persistence.FileLeaderboardRepository;
 
 import com.comp2042.util.DefaultRandomSource;
@@ -41,7 +42,6 @@ import com.comp2042.view.HighScoreHud;
 import com.comp2042.view.LeaderboardView;
 
 import javafx.application.Platform;
-
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 
@@ -50,6 +50,12 @@ import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 
 import javafx.stage.Stage;
+
+import com.comp2042.model.BoardStateRestorer;
+import com.comp2042.model.save.SavedGame;
+import com.comp2042.model.save.SaveGameService;
+import com.comp2042.persistence.FileSaveGameRepository;
+import com.comp2042.view.SavedGameView;
 
 import java.io.IOException;
 import java.time.Clock;
@@ -68,10 +74,20 @@ public class MainMenuController {
     private final ViewManager viewManager =
             Main.getViewManager();
 
-    // F07 - Shared Adventure progression.
+    // F11 - Persistent Adventure progression.
+
+    private final AdventureProgressService adventureProgressService =
+            new AdventureProgressService(
+                    new FileAdventureProgressRepository()
+            );
 
     private final LevelProgression levelProgression =
-            new LevelProgression();
+            adventureProgressService.getProgression();
+
+    private final SaveGameService saveGameService =
+            new SaveGameService(new FileSaveGameRepository());
+
+    private boolean progressLoadWarningShown;
 
     // F09 - Shared leaderboard service.
 
@@ -112,6 +128,27 @@ public class MainMenuController {
     public void handleSettings() {
 
         menuActions.showSettings();
+    }
+
+    @FXML
+    public void handleContinueGame() {
+        Scene mainMenu = viewManager.getPrimaryStage().getScene();
+        SavedGameView savedGameView = new SavedGameView(saveGameService,
+                saved -> {
+                    GameConfig config = BoardStateRestorer.restoreConfiguration(saved.snapshot().configuration());
+                    if (saved.mode() == GameMode.ADVENTURE && !levelProgression.isUnlocked(saved.levelNumber())) {
+                        throw new IOException("Saved Adventure level is not unlocked");
+                    }
+                    Runnable reopenLevels = () -> {
+                        showMenuScene(mainMenu);
+                        showGameModes();
+                        Scene modeScene = viewManager.getPrimaryStage().getScene();
+                        showLevelSelection(modeScene, () -> showMenuScene(mainMenu));
+                    };
+                    startGame(config, saved.mode() == GameMode.ADVENTURE ? reopenLevels : null,
+                            saved, mainMenu);
+                }, () -> showMenuScene(mainMenu));
+        showMenuScene(savedGameView.createScene());
     }
 
     @FXML
@@ -213,7 +250,7 @@ public class MainMenuController {
     }
 
     // =====================================================
-    // F07 - Adventure level selection
+    // F07 / F11 - Adventure level selection
     // =====================================================
 
     private void showLevelSelection(
@@ -267,10 +304,70 @@ public class MainMenuController {
 
         showMenuScene(levelScene);
 
+        showProgressLoadWarningIfRequired();
+
         GameLogger.info(
                 LOGGER,
                 "Adventure level selection opened"
         );
+    }
+
+    // =====================================================
+    // F11 - Progress loading failure notification
+    // =====================================================
+
+    private void showProgressLoadWarningIfRequired() {
+
+        if (progressLoadWarningShown) {
+
+            return;
+        }
+
+        adventureProgressService.getLoadFailure()
+                .ifPresent(exception -> {
+
+                    progressLoadWarningShown = true;
+
+                    GameLogger.warning(
+                            LOGGER,
+                            "Unable to restore Adventure progression",
+                            exception
+                    );
+
+                    showProgressWarning(
+                            viewManager.getPrimaryStage(),
+                            "Adventure progress unavailable",
+                            "Your previous Adventure progress "
+                                    + "could not be loaded. "
+                                    + "You can continue playing, "
+                                    + "but new level progression "
+                                    + "will not be saved during "
+                                    + "this application session. "
+                                    + "The original progress file "
+                                    + "has not been overwritten."
+                    );
+                });
+    }
+
+    private void showProgressWarning(
+            Stage owner,
+            String header,
+            String content) {
+
+        Alert alert =
+                new Alert(Alert.AlertType.WARNING);
+
+        alert.initOwner(owner);
+
+        alert.setTitle("Adventure Progress");
+
+        alert.setHeaderText(header);
+
+        alert.setContentText(content);
+
+        alert.getDialogPane().setPrefWidth(420);
+
+        alert.showAndWait();
     }
 
     // =====================================================
@@ -363,9 +460,7 @@ public class MainMenuController {
     private void showInstructions() {
 
         Scene mainMenuScene =
-                viewManager
-                        .getPrimaryStage()
-                        .getScene();
+                viewManager.getPrimaryStage().getScene();
 
         FXMLLoader loader =
                 new FXMLLoader(
@@ -428,10 +523,6 @@ public class MainMenuController {
         }
     }
 
-    // =====================================================
-    // Shared menu scene construction
-    // =====================================================
-
     private Scene createMenuScene(
             Parent root,
             String stylesheet) {
@@ -478,14 +569,12 @@ public class MainMenuController {
 
         private void applyTo(Stage stage) {
 
-            if (Double.isFinite(width)
-                    && width > 0) {
+            if (Double.isFinite(width) && width > 0) {
 
                 stage.setWidth(width);
             }
 
-            if (Double.isFinite(height)
-                    && height > 0) {
+            if (Double.isFinite(height) && height > 0) {
 
                 stage.setHeight(height);
             }
@@ -546,6 +635,11 @@ public class MainMenuController {
             GameConfig config,
             Runnable reopenLevelSelection) {
 
+        startGame(config, reopenLevelSelection, null, viewManager.getPrimaryStage().getScene());
+    }
+
+    private void startGame(GameConfig config, Runnable reopenLevelSelection,
+                           SavedGame saved, Scene mainMenuScene) {
         Objects.requireNonNull(config);
 
         if (config.getLevelConfig().isPresent()) {
@@ -583,9 +677,12 @@ public class MainMenuController {
                         gameStage,
                         navigator,
                         config,
-                        reopenLevelSelection
+                        reopenLevelSelection,
+                        saved
                 );
 
+        // Do not navigate away from the Continue page until restoration succeeds.
+        if (saved != null) primaryStage.setScene(mainMenuScene);
         gameStage.setScene(gameScene);
 
         gameStage.setResizable(false);
@@ -600,15 +697,15 @@ public class MainMenuController {
 
             if (applicationAudio != null) {
 
-                applicationAudio.showGameplay();
+                if (saved == null) applicationAudio.showGameplay();
+                else applicationAudio.showLoadedGameplayPaused();
             }
         });
 
         if (config.getLevelConfig().isPresent()) {
 
             LevelConfig level =
-                    config.getLevelConfig()
-                            .orElseThrow();
+                    config.getLevelConfig().orElseThrow();
 
             GameLogger.info(
                     LOGGER,
@@ -640,36 +737,35 @@ public class MainMenuController {
             Stage gameStage,
             SceneNavigator navigator,
             GameConfig config,
-            Runnable reopenLevelSelection) {
+            Runnable reopenLevelSelection,
+            SavedGame saved) {
 
-        Game game =
-                new Game(config);
+        Game game = new Game(config);
 
         RandomSource randomSource =
                 new DefaultRandomSource();
 
-        Obstacle obstacle =
-                new Obstacle(
+        Obstacle obstacle = saved != null
+                ? BoardStateRestorer.restoreObstacles(saved.snapshot(), randomSource)
+                : new Obstacle(
                         game.getWidth(),
                         game.getHeight(),
                         randomSource
                 );
 
-        AdventureBoardSetup.initialise(
-                game,
-                obstacle
-        );
+        if (saved == null) AdventureBoardSetup.initialise(game, obstacle);
+        else game.restoreScore(saved.snapshot());
 
-        Snake snake =
-                new Snake(
+        Snake snake = saved != null ? Snake.restore(saved.snapshot(), obstacle)
+                : new Snake(
                         game.getWidth(),
                         game.getHeight(),
                         game.isNoBorder(),
                         obstacle
                 );
 
-        Coin coin =
-                new Coin(
+        Coin coin = saved != null ? new Coin(saved.snapshot().coin())
+                : new Coin(
                         game.getWidth(),
                         game.getHeight(),
                         snake,
@@ -677,8 +773,7 @@ public class MainMenuController {
                         randomSource
                 );
 
-        GameView gameView =
-                new GameView(game);
+        GameView gameView = new GameView(game);
 
         GameController controller =
                 new GameController(
@@ -709,11 +804,10 @@ public class MainMenuController {
 
         // F01 - Pause controls.
 
-        controller.installPauseControls(
-                gameScene
-        );
+        controller.installSaveGameService(saveGameService);
+        controller.installPauseControls(gameScene);
 
-        // F09 - High score HUD.
+        // F09 - Category-specific high score HUD.
 
         installHighScoreHud(
                 gameScene,
@@ -774,6 +868,7 @@ public class MainMenuController {
             );
         });
 
+        if (saved != null) controller.restorePausedSession(saved);
         return gameScene;
     }
 
@@ -825,9 +920,7 @@ public class MainMenuController {
             SceneNavigator navigator,
             Stage gameStage) {
 
-        navigator.showMainMenu(
-                gameStage::close
-        );
+        navigator.showMainMenu(gameStage::close);
 
         playMenuMusic();
     }
@@ -873,7 +966,7 @@ public class MainMenuController {
     }
 
     // =====================================================
-    // F07 - Adventure completion and navigation
+    // F07 / F11 - Adventure completion
     // =====================================================
 
     private void handleAdventureCompletion(
@@ -884,12 +977,12 @@ public class MainMenuController {
             SceneNavigator navigator,
             Runnable reopenLevelSelection) {
 
-        int levelNumber =
-                level.levelNumber();
+        int levelNumber = level.levelNumber();
 
-        levelProgression.completeLevel(
-                levelNumber
-        );
+        // F11 - Persist the completed level.
+
+        boolean progressionSaved =
+                completeAndSaveLevel(levelNumber);
 
         int collectedCoins =
                 game.getCollectedCoinCount();
@@ -914,6 +1007,25 @@ public class MainMenuController {
                 );
 
         Platform.runLater(() -> {
+
+            if (!gameStage.isShowing()
+                    || !controller.isCurrentAdventureVictory()) {
+
+                return;
+            }
+
+            if (!progressionSaved) {
+
+                showProgressWarning(
+                        gameStage,
+                        "Progress could not be saved",
+                        "Your level completion is valid. "
+                                + "You can continue playing "
+                                + "unlocked levels, but your "
+                                + "latest progression has not "
+                                + "been saved to disk."
+                );
+            }
 
             if (!gameStage.isShowing()
                     || !controller.isCurrentAdventureVictory()) {
@@ -954,6 +1066,36 @@ public class MainMenuController {
     }
 
     // =====================================================
+    // F11 - Persistent level completion
+    // =====================================================
+
+    private boolean completeAndSaveLevel(int levelNumber) {
+
+        try {
+
+            adventureProgressService.completeLevel(
+                    levelNumber
+            );
+
+            return true;
+
+        } catch (IOException exception) {
+
+            GameLogger.warning(
+                    LOGGER,
+                    "Unable to save Adventure level progression",
+                    exception
+            );
+
+            // The level remains completed in memory.
+            // A storage failure must not prevent victory
+            // or normal level navigation.
+
+            return false;
+        }
+    }
+
+    // =====================================================
     // F10 - Dedicated audio settings page
     // =====================================================
 
@@ -965,15 +1107,11 @@ public class MainMenuController {
         if (applicationAudio == null) {
 
             Alert alert =
-                    new Alert(
-                            Alert.AlertType.WARNING
-                    );
+                    new Alert(Alert.AlertType.WARNING);
 
             alert.initOwner(primaryStage);
 
-            alert.setTitle(
-                    "Settings unavailable"
-            );
+            alert.setTitle("Settings unavailable");
 
             alert.setHeaderText(
                     "Audio settings are unavailable"

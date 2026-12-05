@@ -1,4 +1,3 @@
-
 package com.comp2042.audio;
 
 import com.comp2042.model.powerup.CoinType;
@@ -10,10 +9,10 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * F10 - Converts gameplay events into audio feedback.
+ * F10 / F11 - Gameplay audio feedback.
  *
- * Each instance belongs to one gameplay session.
- * The AudioManager may be shared between sessions.
+ * Restored gameplay can initialise its score baseline
+ * without replaying previously earned achievements.
  */
 public final class AudioEventListener {
 
@@ -106,7 +105,42 @@ public final class AudioEventListener {
 
             highScoreAnnounced = true;
 
-            playSafely(SoundEffect.NEW_HIGH_SCORE);
+            playSafely(
+                    SoundEffect.NEW_HIGH_SCORE
+            );
+        }
+    }
+
+    // =====================================================
+    // F11 - Restore score without playing sound
+    // =====================================================
+
+    public void restoreScoreBaseline(int restoredScore) {
+
+        if (restoredScore < 0) {
+
+            throw new IllegalArgumentException(
+                    "Restored score must not be negative"
+            );
+        }
+
+        if (finished || disposed) {
+
+            throw new IllegalStateException(
+                    "Cannot restore audio state "
+                            + "for an inactive session"
+            );
+        }
+
+        // The restored score may already have exceeded
+        // the currently saved leaderboard high score.
+        // Do not announce that achievement again.
+
+        if (savedHighScore.isPresent()
+                && restoredScore
+                > savedHighScore.getAsInt()) {
+
+            highScoreAnnounced = true;
         }
     }
 
@@ -122,9 +156,6 @@ public final class AudioEventListener {
         }
 
         finished = true;
-
-        // F10 - Stop gameplay music for every outcome,
-        // including coin placement exhaustion.
 
         stopGameplayMusicSafely();
 

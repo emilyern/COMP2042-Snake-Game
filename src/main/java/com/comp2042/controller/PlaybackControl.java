@@ -123,6 +123,15 @@ public class PlaybackControl {
         }
     }
 
+    /** F11 - Prepare restored gameplay without starting playback. */
+    public void restorePaused() {
+        GameState previous = getState();
+        if (!stateMachine.restorePaused()) {
+            throw new IllegalStateException("Only a new session can be restored");
+        }
+        notifyStateChange(previous);
+    }
+
     // B13/R09 - Reset any non-disposed session.
     public void reset() {
 

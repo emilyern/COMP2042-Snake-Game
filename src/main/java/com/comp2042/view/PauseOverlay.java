@@ -17,6 +17,10 @@ public final class PauseOverlay extends StackPane {
             Runnable resumeAction,
             Runnable menuAction) {
 
+        this(resumeAction, menuAction, null);
+    }
+
+    public PauseOverlay(Runnable resumeAction, Runnable menuAction, Button saveButton) {
         Objects.requireNonNull(resumeAction);
         Objects.requireNonNull(menuAction);
 
@@ -86,6 +90,12 @@ public final class PauseOverlay extends StackPane {
                 menuButton,
                 instructions
         );
+
+        if (saveButton != null) {
+            saveButton.getStyleClass().add("pause-menu-button");
+            saveButton.setFocusTraversable(false);
+            pauseCard.getChildren().add(3, saveButton);
+        }
 
         pauseCard.setAlignment(Pos.CENTER);
 

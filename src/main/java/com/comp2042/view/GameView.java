@@ -150,6 +150,10 @@ public class GameView {
         );
     }
 
+    public void restoreTurns(Snake snake) {
+        boardRenderer.restoreTurns(snake);
+    }
+
     public void resetTurns() {
 
         boardRenderer.resetTurns();

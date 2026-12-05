@@ -1,7 +1,11 @@
-
 package com.comp2042.controller;
 
 import com.comp2042.model.Direction;
+import com.comp2042.model.GridPoint;
+import com.comp2042.model.save.SnakeSnapshot;
+
+import java.util.List;
+import java.util.Objects;
 
 public class InputState {
 
@@ -31,8 +35,8 @@ public class InputState {
 
         if (!DirectionValidator.isValid(
                 direction,
-                inputDirection)
-                || keyPressed) {
+                inputDirection
+        ) || keyPressed) {
 
             return false;
         }
@@ -51,14 +55,10 @@ public class InputState {
         keyPressed = false;
     }
 
-    // =====================================================
-    // F06 - Recover after a protected collision
-    // =====================================================
+    // F06 - Reject an unsafe pending direction
+    // after shield protection is consumed.
 
     public void rejectPendingDirection() {
-
-        // Restore the previous direction only if
-        // a new direction was queued for this tick.
 
         if (keyPressed) {
 
@@ -67,10 +67,62 @@ public class InputState {
 
         lastDirection = direction;
 
-        // Allow the player to select a safe direction.
-
         keyPressed = false;
     }
+
+    // =====================================================
+    // F11 - Capture movement state
+    // =====================================================
+
+    public SnakeSnapshot snapshot(
+            List<GridPoint> body) {
+
+        return new SnakeSnapshot(
+                body,
+                direction,
+                lastDirection,
+                keyPressed
+        );
+    }
+
+    // =====================================================
+    // F11 - Restore movement state
+    // =====================================================
+
+    public void restore(SnakeSnapshot snapshot) {
+
+        Objects.requireNonNull(
+                snapshot,
+                "Snake snapshot must not be null"
+        );
+
+        // Validate a saved pending direction using
+        // the existing movement direction rules.
+
+        if (snapshot.keyPressed()
+                && !DirectionValidator.isValid(
+                snapshot.lastDirection(),
+                snapshot.direction()
+        )) {
+
+            throw new IllegalArgumentException(
+                    "Invalid pending movement direction"
+            );
+        }
+
+        direction =
+                snapshot.direction();
+
+        lastDirection =
+                snapshot.lastDirection();
+
+        keyPressed =
+                snapshot.keyPressed();
+    }
+
+    // =====================================================
+    // Reset
+    // =====================================================
 
     public void reset() {
 

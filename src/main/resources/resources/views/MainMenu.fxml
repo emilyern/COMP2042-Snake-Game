@@ -21,7 +21,7 @@
 
         <VBox
                 alignment="CENTER"
-                spacing="20.0"
+                spacing="15.0"
                 AnchorPane.topAnchor="0.0"
                 AnchorPane.bottomAnchor="0.0"
                 AnchorPane.leftAnchor="0.0"
@@ -40,8 +40,8 @@
                 <!-- Original game logo -->
 
                 <ImageView
-                        fitHeight="135.0"
-                        fitWidth="135.0"
+                        fitHeight="112.0"
+                        fitWidth="112.0"
                         preserveRatio="true"
                         smooth="false">
 
@@ -68,7 +68,7 @@
 
                 <VBox
                         alignment="CENTER"
-                        spacing="16.0">
+                        spacing="12.0">
 
                     <VBox.margin>
                         <Insets top="12.0"/>
@@ -84,7 +84,7 @@
                                 mnemonicParsing="false"
                                 onAction="#handleStart"
                                 prefWidth="420.0"
-                                prefHeight="56.0"
+                                prefHeight="49.0"
                                 style="-fx-background-color: #389525;
                                        -fx-background-radius: 10px;
                                        -fx-border-radius: 10px;
@@ -92,6 +92,25 @@
                                        -fx-border-width: 1.5px;
                                        -fx-text-fill: white;
                                        -fx-font-size: 19px;
+                                       -fx-font-weight: bold;
+                                       -fx-cursor: hand;"/>
+
+                        <!-- F11 - Continue Game -->
+
+                        <Button
+                                fx:id="continueButton"
+                                text="CONTINUE GAME"
+                                mnemonicParsing="false"
+                                onAction="#handleContinueGame"
+                                prefWidth="420.0"
+                                prefHeight="49.0"
+                                style="-fx-background-color: white;
+                                       -fx-background-radius: 10px;
+                                       -fx-border-radius: 10px;
+                                       -fx-border-color: #43863a;
+                                       -fx-border-width: 1.5px;
+                                       -fx-text-fill: #204f25;
+                                       -fx-font-size: 18px;
                                        -fx-font-weight: bold;
                                        -fx-cursor: hand;"/>
 
@@ -103,7 +122,7 @@
                                 mnemonicParsing="false"
                                 onAction="#handleHowToPlay"
                                 prefWidth="420.0"
-                                prefHeight="56.0"
+                                prefHeight="49.0"
                                 style="-fx-background-color: white;
                                        -fx-background-radius: 10px;
                                        -fx-border-radius: 10px;
@@ -122,7 +141,7 @@
                                 mnemonicParsing="false"
                                 onAction="#handleLeaderboard"
                                 prefWidth="420.0"
-                                prefHeight="56.0"
+                                prefHeight="49.0"
                                 style="-fx-background-color: white;
                                        -fx-background-radius: 10px;
                                        -fx-border-radius: 10px;
@@ -141,7 +160,7 @@
                                 mnemonicParsing="false"
                                 onAction="#handleSettings"
                                 prefWidth="420.0"
-                                prefHeight="56.0"
+                                prefHeight="49.0"
                                 style="-fx-background-color: white;
                                        -fx-background-radius: 10px;
                                        -fx-border-radius: 10px;

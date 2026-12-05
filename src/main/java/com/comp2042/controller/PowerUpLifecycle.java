@@ -1,18 +1,26 @@
-
 package com.comp2042.controller;
 
+import com.comp2042.model.powerup.PowerUpStateRestorer;
 import com.comp2042.model.powerup.TimedPowerUpContext;
+
+import com.comp2042.model.save.GameSnapshot;
 
 import java.time.Duration;
 import java.util.Objects;
 import java.util.function.LongSupplier;
 
-// F06 - Coordinate power-up timing with gameplay playback.
-
+/**
+ * Controls timed power-up advancement according to
+ * the current gameplay lifecycle.
+ *
+ * F11 adds paused restoration of saved effects and
+ * shield recovery time.
+ */
 final class PowerUpLifecycle {
 
     private static final long SHIELD_RECOVERY_NANOS =
-            750_000_000L;
+            PowerUpStateRestorer
+                    .MAX_SHIELD_RECOVERY_NANOS;
 
     private final TimedPowerUpContext context;
 
@@ -29,20 +37,23 @@ final class PowerUpLifecycle {
             LongSupplier nanoTime) {
 
         this.context =
-                Objects.requireNonNull(context);
+                Objects.requireNonNull(
+                        context,
+                        "Power-up context must not be null"
+                );
 
         this.nanoTime =
-                Objects.requireNonNull(nanoTime);
+                Objects.requireNonNull(
+                        nanoTime,
+                        "Time source must not be null"
+                );
     }
 
     // =====================================================
-    // Gameplay start and resume
+    // Resume timing
     // =====================================================
 
     void resume() {
-
-        // Repeated resume requests must not reset
-        // the elapsed-time measurement.
 
         if (running) {
 
@@ -56,7 +67,7 @@ final class PowerUpLifecycle {
     }
 
     // =====================================================
-    // Gameplay pause
+    // Pause timing
     // =====================================================
 
     void pause() {
@@ -66,16 +77,13 @@ final class PowerUpLifecycle {
             return;
         }
 
-        // Account for gameplay time up to
-        // the exact pause operation.
-
         advance();
 
         running = false;
     }
 
     // =====================================================
-    // Timed effect processing
+    // Advance active effects
     // =====================================================
 
     void advance() {
@@ -91,34 +99,26 @@ final class PowerUpLifecycle {
         long elapsedNanos =
                 now - lastUpdateNanos;
 
-        if (elapsedNanos <= 0) {
+        if (elapsedNanos <= 0L) {
 
             return;
         }
 
         lastUpdateNanos = now;
 
-        // Advance all active power-up effects.
-
         context.advance(
                 Duration.ofNanos(elapsedNanos)
         );
 
-        // Advance the Shield recovery window
-        // independently of the movement rate.
-
-        if (recoveryNanos > 0) {
-
-            recoveryNanos =
-                    Math.max(
-                            0L,
-                            recoveryNanos - elapsedNanos
-                    );
-        }
+        recoveryNanos =
+                Math.max(
+                        0L,
+                        recoveryNanos - elapsedNanos
+                );
     }
 
     // =====================================================
-    // Shield recovery
+    // F06 - Shield recovery
     // =====================================================
 
     void beginShieldRecovery() {
@@ -130,9 +130,6 @@ final class PowerUpLifecycle {
             );
         }
 
-        // Account for elapsed time before starting
-        // the new recovery window.
-
         advance();
 
         recoveryNanos =
@@ -141,7 +138,7 @@ final class PowerUpLifecycle {
 
     boolean isRecovering() {
 
-        return recoveryNanos > 0;
+        return recoveryNanos > 0L;
     }
 
     Duration remainingRecovery() {
@@ -152,7 +149,46 @@ final class PowerUpLifecycle {
     }
 
     // =====================================================
-    // Restart, completion and disposal
+    // F11 - Restore saved power-up lifecycle
+    // =====================================================
+
+    void restorePaused(GameSnapshot snapshot) {
+
+        Objects.requireNonNull(
+                snapshot,
+                "Game snapshot must not be null"
+        );
+
+        if (running) {
+
+            throw new IllegalStateException(
+                    "Cannot restore power-ups while "
+                            + "gameplay is running"
+            );
+        }
+
+        // Validate before modifying existing state.
+
+        PowerUpStateRestorer.validate(snapshot);
+
+        PowerUpStateRestorer.restore(
+                context,
+                snapshot
+        );
+
+        recoveryNanos =
+                snapshot.shieldRecoveryNanos();
+
+        // The saved game must remain paused.
+        // Time spent outside gameplay is not deducted.
+
+        lastUpdateNanos = 0L;
+
+        running = false;
+    }
+
+    // =====================================================
+    // Stop and clear
     // =====================================================
 
     void stop() {
@@ -163,9 +199,6 @@ final class PowerUpLifecycle {
 
         recoveryNanos = 0L;
 
-        // Remove active effects and restore
-        // the original gameplay settings.
-
         context.clear();
     }
 
@@ -174,4 +207,3 @@ final class PowerUpLifecycle {
         return running;
     }
 }
-

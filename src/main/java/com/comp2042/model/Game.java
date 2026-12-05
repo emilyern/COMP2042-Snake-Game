@@ -2,6 +2,7 @@ package com.comp2042.model;
 
 import com.comp2042.model.mode.GameModeRules;
 import com.comp2042.model.mode.GameModeRulesFactory;
+import com.comp2042.model.save.GameSnapshot;
 
 import javafx.scene.paint.Color;
 
@@ -80,6 +81,24 @@ public class Game {
                 collectedCoinCount,
                 requiredCoinCount
         );
+    }
+
+    /** Effective winning target for either mode, including obstacle capacity. */
+    public int getSaveCoinTarget() {
+        return getGameMode() == GameMode.ADVENTURE ? getObjectiveTarget() : requiredCoinCount;
+    }
+
+    /** Restore scores without replaying collection events or power-ups. */
+    public void restoreScore(GameSnapshot snapshot) {
+        int capacity = calculateInitialRequiredCoinCount() - snapshot.obstacles().size();
+        int target = getGameMode() == GameMode.ADVENTURE
+                ? Math.min(config.getAdventureCoinTarget(), capacity) : capacity;
+        if (snapshot.coinTarget() != target || snapshot.coinsCollected() >= target) {
+            throw new IllegalArgumentException("Saved objective does not match board capacity");
+        }
+        requiredCoinCount = capacity;
+        collectedCoinCount = snapshot.coinsCollected();
+        totalScorePoints = snapshot.score();
     }
 
     public void incScore() {
