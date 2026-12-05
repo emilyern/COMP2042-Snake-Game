@@ -51,6 +51,12 @@ import javafx.scene.control.Alert;
 
 import javafx.stage.Stage;
 
+import com.comp2042.model.BoardStateRestorer;
+import com.comp2042.model.save.SavedGame;
+import com.comp2042.model.save.SaveGameService;
+import com.comp2042.persistence.FileSaveGameRepository;
+import com.comp2042.view.SavedGameView;
+
 import java.io.IOException;
 import java.time.Clock;
 import java.util.Objects;
@@ -77,6 +83,9 @@ public class MainMenuController {
 
     private final LevelProgression levelProgression =
             adventureProgressService.getProgression();
+
+    private final SaveGameService saveGameService =
+            new SaveGameService(new FileSaveGameRepository());
 
     private boolean progressLoadWarningShown;
 
@@ -119,6 +128,27 @@ public class MainMenuController {
     public void handleSettings() {
 
         menuActions.showSettings();
+    }
+
+    @FXML
+    public void handleContinueGame() {
+        Scene mainMenu = viewManager.getPrimaryStage().getScene();
+        SavedGameView savedGameView = new SavedGameView(saveGameService,
+                saved -> {
+                    GameConfig config = BoardStateRestorer.restoreConfiguration(saved.snapshot().configuration());
+                    if (saved.mode() == GameMode.ADVENTURE && !levelProgression.isUnlocked(saved.levelNumber())) {
+                        throw new IOException("Saved Adventure level is not unlocked");
+                    }
+                    Runnable reopenLevels = () -> {
+                        showMenuScene(mainMenu);
+                        showGameModes();
+                        Scene modeScene = viewManager.getPrimaryStage().getScene();
+                        showLevelSelection(modeScene, () -> showMenuScene(mainMenu));
+                    };
+                    startGame(config, saved.mode() == GameMode.ADVENTURE ? reopenLevels : null,
+                            saved, mainMenu);
+                }, () -> showMenuScene(mainMenu));
+        showMenuScene(savedGameView.createScene());
     }
 
     @FXML
@@ -605,6 +635,11 @@ public class MainMenuController {
             GameConfig config,
             Runnable reopenLevelSelection) {
 
+        startGame(config, reopenLevelSelection, null, viewManager.getPrimaryStage().getScene());
+    }
+
+    private void startGame(GameConfig config, Runnable reopenLevelSelection,
+                           SavedGame saved, Scene mainMenuScene) {
         Objects.requireNonNull(config);
 
         if (config.getLevelConfig().isPresent()) {
@@ -642,9 +677,12 @@ public class MainMenuController {
                         gameStage,
                         navigator,
                         config,
-                        reopenLevelSelection
+                        reopenLevelSelection,
+                        saved
                 );
 
+        // Do not navigate away from the Continue page until restoration succeeds.
+        if (saved != null) primaryStage.setScene(mainMenuScene);
         gameStage.setScene(gameScene);
 
         gameStage.setResizable(false);
@@ -659,7 +697,8 @@ public class MainMenuController {
 
             if (applicationAudio != null) {
 
-                applicationAudio.showGameplay();
+                if (saved == null) applicationAudio.showGameplay();
+                else applicationAudio.showLoadedGameplayPaused();
             }
         });
 
@@ -698,35 +737,35 @@ public class MainMenuController {
             Stage gameStage,
             SceneNavigator navigator,
             GameConfig config,
-            Runnable reopenLevelSelection) {
+            Runnable reopenLevelSelection,
+            SavedGame saved) {
 
         Game game = new Game(config);
 
         RandomSource randomSource =
                 new DefaultRandomSource();
 
-        Obstacle obstacle =
-                new Obstacle(
+        Obstacle obstacle = saved != null
+                ? BoardStateRestorer.restoreObstacles(saved.snapshot(), randomSource)
+                : new Obstacle(
                         game.getWidth(),
                         game.getHeight(),
                         randomSource
                 );
 
-        AdventureBoardSetup.initialise(
-                game,
-                obstacle
-        );
+        if (saved == null) AdventureBoardSetup.initialise(game, obstacle);
+        else game.restoreScore(saved.snapshot());
 
-        Snake snake =
-                new Snake(
+        Snake snake = saved != null ? Snake.restore(saved.snapshot(), obstacle)
+                : new Snake(
                         game.getWidth(),
                         game.getHeight(),
                         game.isNoBorder(),
                         obstacle
                 );
 
-        Coin coin =
-                new Coin(
+        Coin coin = saved != null ? new Coin(saved.snapshot().coin())
+                : new Coin(
                         game.getWidth(),
                         game.getHeight(),
                         snake,
@@ -765,6 +804,7 @@ public class MainMenuController {
 
         // F01 - Pause controls.
 
+        controller.installSaveGameService(saveGameService);
         controller.installPauseControls(gameScene);
 
         // F09 - Category-specific high score HUD.
@@ -828,6 +868,7 @@ public class MainMenuController {
             );
         });
 
+        if (saved != null) controller.restorePausedSession(saved);
         return gameScene;
     }
 

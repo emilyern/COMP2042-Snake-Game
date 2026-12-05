@@ -17,23 +17,7 @@ import java.util.Objects;
  */
 public final class PowerUpStateRestorer {
 
-    private static final long RAINBOW_DURATION =
-            6_000_000_000L;
-
-    private static final long GHOST_DURATION =
-            8_000_000_000L;
-
-    private static final long SHIELD_DURATION =
-            10_000_000_000L;
-
-    private static final long SLOW_MOTION_DURATION =
-            8_000_000_000L;
-
-    public static final long MAX_SHIELD_RECOVERY_NANOS =
-            750_000_000L;
-
-    private static final double SLOW_MOTION_MULTIPLIER =
-            0.65;
+    public static final long MAX_SHIELD_RECOVERY_NANOS = 750_000_000L;
 
     private PowerUpStateRestorer() {
     }
@@ -66,16 +50,7 @@ public final class PowerUpStateRestorer {
 
         Objects.requireNonNull(type);
 
-        return switch (type) {
-
-            case RAINBOW -> RAINBOW_DURATION;
-
-            case GHOST -> GHOST_DURATION;
-
-            case SHIELD -> SHIELD_DURATION;
-
-            case SLOW_MOTION -> SLOW_MOTION_DURATION;
-        };
+        return type.getDuration().toNanos();
     }
 
     public static void validate(GameSnapshot snapshot) {
@@ -152,7 +127,7 @@ public final class PowerUpStateRestorer {
                 PowerUpType.SLOW_MOTION)) {
 
             return baseRate
-                    * SLOW_MOTION_MULTIPLIER;
+                    * PowerUpType.SLOW_MOTION_SPEED_MULTIPLIER;
         }
 
         return baseRate;

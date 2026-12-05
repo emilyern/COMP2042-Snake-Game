@@ -79,6 +79,13 @@ public final class GameStateMachine {
         return true;
     }
 
+    /** F11 - A loaded session starts paused without running a movement tick. */
+    public boolean restorePaused() {
+        if (state != GameState.READY) return false;
+        state = GameState.PAUSED;
+        return true;
+    }
+
     // R09 - Resume transition.
     public boolean resume() {
 

@@ -128,7 +128,7 @@ class MenuResourceTest {
     // Test 2
 
     @Test
-    void shouldDefineFourCorrectMenuActions()
+    void shouldDefineFiveCorrectMenuActions()
             throws Exception {
 
         Document document =
@@ -177,6 +177,7 @@ class MenuResourceTest {
         assertEquals(
                 Set.of(
                         "#handleStart",
+                        "#handleContinueGame",
                         "#handleHowToPlay",
                         "#handleLeaderboard",
                         "#handleSettings"
@@ -185,7 +186,7 @@ class MenuResourceTest {
         );
 
         assertEquals(
-                4,
+                5,
                 actionCount
         );
 

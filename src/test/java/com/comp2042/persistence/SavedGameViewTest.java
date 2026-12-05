@@ -56,6 +56,7 @@ class SavedGameViewTest {
     private AtomicInteger confirmationCount;
 
     private AtomicBoolean confirmDeletion;
+    private final AtomicBoolean confirmLoad = new AtomicBoolean(true);
 
     // =====================================================
     // Test setup
@@ -121,7 +122,7 @@ class SavedGameViewTest {
                     confirmationCount.incrementAndGet();
 
                     return confirmDeletion.get();
-                }
+                }, saved -> confirmLoad.get()
         );
 
         scene = view.createScene();
@@ -1065,5 +1066,18 @@ class SavedGameViewTest {
                     )
             );
         });
+    }
+    @Test
+    void cancellingLoadShouldPreserveSave() throws Exception {
+        SavedGame saved = SaveGameTestData.endless();
+        repository.save(saved);
+        confirmLoad.set(false);
+        FxTestSupport.runAndWait(() -> {
+            view.refresh();
+            endlessLoadButton().fire();
+            assertEquals(0, loadCount.get());
+            assertFalse(endlessLoadButton().isDisabled());
+        });
+        assertEquals(saved, repository.load(GameMode.ENDLESS).orElseThrow());
     }
 }

@@ -492,6 +492,20 @@ public final class BoardRenderer {
         );
     }
 
+    /** Rebuilds body corner sprites from the saved geometry. */
+    public void restoreTurns(Snake snake) {
+        turnTracker.reset();
+        var positions = snake.snapshotBody();
+        for (int i = 1; i < positions.size() - 1; i++) {
+            var point = positions.get(i);
+            Direction incoming = Snake.directionBetween(positions.get(i + 1), point,
+                    game.getWidth(), game.getHeight());
+            Direction outgoing = Snake.directionBetween(point, positions.get(i - 1),
+                    game.getWidth(), game.getHeight());
+            turnTracker.recordTurn(point, incoming, outgoing);
+        }
+    }
+
     public void resetTurns() {
 
         turnTracker.reset();

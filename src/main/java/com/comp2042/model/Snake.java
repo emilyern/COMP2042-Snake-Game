@@ -2,8 +2,10 @@
 package com.comp2042.model;
 
 import com.comp2042.model.powerup.Coin;
+import com.comp2042.model.save.GameSnapshot;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 
@@ -55,6 +57,48 @@ public class Snake {
     // =====================================================
     // Existing movement interfaces
     // =====================================================
+
+    /** Returns all occupied snake cells in head-to-tail order. */
+    public List<GridPoint> snapshotBody() {
+        ArrayList<GridPoint> positions = new ArrayList<>();
+        positions.add(head);
+        positions.addAll(body.reversed());
+        return List.copyOf(positions);
+    }
+
+    /** Restores a validated snapshot; the internal body is tail-to-head. */
+    public static Snake restore(GameSnapshot snapshot,
+                                Obstacle obstacle) {
+        BoardStateRestorer.validateSnakeBody(snapshot);
+        var saved = snapshot.snake();
+        if (saved.length() < 2 || (long) saved.length() != 2L + snapshot.coinsCollected()) {
+            throw new IllegalArgumentException("Invalid saved snake length");
+        }
+        var config = snapshot.configuration();
+        Snake snake = new Snake(config.width(), config.height(), config.noBorder(), obstacle);
+        snake.head = saved.head();
+        snake.body.clear();
+        snake.body.addAll(saved.body().subList(1, saved.length()).reversed());
+        Direction facing = saved.keyPressed() ? saved.lastDirection() : saved.direction();
+        if (config.width() > 2 && config.height() > 2
+                && directionBetween(saved.body().get(1), saved.head(), config.width(), config.height()) != facing) {
+            throw new IllegalArgumentException("Saved snake direction does not match its head");
+        }
+        snake.headRotation = facing.getRotation();
+        snake.ignoreBorders(snapshot.isBorderWrappingEnabled());
+        return snake;
+    }
+
+    /** Resolves adjacent segments, including a segment crossing a wrapped edge. */
+    public static Direction directionBetween(GridPoint from, GridPoint to, int width, int height) {
+        for (Direction direction : Direction.values()) {
+            if (Math.floorMod(from.x() + direction.getDx(), width) == to.x()
+                    && Math.floorMod(from.y() + direction.getDy(), height) == to.y()) {
+                return direction;
+            }
+        }
+        throw new IllegalArgumentException("Disconnected snake segments");
+    }
 
     public void move(Direction direction) {
 

@@ -56,6 +56,15 @@ import javafx.stage.Stage;
 import javafx.stage.WindowEvent;
 import javafx.util.Duration;
 
+import com.comp2042.model.save.CoinSnapshot;
+import com.comp2042.model.save.GameConfigurationSnapshot;
+import com.comp2042.model.save.GameSnapshot;
+import com.comp2042.model.save.SavedGame;
+import com.comp2042.model.save.SaveGameService;
+import com.comp2042.model.powerup.PowerUpStateRestorer;
+import com.comp2042.view.PauseSaveButton;
+import java.util.UUID;
+
 import java.io.IOException;
 import java.time.Clock;
 import java.util.Objects;
@@ -122,6 +131,9 @@ public class GameController {
     // =====================================================
 
     private final PauseActions pauseActions;
+
+    private SaveGameService saveGameService;
+    private UUID sessionId = UUID.randomUUID();
 
     private PauseOverlay pauseOverlay;
 
@@ -599,6 +611,53 @@ public class GameController {
     // F01 - Pause controls
     // =====================================================
 
+    /** Enable persistence explicitly; existing non-persistence tests stay isolated. */
+    public void installSaveGameService(SaveGameService service) {
+        if (pauseOverlay != null || playbackControl.isDisposed()) {
+            throw new IllegalStateException("Install save service before pause controls");
+        }
+        saveGameService = Objects.requireNonNull(service);
+    }
+
+    public UUID getSessionId() { return sessionId; }
+
+    /** Capture a consistent immutable snapshot while the game is paused. */
+    public GameSnapshot captureSaveSnapshot() {
+        if (!pauseActions.isPaused() || isGameFinished()) {
+            throw new IllegalStateException("Pause unfinished gameplay before saving");
+        }
+        var config = game.getConfig();
+        var configuration = new GameConfigurationSnapshot(config.getGameMode(),
+                config.getWidth(), config.getHeight(), config.isPowerUp(),
+                config.isBorderWrapping(), config.getMovementRate(),
+                config.getDifficultyProfile(),
+                config.getLevelConfig().map(level -> level.levelNumber()).orElse(0));
+        return new GameSnapshot(configuration, inputState.snapshot(snake.snapshotBody()),
+                new CoinSnapshot(coin.getPos(), coin.getType()), obstacle.getObstacles(),
+                game.getScorePoints(), game.getCollectedCoinCount(), game.getSaveCoinTarget(),
+                animation.getRate(), PowerUpStateRestorer.capture(powerUpContext),
+                powerUpLifecycle.remainingRecovery().toNanos());
+    }
+
+    /** Called after the restored scene and its observers have been constructed. */
+    public void restorePausedSession(SavedGame saved) {
+        Objects.requireNonNull(saved);
+        if (playbackControl.getState() != GameState.READY || isGameFinished()) {
+            throw new IllegalStateException("Only an unfinished new session can be restored");
+        }
+        var snapshot = saved.snapshot();
+        inputState.restore(snapshot.snake());
+        powerUpLifecycle.restorePaused(snapshot);
+        sessionId = saved.sessionId();
+        if (audioEventListener != null) audioEventListener.restoreScoreBaseline(game.getScorePoints());
+        playbackControl.restorePaused();
+        gameView.restoreTurns(snake);
+        gameView.render(coin, snake, obstacle);
+        gameView.updateScoreLabel();
+        updateGamePresentation();
+        updatePauseOverlay();
+    }
+
     public void installPauseControls(Scene scene) {
 
         Objects.requireNonNull(scene);
@@ -620,7 +679,11 @@ public class GameController {
         PauseOverlay overlay =
                 new PauseOverlay(
                         pauseActions::resume,
-                        pauseActions::exitToMenu
+                        pauseActions::exitToMenu,
+                        saveGameService == null ? null : PauseSaveButton.create(stage,
+                                new SaveGameController(saveGameService,
+                                        () -> pauseActions.isPaused() && !isGameFinished(),
+                                        this::captureSaveSnapshot, this::getSessionId))
                 );
 
         scene.getStylesheets().add(
@@ -791,6 +854,19 @@ public class GameController {
 
             Optional<CompletedScore> completed =
                     leaderboardSession.finish();
+
+            if (saveGameService != null) {
+                try {
+                    if (!saveGameService.completeSession(game.getGameMode(), sessionId)) {
+                        presentGameOutcome(outcome);
+                        return;
+                    }
+                } catch (IOException | SecurityException exception) {
+                    GameLogger.warning(LOGGER, "Unable to protect completed session; score not submitted", exception);
+                    presentGameOutcome(outcome);
+                    return;
+                }
+            }
 
             if (completed.isEmpty()
                     || completed.orElseThrow().score() == 0) {
@@ -1404,6 +1480,7 @@ public class GameController {
         adventureCompletionNotified = false;
 
         leaderboardSession.reset();
+        sessionId = UUID.randomUUID();
 
         game.resetScore();
 

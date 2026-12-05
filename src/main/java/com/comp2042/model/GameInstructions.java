@@ -717,6 +717,21 @@ public final class GameInstructions {
                 )
         );
 
+        entries.add(new Entry("Save Game",
+                "Press P during an unfinished game, then select Save Game. "
+                        + "Confirm before replacing an existing save for that mode. "
+                        + "Adventure and Endless each have one independent save slot."));
+
+        entries.add(new Entry("Continue Game",
+                "Select Continue Game in the main menu, then Load Game. "
+                        + "Your snake, score, coin, obstacles and remaining power-up time "
+                        + "are restored. The game starts paused; press P or Resume Game to play."));
+
+        entries.add(new Entry("Saved Game Completion",
+                "Deleting an unfinished save does not remove Adventure level unlocks, "
+                        + "leaderboard records or audio settings. Completing a game invalidates "
+                        + "its saved session so the same game cannot be submitted repeatedly."));
+
         return List.copyOf(entries);
     }
 }

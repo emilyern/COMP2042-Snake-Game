@@ -84,6 +84,8 @@ public final class SavedGameView {
 
     private final Predicate<GameMode> deleteConfirmation;
 
+    private final Predicate<SavedGame> loadConfirmation;
+
     private final Map<GameMode, SaveSlot> slots =
             new EnumMap<>(GameMode.class);
 
@@ -102,6 +104,7 @@ public final class SavedGameView {
                 service,
                 loadAction,
                 backAction,
+                null,
                 null
         );
     }
@@ -112,6 +115,12 @@ public final class SavedGameView {
             Runnable backAction,
             Predicate<GameMode> deleteConfirmation) {
 
+        this(service, loadAction, backAction, deleteConfirmation, null);
+    }
+
+    public SavedGameView(SaveGameService service, LoadAction loadAction,
+                         Runnable backAction, Predicate<GameMode> deleteConfirmation,
+                         Predicate<SavedGame> loadConfirmation) {
         this.service =
                 Objects.requireNonNull(service);
 
@@ -125,6 +134,8 @@ public final class SavedGameView {
                 deleteConfirmation == null
                         ? this::confirmDeletion
                         : deleteConfirmation;
+        this.loadConfirmation = loadConfirmation == null
+                ? this::confirmLoad : loadConfirmation;
     }
 
     // =====================================================
@@ -462,7 +473,16 @@ public final class SavedGameView {
                 // Restoration is delegated to the
                 // gameplay loading implementation.
 
-                loadAction.load(current.get());
+                if (loadConfirmation.test(current.get())) {
+                    // A modal confirmation can outlive the file on disk.
+                    Optional<SavedGame> confirmed = service.load(slot.mode);
+                    if (confirmed.isEmpty() || !confirmed.get().equals(current.get())) {
+                        refreshRequired = true;
+                        errorMessage = "The saved game changed. Please review it before loading.";
+                    } else {
+                        loadAction.load(confirmed.get());
+                    }
+                }
             }
 
         } catch (IOException
@@ -574,6 +594,19 @@ public final class SavedGameView {
     // =====================================================
     // Delete confirmation dialog
     // =====================================================
+
+    private boolean confirmLoad(SavedGame saved) {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        if (scene.getWindow() != null) {
+            alert.initOwner(scene.getWindow());
+            alert.initModality(Modality.WINDOW_MODAL);
+        }
+        alert.setTitle("Load Saved Game");
+        alert.setHeaderText("Continue " + modeName(saved.mode()) + " gameplay?");
+        alert.setContentText("The game will open paused. Your saved file will remain available until completion or deletion.");
+        alert.getButtonTypes().setAll(ButtonType.YES, ButtonType.CANCEL);
+        return alert.showAndWait().filter(ButtonType.YES::equals).isPresent();
+    }
 
     private boolean confirmDeletion(GameMode mode) {
 
