@@ -1,3 +1,4 @@
+
 package com.comp2042.model.powerup;
 
 import com.comp2042.util.GameResources;
@@ -34,6 +35,20 @@ public enum CoinType {
             5,
             GameResources.SILVER_COIN,
             PowerUpContext::generateObstacles
+    ),
+
+    // F06 - Reuse the existing normal coin artwork.
+
+    SHIELD(
+            5,
+            GameResources.NORMAL_COIN,
+            PowerUpContext::enableShield
+    ),
+
+    SLOW_MOTION(
+            5,
+            GameResources.NORMAL_COIN,
+            PowerUpContext::enableSlowMotion
     );
 
     public static final double RAINBOW_SPEED_BONUS =

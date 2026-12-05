@@ -338,8 +338,8 @@ public final class GameInstructions {
                 .toList();
     }
 
-    private static Entry coinEntry(
-            CoinType coinType) {
+
+    private static Entry coinEntry(CoinType coinType) {
 
         String name = switch (coinType) {
 
@@ -352,6 +352,10 @@ public final class GameInstructions {
             case BLUE -> "Blue Coin";
 
             case SILVER -> "Silver Coin";
+
+            case SHIELD -> "Shield Coin (S)";
+
+            case SLOW_MOTION -> "Slow Motion Coin (M)";
         };
 
         String description = switch (coinType) {
@@ -365,15 +369,24 @@ public final class GameInstructions {
             case RAINBOW ->
                     "Increases the movement rate by "
                             + CoinType.RAINBOW_SPEED_BONUS
-                            + " until the next coin collection or restart.";
+                            + " for 6 seconds.";
 
             case BLUE ->
-                    "Enables border wrapping until the next "
-                            + "coin collection or restart.";
+                    "Enables border wrapping for 8 seconds.";
 
             case SILVER ->
                     "Generates additional obstacles when "
                             + "space is available on the board.";
+
+            case SHIELD ->
+                    "Protects against one fatal collision "
+                            + "for up to 10 seconds. After absorbing "
+                            + "a collision, the player has a brief "
+                            + "opportunity to change direction.";
+
+            case SLOW_MOTION ->
+                    "Reduces the base movement rate by 35% "
+                            + "for 8 seconds.";
         };
 
         String title =
@@ -385,6 +398,7 @@ public final class GameInstructions {
                 coinType.getImagePath()
         );
     }
+
 
     // =====================================================
     // General gameplay rules
@@ -454,10 +468,10 @@ public final class GameInstructions {
 
                 new Entry(
                         "Placement Exhaustion",
-                        "If another coin cannot be placed before "
-                                + "the victory condition is achieved, "
-                                + "the GAME ENDED screen is displayed. "
-                                + "This outcome is not counted as a victory."
+                        "If no available space remains for another coin "
+                                + "before the required objective is completed, "
+                                + "the game displays GAME ENDED instead "
+                                + "of declaring a victory."
                 ),
 
                 // F04 - Explain interaction with result overlays.
