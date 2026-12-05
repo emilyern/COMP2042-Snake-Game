@@ -21,16 +21,11 @@ public class Game {
     private static final double LARGE_BOARD_CELL_SIZE = 10.0;
 
     private final GameConfig config;
-
     private final double cellSize;
-
-    // F15 - Mode-specific gameplay strategy.
     private final GameModeRules gameModeRules;
 
     private int collectedCoinCount;
-
     private int requiredCoinCount;
-
     private int totalScorePoints;
 
     public Game(
@@ -39,14 +34,9 @@ public class Game {
             boolean powerUp,
             char difficulty) {
 
-        this(
-                new GameConfig(
-                        width,
-                        height,
-                        powerUp,
-                        difficulty
-                )
-        );
+        this(new GameConfig(
+                width, height, powerUp, difficulty
+        ));
     }
 
     public Game(GameConfig config) {
@@ -62,20 +52,18 @@ public class Game {
                         : DEFAULT_CELL_SIZE;
 
         requiredCoinCount =
-                calculateInitialRequiredCoinCount();
+                calculateInitialRequiredCoinCount()
+                        - config.getInitialObstacleCount();
 
-        // F15 - Select the appropriate strategy.
         gameModeRules =
                 GameModeRulesFactory.create(config);
     }
 
     public GameConfig getConfig() {
-
         return config;
     }
 
     public GameMode getGameMode() {
-
         return config.getGameMode();
     }
 
@@ -86,7 +74,6 @@ public class Game {
                 - INITIAL_SNAKE_LENGTH;
     }
 
-    // F15 - Delegate completion to the selected strategy.
     public boolean gameWon() {
 
         return gameModeRules.isCompleted(
@@ -96,13 +83,35 @@ public class Game {
     }
 
     public void incScore() {
-
         collectedCoinCount++;
     }
 
     public int getCollectedCoinCount() {
-
         return collectedCoinCount;
+    }
+
+    // F07 - Current effective Adventure objective.
+    public int getObjectiveTarget() {
+
+        return Math.min(
+                config.getAdventureCoinTarget(),
+                requiredCoinCount
+        );
+    }
+
+    // F07 - Progress between 0.0 and 1.0.
+    public double getObjectiveProgress() {
+
+        int target = getObjectiveTarget();
+
+        if (target <= 0) {
+            return 1.0;
+        }
+
+        return Math.min(
+                1.0,
+                (double) collectedCoinCount / target
+        );
     }
 
     public void decMaxScore(int obstacleCount) {
@@ -113,61 +122,50 @@ public class Game {
     }
 
     public int getWidth() {
-
         return config.getWidth();
     }
 
     public int getHeight() {
-
         return config.getHeight();
     }
 
     public void resetScore() {
 
         collectedCoinCount = 0;
-
         totalScorePoints = 0;
 
         requiredCoinCount =
-                calculateInitialRequiredCoinCount();
+                calculateInitialRequiredCoinCount()
+                        - config.getInitialObstacleCount();
     }
 
     public Color getColor() {
-
         return BOARD_COLOR;
     }
 
     public double getMultiplier() {
-
         return cellSize;
     }
 
     public void addPoints(int points) {
-
         totalScorePoints += points;
     }
 
     public int getScorePoints() {
-
         return totalScorePoints;
     }
 
     public boolean isPowerUp() {
-
         return config.isPowerUp();
     }
 
+    // F07 - Apply level-specific movement rates.
     public double getSpeed() {
-
-        return config
-                .getDifficultyProfile()
-                .getSpeed();
+        return config.getMovementRate();
     }
 
+    // F07 - Apply level-specific boundary behaviour.
     public boolean isNoBorder() {
-
-        return config
-                .getDifficultyProfile()
-                .isNoBorder();
+        return config.isBorderWrapping();
     }
 }

@@ -1,5 +1,8 @@
+
 package com.comp2042.model;
 
+import com.comp2042.model.level.LevelConfig;
+import com.comp2042.model.level.LevelRepository;
 import com.comp2042.model.powerup.CoinType;
 
 import org.junit.jupiter.api.Test;
@@ -36,14 +39,12 @@ class GameInstructionsTest {
     void shouldSupportFourInstructionTopics() {
 
         assertArrayEquals(
-
                 new InstructionTopic[]{
                         InstructionTopic.CONTROLS,
                         InstructionTopic.GAME_MODES,
                         InstructionTopic.POWER_UPS,
                         InstructionTopic.RULES
                 },
-
                 InstructionTopic.values()
         );
     }
@@ -52,8 +53,7 @@ class GameInstructionsTest {
     @Test
     void allTopicsShouldContainMeaningfulInstructions() {
 
-        for (InstructionTopic topic
-                : InstructionTopic.values()) {
+        for (InstructionTopic topic : InstructionTopic.values()) {
 
             List<GameInstructions.Entry> entries =
                     GameInstructions.getEntries(topic);
@@ -133,9 +133,9 @@ class GameInstructionsTest {
         );
     }
 
-    // Test 6
+    // Test 6 - Updated for F07.
     @Test
-    void adventureInstructionsShouldUseConfiguredTarget() {
+    void adventureInstructionsShouldDescribeProgressiveLevels() {
 
         GameInstructions.Entry adventure =
                 findEntry(
@@ -145,10 +145,18 @@ class GameInstructionsTest {
 
         assertTrue(
                 adventure.description().contains(
-                        String.valueOf(
-                                GameConfig.DEFAULT_ADVENTURE_TARGET
-                        )
+                        "progressive levels"
                 )
+        );
+
+        assertTrue(
+                adventure.description().contains(
+                        "required number of coins"
+                )
+        );
+
+        assertTrue(
+                adventure.description().contains("unlock")
         );
     }
 
@@ -208,9 +216,7 @@ class GameInstructionsTest {
 
             assertTrue(
                     entry.description().contains(
-                            String.valueOf(
-                                    difficulty.getSpeed()
-                            )
+                            String.valueOf(difficulty.getSpeed())
                     )
             );
 
@@ -355,8 +361,7 @@ class GameInstructionsTest {
     @Test
     void instructionListsShouldBeImmutable() {
 
-        for (InstructionTopic topic
-                : InstructionTopic.values()) {
+        for (InstructionTopic topic : InstructionTopic.values()) {
 
             List<GameInstructions.Entry> entries =
                     GameInstructions.getEntries(topic);
@@ -380,6 +385,226 @@ class GameInstructionsTest {
         assertThrows(
                 NullPointerException.class,
                 () -> GameInstructions.getEntries(null)
+        );
+    }
+
+    // =====================================================
+    // F07 - Adventure Mode Level System
+    // =====================================================
+
+    // Test 14
+    @Test
+    void shouldDisplayAllFiveAdventureLevels() {
+
+        List<GameInstructions.Entry> levelEntries =
+                GameInstructions
+                        .getEntries(InstructionTopic.GAME_MODES)
+                        .stream()
+                        .filter(entry ->
+                                entry.title().matches("Level \\d+ - .+"))
+                        .toList();
+
+        assertEquals(
+                5,
+                levelEntries.size()
+        );
+
+        for (int index = 0;
+             index < levelEntries.size();
+             index++) {
+
+            assertTrue(
+                    levelEntries.get(index)
+                            .title()
+                            .startsWith(
+                                    "Level " + (index + 1) + " - "
+                            )
+            );
+        }
+    }
+
+    // Test 15
+    @Test
+    void adventureLevelInstructionsShouldMatchRepository() {
+
+        int[] expectedTargets = {
+                10,
+                20,
+                30,
+                40,
+                50
+        };
+
+        for (int levelNumber = 1;
+             levelNumber <= expectedTargets.length;
+             levelNumber++) {
+
+            LevelConfig level =
+                    LevelRepository.getLevel(levelNumber);
+
+            String expectedTitle =
+                    "Level "
+                            + level.levelNumber()
+                            + " - "
+                            + level.name();
+
+            GameInstructions.Entry entry =
+                    findEntry(
+                            InstructionTopic.GAME_MODES,
+                            expectedTitle
+                    );
+
+            assertEquals(
+                    expectedTargets[levelNumber - 1],
+                    level.coinTarget()
+            );
+
+            assertEquals(
+                    "Collect "
+                            + level.coinTarget()
+                            + " coins to complete this level.",
+                    entry.description()
+            );
+        }
+    }
+
+    // Test 16
+    @Test
+    void shouldExplainLevelUnlockingAndSelection() {
+
+        GameInstructions.Entry entry =
+                findEntry(
+                        InstructionTopic.GAME_MODES,
+                        "Level Progression"
+                );
+
+        assertTrue(
+                entry.description().contains(
+                        "unlock the next level"
+                )
+        );
+
+        assertTrue(
+                entry.description().contains(
+                        "level selection screen"
+                )
+        );
+    }
+
+    // Test 17
+    @Test
+    void shouldExplainCoinObjectivesIndependentlyOfScore() {
+
+        GameInstructions.Entry entry =
+                findEntry(
+                        InstructionTopic.GAME_MODES,
+                        "Coin Objectives"
+                );
+
+        assertTrue(
+                entry.description().contains(
+                        "counts as one coin"
+                )
+        );
+
+        assertTrue(
+                entry.description().contains(
+                        "score value"
+                )
+        );
+
+        assertTrue(
+                entry.description().contains(
+                        "power-up effect"
+                )
+        );
+    }
+
+    // Test 18
+    @Test
+    void shouldExplainLevelAndAdventureCompletion() {
+
+        GameInstructions.Entry levelCompletion =
+                findEntry(
+                        InstructionTopic.GAME_MODES,
+                        "Level Completion"
+                );
+
+        GameInstructions.Entry adventureCompletion =
+                findEntry(
+                        InstructionTopic.GAME_MODES,
+                        "Adventure Completion"
+                );
+
+        assertTrue(
+                levelCompletion.description().contains(
+                        "YOU WIN!"
+                )
+        );
+
+        assertTrue(
+                levelCompletion.description().contains(
+                        "next level"
+                )
+        );
+
+        assertTrue(
+                levelCompletion.description().contains(
+                        "main menu"
+                )
+        );
+
+        assertTrue(
+                adventureCompletion.description().contains(
+                        "final level"
+                )
+        );
+
+        assertTrue(
+                adventureCompletion.description().contains(
+                        "finish Adventure Mode"
+                )
+        );
+    }
+
+    // Test 19
+    @Test
+    void adventureRulesShouldExplainCoinBasedCompletion() {
+
+        GameInstructions.Entry collectCoins =
+                findEntry(
+                        InstructionTopic.RULES,
+                        "Collect Coins"
+                );
+
+        GameInstructions.Entry completion =
+                findEntry(
+                        InstructionTopic.RULES,
+                        "Adventure Completion"
+                );
+
+        assertTrue(
+                collectCoins.description().contains(
+                        "each collected coin contributes one"
+                )
+        );
+
+        assertTrue(
+                completion.description().contains(
+                        "required coin objective"
+                )
+        );
+
+        assertTrue(
+                completion.description().contains(
+                        "win the current level"
+                )
+        );
+
+        assertTrue(
+                completion.description().contains(
+                        "final level"
+                )
         );
     }
 }
