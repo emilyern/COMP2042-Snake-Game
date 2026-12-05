@@ -58,6 +58,12 @@ public class MainMenuController {
     private static final Logger LOGGER =
             GameLogger.getLogger(MainMenuController.class);
 
+    // Standard menu content dimensions.
+
+    private static final double MENU_WIDTH = 760.0;
+
+    private static final double MENU_HEIGHT = 700.0;
+
     private final ViewManager viewManager =
             Main.getViewManager();
 
@@ -166,13 +172,10 @@ public class MainMenuController {
                 loader.getController();
 
         Scene modeScene =
-                new Scene(modeRoot);
-
-        modeScene.getStylesheets().add(
-                ResourceLoader.requireUrl(
+                createMenuScene(
+                        modeRoot,
                         GameResources.GAME_MODE_STYLESHEET
-                ).toExternalForm()
-        );
+                );
 
         Runnable returnToMainMenu =
                 () -> showMenuScene(mainMenuScene);
@@ -228,13 +231,10 @@ public class MainMenuController {
                 loader.getController();
 
         Scene levelScene =
-                new Scene(levelRoot);
-
-        levelScene.getStylesheets().add(
-                ResourceLoader.requireUrl(
+                createMenuScene(
+                        levelRoot,
                         GameResources.LEVEL_SELECTION_STYLESHEET
-                ).toExternalForm()
-        );
+                );
 
         Runnable reopenLevelSelection =
                 () -> showLevelSelection(
@@ -327,13 +327,10 @@ public class MainMenuController {
                 loader.getController();
 
         Scene difficultyScene =
-                new Scene(difficultyRoot);
-
-        difficultyScene.getStylesheets().add(
-                ResourceLoader.requireUrl(
+                createMenuScene(
+                        difficultyRoot,
                         GameResources.DIFFICULTY_SELECTION_STYLESHEET
-                ).toExternalForm()
-        );
+                );
 
         difficultyController.configure(
 
@@ -383,13 +380,10 @@ public class MainMenuController {
                 loader.getController();
 
         Scene instructionsScene =
-                new Scene(instructionsRoot);
-
-        instructionsScene.getStylesheets().add(
-                ResourceLoader.requireUrl(
+                createMenuScene(
+                        instructionsRoot,
                         GameResources.INSTRUCTIONS_STYLESHEET
-                ).toExternalForm()
-        );
+                );
 
         instructionsController.configure(
 
@@ -432,17 +426,100 @@ public class MainMenuController {
     }
 
     // =====================================================
+    // Shared menu scene construction
+    // =====================================================
+
+    private Scene createMenuScene(
+            Parent root,
+            String stylesheet) {
+
+        Objects.requireNonNull(root);
+
+        Objects.requireNonNull(stylesheet);
+
+        Scene scene = new Scene(
+                root,
+                MENU_WIDTH,
+                MENU_HEIGHT
+        );
+
+        scene.getStylesheets().add(
+                ResourceLoader.requireUrl(
+                        stylesheet
+                ).toExternalForm()
+        );
+
+        return scene;
+    }
+
+    // =====================================================
+    // Shared window dimensions
+    // =====================================================
+
+    private record WindowBounds(
+            double width,
+            double height,
+            double x,
+            double y) {
+
+        private static WindowBounds capture(Stage stage) {
+
+            return new WindowBounds(
+                    stage.getWidth(),
+                    stage.getHeight(),
+                    stage.getX(),
+                    stage.getY()
+            );
+        }
+
+        private void applyTo(Stage stage) {
+
+            if (Double.isFinite(width)
+                    && width > 0) {
+
+                stage.setWidth(width);
+            }
+
+            if (Double.isFinite(height)
+                    && height > 0) {
+
+                stage.setHeight(height);
+            }
+
+            if (Double.isFinite(x)) {
+
+                stage.setX(x);
+            }
+
+            if (Double.isFinite(y)) {
+
+                stage.setY(y);
+            }
+        }
+    }
+
+    // =====================================================
     // Shared menu navigation
     // =====================================================
 
     private void showMenuScene(Scene scene) {
 
+        Objects.requireNonNull(scene);
+
         Stage primaryStage =
                 viewManager.getPrimaryStage();
 
+        WindowBounds bounds =
+                WindowBounds.capture(primaryStage);
+
         primaryStage.setScene(scene);
 
-        primaryStage.sizeToScene();
+        primaryStage.setResizable(false);
+
+        // Preserve the existing window size and position.
+        // Do not call sizeToScene() during navigation.
+
+        bounds.applyTo(primaryStage);
     }
 
     // =====================================================
@@ -471,6 +548,12 @@ public class MainMenuController {
         Stage primaryStage =
                 viewManager.getPrimaryStage();
 
+        // Capture the main menu window dimensions before
+        // opening the separate gameplay stage.
+
+        WindowBounds menuBounds =
+                WindowBounds.capture(primaryStage);
+
         SceneNavigator navigator =
                 new SceneNavigator(
                         primaryStage::show,
@@ -497,9 +580,22 @@ public class MainMenuController {
 
         gameStage.setScene(gameScene);
 
-        navigator.showGame(
-                gameStage::show
-        );
+        // Keep gameplay at the same normal window size
+        // as the main menu.
+
+        gameStage.setResizable(false);
+
+        menuBounds.applyTo(gameStage);
+
+        navigator.showGame(() -> {
+
+            gameStage.show();
+
+            // Preserve dimensions after JavaFX completes
+            // the initial stage display.
+
+            menuBounds.applyTo(gameStage);
+        });
 
         if (config.getLevelConfig().isPresent()) {
 
@@ -609,7 +705,7 @@ public class MainMenuController {
                 gameScene
         );
 
-        // F09 - Install the category-specific high score HUD.
+        // F09 - Install category-specific high score HUD.
 
         installHighScoreHud(
                 gameScene,
@@ -695,15 +791,9 @@ public class MainMenuController {
 
                     highScoreHud.attachTo(gameScene);
 
-                    // Read the saved high score once
-                    // when gameplay is initialised.
-
                     highScoreHud.reload(
                             game.getScorePoints()
                     );
-
-                    // Update the best score after coin
-                    // collection without accessing the file.
 
                     controller.subscribe(
 
@@ -713,8 +803,6 @@ public class MainMenuController {
                                     game.getScorePoints()
                             )
                     );
-
-                    // Refresh saved records after restarting.
 
                     controller.subscribe(
 
