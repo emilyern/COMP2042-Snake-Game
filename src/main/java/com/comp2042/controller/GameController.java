@@ -34,7 +34,6 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 
 import javafx.beans.value.ChangeListener;
-
 import javafx.event.EventHandler;
 
 import javafx.scene.Scene;
@@ -54,11 +53,6 @@ public class GameController {
 
     private static final Logger LOGGER =
             GameLogger.getLogger(GameController.class);
-
-    // F06 - Allow time to recover after Shield absorption.
-
-    private static final long SHIELD_RECOVERY_NANOS =
-            750_000_000L;
 
     // =====================================================
     // Gameplay dependencies
@@ -156,10 +150,15 @@ public class GameController {
             event -> disposeSession();
 
     // =====================================================
-    // F06 - Timed power-up management
+    // F06 - Power-up lifecycle management
     // =====================================================
 
     private final TimedPowerUpContext powerUpContext;
+
+    private final PowerUpLifecycle powerUpLifecycle;
+
+    // The Timeline schedules updates, while
+    // PowerUpLifecycle measures actual elapsed time.
 
     private final Timeline powerUpClock =
             new Timeline(
@@ -168,14 +167,6 @@ public class GameController {
                             event -> advancePowerUps()
                     )
             );
-
-    private boolean powerUpClockRunning = false;
-
-    private long lastPowerUpNanos;
-
-    // F06 - Remaining active gameplay recovery time.
-
-    private long shieldRecoveryNanos;
 
     // =====================================================
     // Constructors
@@ -233,7 +224,7 @@ public class GameController {
         this.coinFactory =
                 new CoinFactory(randomSource);
 
-        // F06 - Initialise the timed effect context.
+        // F06 - Initialise effect management.
 
         powerUpContext =
                 new TimedPowerUpContext(
@@ -244,6 +235,15 @@ public class GameController {
                                 enabled
                         ),
                         this::generatePowerUpObstacles
+                );
+
+        // F06 - Delegate elapsed gameplay time
+        // and Shield recovery to a dedicated class.
+
+        powerUpLifecycle =
+                new PowerUpLifecycle(
+                        powerUpContext,
+                        System::nanoTime
                 );
 
         powerUpClock.setCycleCount(
@@ -308,9 +308,8 @@ public class GameController {
                                 )
                 );
 
-        // F06 - Turn rendering is deferred until
-        // the queued movement has been validated.
-        // Preserve the existing InputHandler interface.
+        // F06 - Defer turn rendering until movement
+        // has been validated against collisions.
 
         inputHandler =
                 new InputHandler(
@@ -360,28 +359,23 @@ public class GameController {
     }
 
     // =====================================================
-    // F06 - Coordinated playback
+    // F06 - Coordinated playback lifecycle
     // =====================================================
 
     private void resumePlayback() {
 
-        if (!powerUpClockRunning) {
+        powerUpLifecycle.resume();
 
-            lastPowerUpNanos = System.nanoTime();
-
-            powerUpClockRunning = true;
-
-            powerUpClock.play();
-        }
+        powerUpClock.play();
 
         animation.play();
     }
 
     private void pausePlayback() {
 
-        advancePowerUps();
+        // Freeze elapsed gameplay time and recovery.
 
-        powerUpClockRunning = false;
+        powerUpLifecycle.pause();
 
         powerUpClock.pause();
 
@@ -390,58 +384,20 @@ public class GameController {
 
     private void stopPlayback() {
 
-        animation.stop();
+        // Stop both JavaFX timelines before cleanup.
 
-        powerUpClockRunning = false;
+        animation.stop();
 
         powerUpClock.stop();
 
-        lastPowerUpNanos = 0L;
+        // Clear all active effects and recovery.
 
-        // F06 - Clear recovery and all active effects.
-
-        shieldRecoveryNanos = 0L;
-
-        powerUpContext.clear();
+        powerUpLifecycle.stop();
     }
 
     private void advancePowerUps() {
 
-        if (!powerUpClockRunning) {
-
-            return;
-        }
-
-        long now = System.nanoTime();
-
-        long elapsedNanos =
-                now - lastPowerUpNanos;
-
-        lastPowerUpNanos = now;
-
-        if (elapsedNanos <= 0) {
-
-            return;
-        }
-
-        powerUpContext.advance(
-                java.time.Duration.ofNanos(
-                        elapsedNanos
-                )
-        );
-
-        // F06 - Recovery uses the same active
-        // gameplay time as the power-up effects.
-
-        if (shieldRecoveryNanos > 0) {
-
-            shieldRecoveryNanos =
-                    Math.max(
-                            0L,
-                            shieldRecoveryNanos
-                                    - elapsedNanos
-                    );
-        }
+        powerUpLifecycle.advance();
     }
 
     // =====================================================
@@ -779,15 +735,14 @@ public class GameController {
             return;
         }
 
+        // F06 - Process expiration before movement.
+
         advancePowerUps();
 
-        // F06 - Temporarily suspend snake movement
-        // after an absorbed collision.
-        //
-        // Keep the game RUNNING so the player can
-        // queue a legal direction during recovery.
+        // Skip movement during Shield recovery,
+        // but retain RUNNING state for keyboard input.
 
-        if (shieldRecoveryNanos > 0) {
+        if (powerUpLifecycle.isRecovering()) {
 
             return;
         }
@@ -807,9 +762,7 @@ public class GameController {
         Direction previousDirection =
                 inputState.getLastDirection();
 
-        // Record the turn only when the movement
-        // can succeed. Record it at the old head
-        // position before the snake advances.
+        // Only record turns for validated movements.
 
         if (inputState.isKeyPressed()
                 && previousDirection != direction
@@ -834,8 +787,8 @@ public class GameController {
                         powerUpContext::consumeShield
                 );
 
-        // A previously active Shield was consumed,
-        // and the snake survived the rejected move.
+        // A previously active Shield was consumed
+        // and the snake survived the rejected movement.
 
         if (shieldWasActive
                 && !powerUpContext.isShieldActive()
@@ -843,8 +796,9 @@ public class GameController {
 
             inputState.rejectPendingDirection();
 
-            shieldRecoveryNanos =
-                    SHIELD_RECOVERY_NANOS;
+            // F06 - Delegate the recovery countdown.
+
+            powerUpLifecycle.beginShieldRecovery();
 
             GameLogger.info(
                     LOGGER,
@@ -1072,6 +1026,9 @@ public class GameController {
 
     private void detachSessionHandlers() {
 
+        // F06 - Stop movement and power-up updates
+        // when leaving the current session.
+
         stopPlayback();
 
         dismissEndOverlay();
@@ -1118,7 +1075,8 @@ public class GameController {
 
         playbackControl.reset();
 
-        // Clear active effects and Shield recovery.
+        // F06 - Clear all previous session effects
+        // and the Shield recovery window.
 
         stopPlayback();
 
@@ -1147,6 +1105,9 @@ public class GameController {
                 obstacle,
                 randomSource
         );
+
+        // Apply the base gameplay settings to
+        // the newly created snake.
 
         powerUpContext.clear();
 
@@ -1187,6 +1148,9 @@ public class GameController {
 
     private void powerCoin() {
 
+        // Account for elapsed time before activating
+        // a newly collected power-up.
+
         advancePowerUps();
 
         coin.applyEffect(
@@ -1197,6 +1161,8 @@ public class GameController {
                 coin.getPoints()
         );
     }
+
+    // Preserve the existing Silver Coin behaviour.
 
     private void generatePowerUpObstacles() {
 
