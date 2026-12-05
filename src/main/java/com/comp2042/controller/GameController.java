@@ -157,9 +157,6 @@ public class GameController {
 
     private final PowerUpLifecycle powerUpLifecycle;
 
-    // The Timeline schedules updates, while
-    // PowerUpLifecycle measures actual elapsed time.
-
     private final Timeline powerUpClock =
             new Timeline(
                     new KeyFrame(
@@ -203,17 +200,23 @@ public class GameController {
             RandomSource randomSource,
             Runnable navigateToMenu) {
 
-        this.snake = Objects.requireNonNull(snake);
+        this.snake =
+                Objects.requireNonNull(snake);
 
-        this.coin = Objects.requireNonNull(coin);
+        this.coin =
+                Objects.requireNonNull(coin);
 
-        this.game = Objects.requireNonNull(game);
+        this.game =
+                Objects.requireNonNull(game);
 
-        this.gameView = Objects.requireNonNull(gameView);
+        this.gameView =
+                Objects.requireNonNull(gameView);
 
-        this.obstacle = Objects.requireNonNull(obstacle);
+        this.obstacle =
+                Objects.requireNonNull(obstacle);
 
-        this.stage = Objects.requireNonNull(stage);
+        this.stage =
+                Objects.requireNonNull(stage);
 
         this.randomSource =
                 Objects.requireNonNull(randomSource);
@@ -224,7 +227,7 @@ public class GameController {
         this.coinFactory =
                 new CoinFactory(randomSource);
 
-        // F06 - Initialise effect management.
+        // F06 - Initialise timed power-up effects.
 
         powerUpContext =
                 new TimedPowerUpContext(
@@ -237,9 +240,6 @@ public class GameController {
                         this::generatePowerUpObstacles
                 );
 
-        // F06 - Delegate elapsed gameplay time
-        // and Shield recovery to a dedicated class.
-
         powerUpLifecycle =
                 new PowerUpLifecycle(
                         powerUpContext,
@@ -249,6 +249,8 @@ public class GameController {
         powerUpClock.setCycleCount(
                 Animation.INDEFINITE
         );
+
+        // Initialise playback control.
 
         playbackControl =
                 new PlaybackControl(
@@ -308,8 +310,8 @@ public class GameController {
                                 )
                 );
 
-        // F06 - Defer turn rendering until movement
-        // has been validated against collisions.
+        // F06 - Record visual turns only after
+        // validating the requested movement.
 
         inputHandler =
                 new InputHandler(
@@ -373,31 +375,46 @@ public class GameController {
 
     private void pausePlayback() {
 
-        // Freeze elapsed gameplay time and recovery.
-
         powerUpLifecycle.pause();
 
         powerUpClock.pause();
 
         animation.pause();
+
+        // F06 - Freeze the visible countdown.
+
+        updatePowerUpPresentation();
     }
 
     private void stopPlayback() {
-
-        // Stop both JavaFX timelines before cleanup.
 
         animation.stop();
 
         powerUpClock.stop();
 
-        // Clear all active effects and recovery.
-
         powerUpLifecycle.stop();
+
+        // F06 - Clear all active effect cards.
+
+        updatePowerUpPresentation();
     }
 
     private void advancePowerUps() {
 
         powerUpLifecycle.advance();
+
+        updatePowerUpPresentation();
+    }
+
+    // =====================================================
+    // F06 - Power-up HUD presentation
+    // =====================================================
+
+    private void updatePowerUpPresentation() {
+
+        gameView.updatePowerUps(
+                powerUpContext.snapshot()
+        );
     }
 
     // =====================================================
@@ -495,6 +512,8 @@ public class GameController {
                 );
 
         updatePauseOverlay();
+
+        updatePowerUpPresentation();
     }
 
     private void updatePauseOverlay() {
@@ -673,7 +692,8 @@ public class GameController {
         }
 
         String difficultyName =
-                switch (game.getConfig().getDifficultyProfile()) {
+                switch (game.getConfig()
+                        .getDifficultyProfile()) {
 
                     case EASY -> "Easy";
 
@@ -735,12 +755,10 @@ public class GameController {
             return;
         }
 
-        // F06 - Process expiration before movement.
-
         advancePowerUps();
 
-        // Skip movement during Shield recovery,
-        // but retain RUNNING state for keyboard input.
+        // F06 - Allow the player to recover after
+        // Shield absorbs a collision.
 
         if (powerUpLifecycle.isRecovering()) {
 
@@ -761,8 +779,6 @@ public class GameController {
 
         Direction previousDirection =
                 inputState.getLastDirection();
-
-        // Only record turns for validated movements.
 
         if (inputState.isKeyPressed()
                 && previousDirection != direction
@@ -787,18 +803,18 @@ public class GameController {
                         powerUpContext::consumeShield
                 );
 
-        // A previously active Shield was consumed
-        // and the snake survived the rejected movement.
-
         if (shieldWasActive
                 && !powerUpContext.isShieldActive()
                 && !snake.getDead()) {
 
             inputState.rejectPendingDirection();
 
-            // F06 - Delegate the recovery countdown.
-
             powerUpLifecycle.beginShieldRecovery();
+
+            // F06 - Remove the consumed Shield
+            // from the HUD immediately.
+
+            updatePowerUpPresentation();
 
             GameLogger.info(
                     LOGGER,
@@ -901,6 +917,8 @@ public class GameController {
         eventPublisher.publish(
                 GameEventType.PRESENTATION_UPDATED
         );
+
+        updatePowerUpPresentation();
     }
 
     private boolean isGameFinished() {
@@ -1026,8 +1044,8 @@ public class GameController {
 
     private void detachSessionHandlers() {
 
-        // F06 - Stop movement and power-up updates
-        // when leaving the current session.
+        // F06 - Stop both gameplay timelines
+        // and clear the active power-up HUD.
 
         stopPlayback();
 
@@ -1075,9 +1093,6 @@ public class GameController {
 
         playbackControl.reset();
 
-        // F06 - Clear all previous session effects
-        // and the Shield recovery window.
-
         stopPlayback();
 
         placementExhausted = false;
@@ -1106,10 +1121,12 @@ public class GameController {
                 randomSource
         );
 
-        // Apply the base gameplay settings to
-        // the newly created snake.
+        // F06 - Clear all effects and restore
+        // the new snake's base settings.
 
         powerUpContext.clear();
+
+        updatePowerUpPresentation();
 
         inputState.reset();
 
@@ -1149,7 +1166,7 @@ public class GameController {
     private void powerCoin() {
 
         // Account for elapsed time before activating
-        // a newly collected power-up.
+        // the newly collected effect.
 
         advancePowerUps();
 
@@ -1160,9 +1177,12 @@ public class GameController {
         game.addPoints(
                 coin.getPoints()
         );
-    }
 
-    // Preserve the existing Silver Coin behaviour.
+        // F06 - Immediately display activated,
+        // refreshed or replaced power-ups.
+
+        updatePowerUpPresentation();
+    }
 
     private void generatePowerUpObstacles() {
 
