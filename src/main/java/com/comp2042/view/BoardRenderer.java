@@ -1,3 +1,4 @@
+
 package com.comp2042.view;
 
 import com.comp2042.model.Direction;
@@ -5,9 +6,9 @@ import com.comp2042.model.Game;
 import com.comp2042.model.GridPoint;
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.Snake;
+
 import com.comp2042.model.powerup.Coin;
 
-import com.comp2042.util.GameResources;
 import com.comp2042.util.ResourceLoader;
 import com.comp2042.util.ScaleCalculator;
 
@@ -17,45 +18,51 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.paint.Color;
+import javafx.stage.Screen;
 
 import java.util.List;
+import java.util.Objects;
 
+// R12 - Separate gameplay board rendering from HUD presentation.
 public final class BoardRenderer {
 
     private final Game game;
 
-    private Canvas canvas;
+    private Canvas gridCanvas;
 
-    // R17 - Descriptive field naming.
-    private GraphicsContext graphicsContext;
+    private GraphicsContext gc;
 
-    private double renderScale = 1.0;
+    private final double initX;
 
-    private final ImageView headImageView =
+    private final double initY;
+
+    private double fullScale = 1.0;
+
+    private final ImageView imageHead =
             new ImageView(
                     ResourceLoader.loadImage(
-                            GameResources.SNAKE_HEAD
+                            "resources/views/res/snakehead.png"
                     )
             );
 
-    private final ImageView bodyImageView =
+    private final ImageView imageBody =
             new ImageView(
                     ResourceLoader.loadImage(
-                            GameResources.SNAKE_BODY
+                            "resources/views/res/snakebody.png"
                     )
             );
 
-    private final ImageView turnImageView =
+    private final ImageView imageTurn =
             new ImageView(
                     ResourceLoader.loadImage(
-                            GameResources.SNAKE_TURN
+                            "resources/views/res/snaketurnleft.png"
                     )
             );
 
-    private final ImageView tailImageView =
+    private final ImageView imageTail =
             new ImageView(
                     ResourceLoader.loadImage(
-                            GameResources.SNAKE_TAIL
+                            "resources/views/res/snaketail.png"
                     )
             );
 
@@ -69,9 +76,17 @@ public final class BoardRenderer {
 
     public BoardRenderer(Game game) {
 
-        this.game = game;
+        this.game = Objects.requireNonNull(game);
 
-        this.turnTracker = TurnTracker.forBoard(
+        initX =
+                game.getWidth()
+                        * game.getMultiplier();
+
+        initY =
+                game.getHeight()
+                        * game.getMultiplier();
+
+        turnTracker = TurnTracker.forBoard(
                 game.getWidth(),
                 game.getHeight()
         );
@@ -81,65 +96,96 @@ public final class BoardRenderer {
         );
     }
 
+    // =====================================================
+    // Canvas initialisation
+    // =====================================================
+
     public void initialiseCanvas() {
 
-        canvas = new Canvas(
-                getBaseWidth(),
-                getBaseHeight()
+        fullScale = 1.0;
+
+        gridCanvas = new Canvas(
+                initX,
+                initY
         );
 
-        graphicsContext =
-                canvas.getGraphicsContext2D();
+        gc = gridCanvas.getGraphicsContext2D();
     }
 
     public Canvas getCanvas() {
 
-        return canvas;
+        return gridCanvas;
     }
 
     public double getBaseWidth() {
 
-        return game.getWidth()
-                * game.getMultiplier();
+        return initX;
     }
 
     public double getBaseHeight() {
 
-        return game.getHeight()
-                * game.getMultiplier();
+        return initY;
     }
 
-    public void resize(double scale) {
+    // =====================================================
+    // Fullscreen layout
+    // =====================================================
 
-        renderScale = scale;
-
-        canvas.setWidth(
-                getBaseWidth() * renderScale
-        );
-
-        canvas.setHeight(
-                getBaseHeight() * renderScale
-        );
-    }
-
-    private double getCellSize() {
-
-        return game.getMultiplier()
-                * renderScale;
-    }
-
-    // Render the board with obstacles.
-    public void render(
-            Coin coin,
+    public void applyFullscreenLayout(
+            boolean fullscreen,
+            Obstacle obstacle,
             Snake snake,
-            Obstacle obstacle) {
+            Coin coin) {
 
-        render(coin, snake);
+        if (fullscreen) {
 
-        drawObstacles(obstacle);
+            double windowWidth =
+                    Screen.getPrimary()
+                            .getVisualBounds()
+                            .getWidth();
+
+            double windowHeight =
+                    Screen.getPrimary()
+                            .getVisualBounds()
+                            .getHeight();
+
+            // F06 - Reserve space for both HUD sections.
+
+            fullScale =
+                    HudLayoutCalculator.calculateScale(
+                            windowWidth,
+                            windowHeight,
+                            initX,
+                            initY,
+                            HudLayoutCalculator.HUD_HEIGHT
+                                    + PowerUpHud.HEIGHT,
+                            HudLayoutCalculator.PADDING
+                    );
+
+        } else {
+
+            fullScale = 1.0;
+        }
+
+        gridCanvas.setWidth(
+                initX * fullScale
+        );
+
+        gridCanvas.setHeight(
+                initY * fullScale
+        );
+
+        render(
+                coin,
+                snake,
+                obstacle
+        );
     }
 
-    // Render the board without obstacles.
+    // =====================================================
+    // Board rendering
+    // =====================================================
+
     public void render(
             Coin coin,
             Snake snake) {
@@ -151,75 +197,118 @@ public final class BoardRenderer {
         drawSnake(snake);
     }
 
+    public void render(
+            Coin coin,
+            Snake snake,
+            Obstacle obstacle) {
+
+        render(
+                coin,
+                snake
+        );
+
+        drawObstacles(obstacle);
+    }
+
     private void drawBackground() {
 
-        graphicsContext.setFill(
+        gc.setFill(
                 game.getColor()
         );
 
-        graphicsContext.fillRect(
+        gc.fillRect(
                 0,
                 0,
-                canvas.getWidth(),
-                canvas.getHeight()
+                gridCanvas.getWidth(),
+                gridCanvas.getHeight()
         );
     }
 
+    private double getCellSize() {
+
+        return game.getMultiplier()
+                * fullScale;
+    }
+
+    // =====================================================
+    // Coin rendering
+    // =====================================================
+
+
     private void drawCoin(Coin coin) {
 
-        double cellSize = getCellSize();
+        double cellSize =
+                getCellSize();
 
         double coinSize =
-                cellSize - 3 * renderScale;
+                cellSize - 3 * fullScale;
 
-        GridPoint coinPosition =
-                coin.getPos();
+        double x =
+                coin.getPos().x() * cellSize;
 
-        graphicsContext.drawImage(
+        double y =
+                coin.getPos().y() * cellSize;
+
+        gc.drawImage(
                 coin.getImage(),
-                coinPosition.x() * cellSize,
-                coinPosition.y() * cellSize,
+                x,
+                y,
                 coinSize,
                 coinSize
         );
     }
 
-    private void drawObstacles(Obstacle obstacle) {
 
-        graphicsContext.setFill(
+    // =====================================================
+    // Obstacle rendering
+    // =====================================================
+
+    private void drawObstacles(
+            Obstacle obstacle) {
+
+        gc.setFill(
                 obstacle.getColor()
         );
 
-        double cellSize = getCellSize();
+        double cellSize =
+                getCellSize();
 
-        for (GridPoint position
+        for (GridPoint point
                 : obstacle.getObstacles()) {
 
-            graphicsContext.fillRect(
-                    position.x() * cellSize,
-                    position.y() * cellSize,
+            gc.fillRect(
+                    point.x() * cellSize,
+                    point.y() * cellSize,
                     cellSize,
                     cellSize
             );
         }
     }
 
+    // =====================================================
+    // Snake rendering
+    // =====================================================
+
     private void drawSnake(Snake snake) {
+
+        // Retrieve the defensive body copy once.
 
         List<GridPoint> body =
                 snake.getBody();
 
-        for (int segmentIndex = 0;
-             segmentIndex < body.size();
-             segmentIndex++) {
+        for (int index = 0;
+             index < body.size();
+             index++) {
 
             drawBody(
                     snake,
                     body,
-                    body.get(segmentIndex),
-                    segmentIndex
+                    body.get(index),
+                    index
             );
         }
+
+        // Remove the turn marker from the tail.
 
         if (!body.isEmpty()) {
 
@@ -231,32 +320,9 @@ public final class BoardRenderer {
         drawHead(snake);
     }
 
-    private Image generateSprite(
-            SpriteType spriteType,
-            int rotation) {
-
-        ImageView imageView = switch (spriteType) {
-
-            case HEAD -> headImageView;
-
-            case BODY -> bodyImageView;
-
-            case TURN -> turnImageView;
-
-            case TAIL -> tailImageView;
-        };
-
-        imageView.setRotate(rotation);
-
-        return imageView.snapshot(
-                snapshotParameters,
-                null
-        );
-    }
-
     private void drawHead(Snake snake) {
 
-        Image headSprite =
+        Image rotatedImage =
                 spriteCache.getSprite(
                         SpriteType.HEAD,
                         snake.getSnakeDir()
@@ -265,18 +331,16 @@ public final class BoardRenderer {
         double headSize =
                 ScaleCalculator.calculateHeadSize(
                         game.getMultiplier(),
-                        renderScale
+                        fullScale
                 );
 
-        double cellSize = getCellSize();
+        double cellSize =
+                getCellSize();
 
-        GridPoint headPosition =
-                snake.getHead();
-
-        graphicsContext.drawImage(
-                headSprite,
-                headPosition.x() * cellSize,
-                headPosition.y() * cellSize,
+        gc.drawImage(
+                rotatedImage,
+                snake.getHead().x() * cellSize,
+                snake.getHead().y() * cellSize,
                 headSize,
                 headSize
         );
@@ -285,33 +349,34 @@ public final class BoardRenderer {
     private void drawBody(
             Snake snake,
             List<GridPoint> body,
-            GridPoint segmentPosition,
-            int segmentIndex) {
+            GridPoint point,
+            int index) {
 
-        Image bodySprite =
+        Image rotatedImage =
                 selectBodySprite(
                         snake,
                         body,
-                        segmentPosition,
-                        segmentIndex
+                        point,
+                        index
                 );
 
-        double cellSize = getCellSize();
+        double cellSize =
+                getCellSize();
 
-        graphicsContext.drawImage(
-                bodySprite,
-                segmentPosition.x() * cellSize,
-                segmentPosition.y() * cellSize,
-                cellSize * renderScale,
-                cellSize * renderScale
+        gc.drawImage(
+                rotatedImage,
+                point.x() * cellSize,
+                point.y() * cellSize,
+                cellSize,
+                cellSize
         );
     }
 
     private Image selectBodySprite(
             Snake snake,
             List<GridPoint> body,
-            GridPoint segmentPosition,
-            int segmentIndex) {
+            GridPoint point,
+            int index) {
 
         if (body.size() <= 1) {
 
@@ -321,18 +386,28 @@ public final class BoardRenderer {
             );
         }
 
-        if (segmentIndex == 0) {
+        if (index == 0) {
+
+            GridPoint tail =
+                    body.get(0);
+
+            GridPoint next =
+                    body.get(1);
+
+            int rotation =
+                    calculateTailRotation(
+                            tail,
+                            next
+                    );
 
             return spriteCache.getSprite(
                     SpriteType.TAIL,
-                    calculateTailRotation(body)
+                    rotation
             );
         }
 
         int turn =
-                turnTracker.getTurn(
-                        segmentPosition
-                );
+                turnTracker.getTurn(point);
 
         if (turn != 0) {
 
@@ -344,42 +419,66 @@ public final class BoardRenderer {
 
         return spriteCache.getSprite(
                 SpriteType.BODY,
-                snake.getBodyDir(segmentIndex)
+                snake.getBodyDir(index)
         );
     }
 
     private int calculateTailRotation(
-            List<GridPoint> body) {
+            GridPoint tail,
+            GridPoint next) {
 
-        GridPoint tailPosition =
-                body.get(0);
-
-        GridPoint nextSegment =
-                body.get(1);
-
-        if (nextSegment.x() == tailPosition.x()
-                && nextSegment.y()
-                == tailPosition.y() - 1) {
+        if (next.x() == tail.x()
+                && next.y() == tail.y() - 1) {
 
             return 0;
         }
 
-        if (nextSegment.x() == tailPosition.x()
-                && nextSegment.y()
-                == tailPosition.y() + 1) {
+        if (next.x() == tail.x()
+                && next.y() == tail.y() + 1) {
 
             return 180;
         }
 
-        if (nextSegment.x() == tailPosition.x() - 1
-                && nextSegment.y()
-                == tailPosition.y()) {
+        if (next.x() == tail.x() - 1
+                && next.y() == tail.y()) {
 
             return 270;
         }
 
         return 90;
     }
+
+    // =====================================================
+    // Sprite caching
+    // =====================================================
+
+    private Image generateSprite(
+            SpriteType spriteType,
+            int rotation) {
+
+        ImageView imageView =
+                switch (spriteType) {
+
+                    case HEAD -> imageHead;
+
+                    case BODY -> imageBody;
+
+                    case TURN -> imageTurn;
+
+                    case TAIL -> imageTail;
+                };
+
+        imageView.setRotate(rotation);
+
+        return imageView.snapshot(
+                snapshotParameters,
+                null
+        );
+    }
+
+    // =====================================================
+    // Turn tracking
+    // =====================================================
 
     public void recordTurn(
             Snake snake,

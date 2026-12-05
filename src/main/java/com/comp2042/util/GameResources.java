@@ -82,6 +82,17 @@ public final class GameResources {
     public static final String ADVENTURE_HUD_STYLESHEET =
             VIEW_ROOT + "adventure-hud.css";
 
+    // F06 - Timed power-up HUD stylesheet.
+
+    public static final String POWER_UP_HUD_STYLESHEET =
+            "/css/power-up-hud.css";
+
+    public static final String SHIELD_COIN =
+            "/resources/views/res/shieldcoin.png";
+
+    public static final String SLOW_MOTION_COIN =
+            "/resources/views/res/slowmotioncoin.png";
+
     private GameResources() {
     }
 }

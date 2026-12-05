@@ -2,49 +2,42 @@
 package com.comp2042.view;
 
 import com.comp2042.event.GameEvent;
-import com.comp2042.event.GameEventListener;
 import com.comp2042.event.GameEventType;
 
 import com.comp2042.model.Direction;
 import com.comp2042.model.Game;
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.Snake;
+
 import com.comp2042.model.powerup.Coin;
+import com.comp2042.model.powerup.PowerUpSnapshot;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-
 import javafx.scene.Scene;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 
-import javafx.stage.Screen;
+import java.util.Objects;
 
-// R13 - GameView implements the Observer interface.
-
-public class GameView implements GameEventListener {
+public class GameView {
 
     private final Game game;
 
-    // R12 - Dedicated board-rendering component.
-
     private final BoardRenderer boardRenderer;
-
-    // R12 - Dedicated HUD presentation component.
 
     private HudView hudView;
 
+    // F06 - Active power-up presentation.
+    private PowerUpHud powerUpHud;
+
     public GameView(Game game) {
 
-        this.game = game;
+        this.game = Objects.requireNonNull(game);
 
         this.boardRenderer =
                 new BoardRenderer(game);
     }
-
-    // =====================================================
-    // R12 - Coordinate scene creation and layout
-    // =====================================================
 
     public Scene createScene(
             Snake snake,
@@ -53,9 +46,7 @@ public class GameView implements GameEventListener {
         BorderPane root = new BorderPane();
 
         root.setPadding(
-                new Insets(
-                        HudLayoutCalculator.PADDING
-                )
+                new Insets(HudLayoutCalculator.PADDING)
         );
 
         double boardWidth =
@@ -70,39 +61,32 @@ public class GameView implements GameEventListener {
                         + 2 * HudLayoutCalculator.PADDING,
                 boardHeight
                         + HudLayoutCalculator.HUD_HEIGHT
+                        + PowerUpHud.HEIGHT
                         + 2 * HudLayoutCalculator.PADDING
         );
 
-        makeScene(
-                scene,
-                snake,
-                coin
-        );
-
-        // R12 - Delegate HUD presentation.
-
-        root.setTop(
-                hudView.getContainer()
-        );
-
-        // R12 - Delegate the rendering surface.
+        makeScene(scene, snake, coin);
 
         StackPane boardPane = new StackPane(
                 boardRenderer.getCanvas()
         );
 
-        boardPane.setAlignment(
-                Pos.CENTER
-        );
+        boardPane.setAlignment(Pos.CENTER);
 
         boardPane.setMinSize(0, 0);
 
+        root.setTop(
+                hudView.getContainer()
+        );
+
         root.setCenter(boardPane);
+
+        root.setBottom(
+                powerUpHud.getContainer()
+        );
 
         return scene;
     }
-
-    // Preserve existing scene-initialisation interface.
 
     public void makeScene(
             Scene scene,
@@ -119,11 +103,9 @@ public class GameView implements GameEventListener {
         hudView = new HudView(
                 game.getScorePoints()
         );
-    }
 
-    // =====================================================
-    // B19/R12 - Coordinate fullscreen layout
-    // =====================================================
+        powerUpHud = new PowerUpHud();
+    }
 
     public void applyFullscreenLayout(
             boolean fullscreen,
@@ -131,48 +113,18 @@ public class GameView implements GameEventListener {
             Snake snake,
             Coin coin) {
 
-        double scale = 1.0;
-
-        if (fullscreen) {
-
-            double windowWidth =
-                    Screen.getPrimary()
-                            .getVisualBounds()
-                            .getWidth();
-
-            double windowHeight =
-                    Screen.getPrimary()
-                            .getVisualBounds()
-                            .getHeight();
-
-            scale = HudLayoutCalculator.calculateScale(
-                    windowWidth,
-                    windowHeight,
-                    boardRenderer.getBaseWidth(),
-                    boardRenderer.getBaseHeight(),
-                    HudLayoutCalculator.HUD_HEIGHT,
-                    HudLayoutCalculator.PADDING
-            );
-        }
-
-        // R12 - Delegate rendering-surface resizing.
-
-        boardRenderer.resize(scale);
-
-        // R12 - Delegate HUD font management.
-
-        hudView.applyFonts(fullscreen);
-
-        render(
-                coin,
+        boardRenderer.applyFullscreenLayout(
+                fullscreen,
+                obstacle,
                 snake,
-                obstacle
+                coin
         );
-    }
 
-    // =====================================================
-    // R12 - High-level board-rendering interface
-    // =====================================================
+        if (hudView != null) {
+
+            hudView.applyFonts(fullscreen);
+        }
+    }
 
     public void render(
             Coin coin,
@@ -186,61 +138,55 @@ public class GameView implements GameEventListener {
         );
     }
 
-    // =====================================================
-    // R12 - Delegate turn tracking
-    // =====================================================
-
     public void turnDir(
             Snake snake,
             Direction previousDirection,
-            Direction direction) {
+            Direction currentDirection) {
 
         boardRenderer.recordTurn(
                 snake,
                 previousDirection,
-                direction
+                currentDirection
         );
     }
-
-    // B17/R12 - Clear previous turning information.
 
     public void resetTurns() {
 
         boardRenderer.resetTurns();
     }
 
-    // =====================================================
-    // R13 - Observer Pattern integration
-    // =====================================================
-
-    @Override
-    public void onGameEvent(GameEvent event) {
-
-        // Only handle presentation-related notifications.
-
-        if (event.type()
-                != GameEventType.PRESENTATION_UPDATED) {
-
-            return;
-        }
-
-        // F04 - Terminal outcomes are presented by
-        // GameEndOverlay or AdventureWinDialog.
-        // The HUD only updates the current score.
-
-        hudView.updateScore(
-                event.score()
-        );
-    }
-
-    // =====================================================
-    // Existing score-presentation interface
-    // =====================================================
-
     public void updateScoreLabel() {
 
-        hudView.updateScore(
-                game.getScorePoints()
-        );
+        if (hudView != null) {
+
+            hudView.updateScore(
+                    game.getScorePoints()
+            );
+        }
+    }
+
+    public void onGameEvent(GameEvent event) {
+
+        Objects.requireNonNull(event);
+
+        if (event.type()
+                == GameEventType.PRESENTATION_UPDATED
+                && hudView != null) {
+
+            hudView.updateScore(
+                    event.score()
+            );
+        }
+    }
+
+    // F06 - Display immutable power-up snapshots.
+
+    public void updatePowerUps(
+            PowerUpSnapshot snapshot) {
+
+        if (powerUpHud != null) {
+
+            powerUpHud.update(snapshot);
+        }
     }
 }

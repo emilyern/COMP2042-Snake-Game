@@ -1,3 +1,4 @@
+
 package com.comp2042.model.powerup;
 
 import com.comp2042.util.GameResources;
@@ -34,6 +35,18 @@ public enum CoinType {
             5,
             GameResources.SILVER_COIN,
             PowerUpContext::generateObstacles
+    ),
+
+    SHIELD(
+            5,
+            GameResources.SHIELD_COIN,
+            PowerUpContext::enableShield
+    ),
+
+    SLOW_MOTION(
+            5,
+            GameResources.SLOW_MOTION_COIN,
+            PowerUpContext::enableSlowMotion
     );
 
     public static final double RAINBOW_SPEED_BONUS =
@@ -52,9 +65,11 @@ public enum CoinType {
 
         this.points = points;
 
-        this.imagePath = imagePath;
+        this.imagePath =
+                Objects.requireNonNull(imagePath);
 
-        this.effect = effect;
+        this.effect =
+                Objects.requireNonNull(effect);
     }
 
     public int getPoints() {
@@ -67,7 +82,8 @@ public enum CoinType {
         return imagePath;
     }
 
-    public void applyEffect(PowerUpContext context) {
+    public void applyEffect(
+            PowerUpContext context) {
 
         Objects.requireNonNull(context);
 

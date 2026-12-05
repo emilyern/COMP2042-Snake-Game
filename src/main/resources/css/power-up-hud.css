@@ -1,0 +1,102 @@
+
+/* F06 - Power-up HUD */
+
+.power-up-hud {
+    -fx-background-color: #e5ede1;
+    -fx-background-radius: 8px;
+    -fx-padding: 5px 8px;
+    -fx-spacing: 4px;
+}
+
+.power-up-heading {
+    -fx-font-family: Arial;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #365741;
+}
+
+.power-up-empty {
+    -fx-font-family: Arial;
+    -fx-font-size: 12px;
+    -fx-text-fill: #657567;
+    -fx-font-style: italic;
+}
+
+.power-up-card {
+    -fx-background-color: #f7faf5;
+    -fx-background-radius: 6px;
+    -fx-border-color: #d0ddcd;
+    -fx-border-radius: 6px;
+    -fx-border-width: 1px;
+    -fx-padding: 2px 7px;
+    -fx-spacing: 2px;
+}
+
+.power-up-name {
+    -fx-font-family: Arial;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #263b2e;
+}
+
+.power-up-time {
+    -fx-font-family: Arial;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.power-up-card .progress-bar {
+    -fx-padding: 0;
+}
+
+.power-up-card .progress-bar > .track {
+    -fx-background-color: #dce5d8;
+    -fx-background-radius: 4px;
+    -fx-background-insets: 0;
+}
+
+.power-up-card .progress-bar > .bar {
+    -fx-background-radius: 4px;
+    -fx-background-insets: 0;
+    -fx-padding: 2px;
+}
+
+/* Rainbow */
+
+.power-up-card-rainbow .power-up-time {
+    -fx-text-fill: #9854bb;
+}
+
+.power-up-card-rainbow .progress-bar > .bar {
+    -fx-background-color: #9854bb;
+}
+
+/* Ghost */
+
+.power-up-card-ghost .power-up-time {
+    -fx-text-fill: #327ec4;
+}
+
+.power-up-card-ghost .progress-bar > .bar {
+    -fx-background-color: #327ec4;
+}
+
+/* Shield */
+
+.power-up-card-shield .power-up-time {
+    -fx-text-fill: #29965d;
+}
+
+.power-up-card-shield .progress-bar > .bar {
+    -fx-background-color: #29965d;
+}
+
+/* Slow Motion */
+
+.power-up-card-slow-motion .power-up-time {
+    -fx-text-fill: #7657b5;
+}
+
+.power-up-card-slow-motion .progress-bar > .bar {
+    -fx-background-color: #7657b5;
+}

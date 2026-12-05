@@ -1,91 +1,137 @@
 
 package com.comp2042.model.powerup;
 
-import com.comp2042.util.FakeRandomSource;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 class CoinFactoryTest {
 
+    // =====================================================
+    // R07 - Coin type selection
+    // F06 - Updated weighted coin generation
+    // =====================================================
+
     @Test
-    void shouldSelectRainbowCoinWhenRandomValueIsTwo() {
+    void shouldSelectRainbowCoinWhenRandomValueIsSeventy() {
+
         CoinFactory factory =
-                new CoinFactory(new FakeRandomSource(2));
+                new CoinFactory(bound -> 70);
 
-        CoinType result = factory.selectCoinType(true, false);
-
-        assertEquals(CoinType.RAINBOW, result);
+        assertEquals(
+                CoinType.RAINBOW,
+                factory.selectCoinType(true, false)
+        );
     }
 
     @Test
-    void shouldSelectGoldCoinWhenRandomValueIsOne() {
+    void shouldSelectGoldCoinWhenRandomValueIsSixty() {
+
         CoinFactory factory =
-                new CoinFactory(new FakeRandomSource(1));
+                new CoinFactory(bound -> 60);
 
-        CoinType result = factory.selectCoinType(true, false);
-
-        assertEquals(CoinType.GOLD, result);
+        assertEquals(
+                CoinType.GOLD,
+                factory.selectCoinType(true, false)
+        );
     }
 
     @Test
-    void shouldSelectBlueCoinWhenRandomValueIsThree() {
+    void shouldSelectBlueCoinWhenRandomValueIsSeventySix() {
+
         CoinFactory factory =
-                new CoinFactory(new FakeRandomSource(3));
+                new CoinFactory(bound -> 76);
 
-        CoinType result = factory.selectCoinType(true, false);
-
-        assertEquals(CoinType.BLUE, result);
+        assertEquals(
+                CoinType.BLUE,
+                factory.selectCoinType(true, false)
+        );
     }
 
     @Test
     void shouldSelectSilverCoinWhenNoObstaclesExist() {
+
         CoinFactory factory =
-                new CoinFactory(new FakeRandomSource(4));
+                new CoinFactory(bound -> 82);
 
-        CoinType result = factory.selectCoinType(true, false);
-
-        assertEquals(CoinType.SILVER, result);
+        assertEquals(
+                CoinType.SILVER,
+                factory.selectCoinType(true, false)
+        );
     }
 
     @Test
-    void shouldSelectNormalCoinWhenObstaclesExist() {
+    void shouldNotSelectSilverCoinWhenObstaclesExist() {
+
         CoinFactory factory =
-                new CoinFactory(new FakeRandomSource(4));
+                new CoinFactory(bound -> 82);
 
-        CoinType result = factory.selectCoinType(true, true);
-
-        assertEquals(CoinType.NORMAL, result);
+        assertEquals(
+                CoinType.NORMAL,
+                factory.selectCoinType(true, true)
+        );
     }
 
-    @ParameterizedTest
-    @ValueSource(ints = {0, 5, 6, 7, 8, 9, 10, 11})
-    void shouldSelectNormalCoinForRemainingRandomValues(int value) {
-        CoinFactory factory =
-                new CoinFactory(new FakeRandomSource(value));
+    @Test
+    void shouldSelectNormalCoinForNormalRandomValues() {
 
-        CoinType result = factory.selectCoinType(true, false);
+        for (int roll = 0; roll < 60; roll++) {
 
-        assertEquals(CoinType.NORMAL, result);
+            int selectedRoll = roll;
+
+            CoinFactory factory =
+                    new CoinFactory(
+                            bound -> selectedRoll
+                    );
+
+            assertEquals(
+                    CoinType.NORMAL,
+                    factory.selectCoinType(true, false)
+            );
+        }
     }
 
-    @ParameterizedTest
-    @ValueSource(ints = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11})
-    void shouldSelectNormalCoinWhenPowerUpsAreDisabled(int value) {
-        CoinFactory factory =
-                new CoinFactory(new FakeRandomSource(value));
+    @Test
+    void shouldSelectNormalCoinWhenPowerUpsAreDisabled() {
 
-        CoinType result = factory.selectCoinType(false, false);
+        for (int roll = 0; roll < 100; roll++) {
 
-        assertEquals(CoinType.NORMAL, result);
+            int selectedRoll = roll;
+
+            CoinFactory factory =
+                    new CoinFactory(
+                            bound -> selectedRoll
+                    );
+
+            assertEquals(
+                    CoinType.NORMAL,
+                    factory.selectCoinType(false, false)
+            );
+
+            assertEquals(
+                    CoinType.NORMAL,
+                    factory.selectCoinType(false, true)
+            );
+        }
     }
 
     @Test
     void shouldNotConsumeRandomValueWhenPowerUpsAreDisabled() {
-        FakeRandomSource randomSource = new FakeRandomSource(1);
-        CoinFactory factory = new CoinFactory(randomSource);
+
+        AtomicInteger calls =
+                new AtomicInteger();
+
+        CoinFactory factory =
+                new CoinFactory(bound -> {
+
+                    assertEquals(100, bound);
+
+                    calls.incrementAndGet();
+
+                    return 60;
+                });
 
         assertEquals(
                 CoinType.NORMAL,
@@ -93,7 +139,45 @@ class CoinFactoryTest {
         );
 
         assertEquals(
+                0,
+                calls.get()
+        );
+
+        assertEquals(
                 CoinType.GOLD,
+                factory.selectCoinType(true, false)
+        );
+
+        assertEquals(
+                1,
+                calls.get()
+        );
+    }
+
+    // =====================================================
+    // F06 - New collectible power-ups
+    // =====================================================
+
+    @Test
+    void shouldSelectShieldCoinWhenRandomValueIsEightyEight() {
+
+        CoinFactory factory =
+                new CoinFactory(bound -> 88);
+
+        assertEquals(
+                CoinType.SHIELD,
+                factory.selectCoinType(true, false)
+        );
+    }
+
+    @Test
+    void shouldSelectSlowMotionCoinWhenRandomValueIsNinetyFour() {
+
+        CoinFactory factory =
+                new CoinFactory(bound -> 94);
+
+        assertEquals(
+                CoinType.SLOW_MOTION,
                 factory.selectCoinType(true, false)
         );
     }
