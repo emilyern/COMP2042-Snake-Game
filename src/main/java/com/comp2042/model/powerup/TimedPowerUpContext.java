@@ -52,7 +52,7 @@ public final class TimedPowerUpContext
     }
 
     // =====================================================
-    // Existing Rainbow Coin effect
+    // Rainbow Coin effect
     // =====================================================
 
     @Override
@@ -67,6 +67,9 @@ public final class TimedPowerUpContext
 
         rainbowSpeedBonus = bonus;
 
+        // Activating Rainbow automatically removes
+        // any active Slow Motion effect.
+
         manager.activate(
                 PowerUpType.RAINBOW
         );
@@ -75,7 +78,27 @@ public final class TimedPowerUpContext
     }
 
     // =====================================================
-    // Existing Blue Coin effect
+    // F06 - Slow Motion effect
+    // =====================================================
+
+    public void enableSlowMotion() {
+
+        // Rainbow and Slow Motion are mutually exclusive.
+        // Discard the previous Rainbow speed bonus.
+
+        rainbowSpeedBonus = 0.0;
+
+        manager.activate(
+                PowerUpType.SLOW_MOTION
+        );
+
+        // Always calculate from the base movement rate.
+
+        applySpeed();
+    }
+
+    // =====================================================
+    // Blue Coin / Ghost effect
     // =====================================================
 
     @Override
@@ -89,7 +112,7 @@ public final class TimedPowerUpContext
     }
 
     // =====================================================
-    // Existing Silver Coin effect
+    // Silver Coin effect
     // =====================================================
 
     @Override
@@ -106,10 +129,8 @@ public final class TimedPowerUpContext
 
     public void advance(Duration elapsed) {
 
-        boolean rainbowWasActive =
-                manager.isActive(
-                        PowerUpType.RAINBOW
-                );
+        boolean speedEffectWasActive =
+                isSpeedEffectActive();
 
         boolean ghostWasActive =
                 manager.isActive(
@@ -118,11 +139,11 @@ public final class TimedPowerUpContext
 
         manager.advance(elapsed);
 
-        // Restore speed only when the boost expires.
+        // F06 - Restore the original movement rate
+        // when either speed effect expires.
 
-        if (rainbowWasActive
-                && !manager.isActive(
-                PowerUpType.RAINBOW)) {
+        if (speedEffectWasActive
+                && !isSpeedEffectActive()) {
 
             rainbowSpeedBonus = 0.0;
 
@@ -141,7 +162,20 @@ public final class TimedPowerUpContext
     }
 
     // =====================================================
-    // Effective gameplay settings
+    // F06 - Speed effect queries
+    // =====================================================
+
+    private boolean isSpeedEffectActive() {
+
+        return manager.isActive(
+                PowerUpType.RAINBOW
+        ) || manager.isActive(
+                PowerUpType.SLOW_MOTION
+        );
+    }
+
+    // =====================================================
+    // Effective movement rate
     // =====================================================
 
     private void applySpeed() {
@@ -153,10 +187,23 @@ public final class TimedPowerUpContext
                 PowerUpType.RAINBOW)) {
 
             effectiveSpeed += rainbowSpeedBonus;
+
+        } else if (manager.isActive(
+                PowerUpType.SLOW_MOTION)) {
+
+            // Slow Motion retains 65% of the
+            // original movement rate.
+
+            effectiveSpeed *=
+                    PowerUpType.SLOW_MOTION_SPEED_MULTIPLIER;
         }
 
         speedSetter.accept(effectiveSpeed);
     }
+
+    // =====================================================
+    // Effective boundary behaviour
+    // =====================================================
 
     private void applyBorderWrapping() {
 
@@ -185,6 +232,10 @@ public final class TimedPowerUpContext
 
         applyBorderWrapping();
     }
+
+    // =====================================================
+    // Immutable effect snapshot
+    // =====================================================
 
     public PowerUpSnapshot snapshot() {
 
