@@ -1,8 +1,9 @@
+@import url("../resources/views/beige-theme.css");
 
-/* F06 - Power-up HUD */
+/* F06 / F14 - Power-up HUD */
 
 .power-up-hud {
-    -fx-background-color: #e5ede1;
+    -fx-background-color: -snake-panel;
     -fx-background-radius: 8px;
     -fx-padding: 5px 8px;
     -fx-spacing: 4px;
@@ -12,20 +13,20 @@
     -fx-font-family: Arial;
     -fx-font-size: 10px;
     -fx-font-weight: bold;
-    -fx-text-fill: #365741;
+    -fx-text-fill: -snake-text;
 }
 
 .power-up-empty {
     -fx-font-family: Arial;
     -fx-font-size: 12px;
-    -fx-text-fill: #657567;
+    -fx-text-fill: -snake-muted-text;
     -fx-font-style: italic;
 }
 
 .power-up-card {
-    -fx-background-color: #f7faf5;
+    -fx-background-color: -snake-card;
     -fx-background-radius: 6px;
-    -fx-border-color: #d0ddcd;
+    -fx-border-color: -snake-border;
     -fx-border-radius: 6px;
     -fx-border-width: 1px;
     -fx-padding: 2px 7px;
@@ -36,7 +37,7 @@
     -fx-font-family: Arial;
     -fx-font-size: 10px;
     -fx-font-weight: bold;
-    -fx-text-fill: #263b2e;
+    -fx-text-fill: -snake-text;
 }
 
 .power-up-time {
@@ -50,7 +51,7 @@
 }
 
 .power-up-card .progress-bar > .track {
-    -fx-background-color: #dce5d8;
+    -fx-background-color: -snake-panel;
     -fx-background-radius: 4px;
     -fx-background-insets: 0;
 }
