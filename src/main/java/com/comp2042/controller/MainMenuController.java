@@ -34,6 +34,7 @@ import com.comp2042.util.ResourceLoader;
 import com.comp2042.view.AdventureHud;
 import com.comp2042.view.AdventureWinDialog;
 import com.comp2042.view.GameView;
+import com.comp2042.view.HighScoreHud;
 import com.comp2042.view.LeaderboardView;
 
 import javafx.application.Platform;
@@ -100,8 +101,6 @@ public class MainMenuController {
 
         menuActions.showSettings();
     }
-
-    // F09 - Leaderboard button.
 
     @FXML
     public void handleLeaderboard() {
@@ -184,16 +183,12 @@ public class MainMenuController {
 
                     if (gameMode == GameMode.ENDLESS) {
 
-                        // F05 - Endless difficulty selection.
-
                         showDifficultySelection(
                                 modeScene,
                                 returnToMainMenu
                         );
 
                     } else {
-
-                        // F07 - Adventure level selection.
 
                         showLevelSelection(
                                 modeScene,
@@ -361,7 +356,7 @@ public class MainMenuController {
     }
 
     // =====================================================
-    // F03 - Dedicated How to Play interface
+    // F03 - How to Play interface
     // =====================================================
 
     private void showInstructions() {
@@ -550,8 +545,6 @@ public class MainMenuController {
         RandomSource randomSource =
                 new DefaultRandomSource();
 
-        // Create obstacle model.
-
         Obstacle obstacle =
                 new Obstacle(
                         game.getWidth(),
@@ -559,14 +552,10 @@ public class MainMenuController {
                         randomSource
                 );
 
-        // F07 - Initialise configured level obstacles.
-
         AdventureBoardSetup.initialise(
                 game,
                 obstacle
         );
-
-        // Create snake.
 
         Snake snake =
                 new Snake(
@@ -575,8 +564,6 @@ public class MainMenuController {
                         game.isNoBorder(),
                         obstacle
                 );
-
-        // Create initial coin.
 
         Coin coin =
                 new Coin(
@@ -587,12 +574,8 @@ public class MainMenuController {
                         randomSource
                 );
 
-        // Create gameplay view.
-
         GameView gameView =
                 new GameView(game);
-
-        // F09 - Share leaderboard service with gameplay.
 
         GameController controller =
                 new GameController(
@@ -610,8 +593,6 @@ public class MainMenuController {
                         Clock.systemUTC()
                 );
 
-        // Create gameplay scene.
-
         Scene gameScene =
                 gameView.createScene(
                         snake,
@@ -628,11 +609,17 @@ public class MainMenuController {
                 gameScene
         );
 
-        // F07 - Install Adventure-specific functionality.
+        // F09 - Install the category-specific high score HUD.
+
+        installHighScoreHud(
+                gameScene,
+                game,
+                controller
+        );
+
+        // F07 - Adventure-specific functionality.
 
         config.getLevelConfig().ifPresent(level -> {
-
-            // F04 - Return to level selection after Game Over.
 
             controller.setLevelSelectionAction(
                     () -> {
@@ -644,8 +631,6 @@ public class MainMenuController {
                         reopenLevelSelection.run();
                     }
             );
-
-            // Attach Adventure HUD.
 
             AdventureHud adventureHud =
                     new AdventureHud(game);
@@ -674,8 +659,6 @@ public class MainMenuController {
                     event -> adventureHud.update()
             );
 
-            // Register successful level completion.
-
             controller.setAdventureCompletionAction(
 
                     () -> handleAdventureCompletion(
@@ -693,6 +676,58 @@ public class MainMenuController {
     }
 
     // =====================================================
+    // F09 - High score HUD integration
+    // =====================================================
+
+    private void installHighScoreHud(
+            Scene gameScene,
+            Game game,
+            GameController controller) {
+
+        controller.getLeaderboardCategory()
+                .ifPresent(category -> {
+
+                    HighScoreHud highScoreHud =
+                            new HighScoreHud(
+                                    controller.getLeaderboardService(),
+                                    category
+                            );
+
+                    highScoreHud.attachTo(gameScene);
+
+                    // Read the saved high score once
+                    // when gameplay is initialised.
+
+                    highScoreHud.reload(
+                            game.getScorePoints()
+                    );
+
+                    // Update the best score after coin
+                    // collection without accessing the file.
+
+                    controller.subscribe(
+
+                            GameEventType.SCORE_CHANGED,
+
+                            event -> highScoreHud.update(
+                                    game.getScorePoints()
+                            )
+                    );
+
+                    // Refresh saved records after restarting.
+
+                    controller.subscribe(
+
+                            GameEventType.GAME_RESET,
+
+                            event -> highScoreHud.reload(
+                                    game.getScorePoints()
+                            )
+                    );
+                });
+    }
+
+    // =====================================================
     // F07 - Adventure completion and navigation
     // =====================================================
 
@@ -706,8 +741,6 @@ public class MainMenuController {
 
         int levelNumber =
                 level.levelNumber();
-
-        // Mark completion and unlock the next level.
 
         levelProgression.completeLevel(
                 levelNumber
@@ -734,8 +767,6 @@ public class MainMenuController {
                         gameStage::close
                 );
 
-        // Display outside the JavaFX animation callback.
-
         Platform.runLater(() -> {
 
             if (!gameStage.isShowing()
@@ -754,8 +785,6 @@ public class MainMenuController {
 
                     finalScore,
 
-                    // Next Level or Replay Level.
-
                     selectedLevel -> {
 
                         returnToMainMenu.run();
@@ -766,16 +795,12 @@ public class MainMenuController {
                         );
                     },
 
-                    // Level Selection.
-
                     () -> {
 
                         returnToMainMenu.run();
 
                         reopenLevelSelection.run();
                     },
-
-                    // Main Menu.
 
                     returnToMainMenu
             );
