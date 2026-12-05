@@ -67,9 +67,6 @@ public final class TimedPowerUpContext
 
         rainbowSpeedBonus = bonus;
 
-        // Activating Rainbow automatically removes
-        // any active Slow Motion effect.
-
         manager.activate(
                 PowerUpType.RAINBOW
         );
@@ -83,16 +80,11 @@ public final class TimedPowerUpContext
 
     public void enableSlowMotion() {
 
-        // Rainbow and Slow Motion are mutually exclusive.
-        // Discard the previous Rainbow speed bonus.
-
         rainbowSpeedBonus = 0.0;
 
         manager.activate(
                 PowerUpType.SLOW_MOTION
         );
-
-        // Always calculate from the base movement rate.
 
         applySpeed();
     }
@@ -112,13 +104,39 @@ public final class TimedPowerUpContext
     }
 
     // =====================================================
+    // F06 - Shield effect
+    // =====================================================
+
+    public void enableShield() {
+
+        // Activate or refresh Shield to its full duration.
+
+        manager.activate(
+                PowerUpType.SHIELD
+        );
+    }
+
+    public boolean isShieldActive() {
+
+        return manager.isActive(
+                PowerUpType.SHIELD
+        );
+    }
+
+    public boolean consumeShield() {
+
+        // Consume Shield only when an eligible
+        // fatal collision is detected.
+
+        return manager.consumeShield();
+    }
+
+    // =====================================================
     // Silver Coin effect
     // =====================================================
 
     @Override
     public void generateObstacles() {
-
-        // Silver remains an instantaneous effect.
 
         obstacleGenerator.run();
     }
@@ -139,8 +157,7 @@ public final class TimedPowerUpContext
 
         manager.advance(elapsed);
 
-        // F06 - Restore the original movement rate
-        // when either speed effect expires.
+        // Restore movement rate after speed effect expiry.
 
         if (speedEffectWasActive
                 && !isSpeedEffectActive()) {
@@ -150,8 +167,7 @@ public final class TimedPowerUpContext
             applySpeed();
         }
 
-        // Restore the configured boundary behaviour
-        // only when Ghost expires.
+        // Restore configured boundary behaviour.
 
         if (ghostWasActive
                 && !manager.isActive(
@@ -159,10 +175,13 @@ public final class TimedPowerUpContext
 
             applyBorderWrapping();
         }
+
+        // Shield expiry is handled by PowerUpManager.
+        // No movement speed or boundary changes are needed.
     }
 
     // =====================================================
-    // F06 - Speed effect queries
+    // Speed effect queries
     // =====================================================
 
     private boolean isSpeedEffectActive() {
@@ -190,9 +209,6 @@ public final class TimedPowerUpContext
 
         } else if (manager.isActive(
                 PowerUpType.SLOW_MOTION)) {
-
-            // Slow Motion retains 65% of the
-            // original movement rate.
 
             effectiveSpeed *=
                     PowerUpType.SLOW_MOTION_SPEED_MULTIPLIER;
