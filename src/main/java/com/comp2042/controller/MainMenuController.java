@@ -6,6 +6,8 @@ import com.comp2042.app.SceneNavigator;
 import com.comp2042.app.ViewManager;
 import com.comp2042.app.WindowAppearance;
 
+import com.comp2042.audio.ApplicationAudio;
+
 import com.comp2042.event.GameEventType;
 
 import com.comp2042.model.AdventureBoardSetup;
@@ -33,6 +35,7 @@ import com.comp2042.util.ResourceLoader;
 
 import com.comp2042.view.AdventureHud;
 import com.comp2042.view.AdventureWinDialog;
+import com.comp2042.view.AudioSettingsView;
 import com.comp2042.view.GameView;
 import com.comp2042.view.HighScoreHud;
 import com.comp2042.view.LeaderboardView;
@@ -58,8 +61,6 @@ public class MainMenuController {
     private static final Logger LOGGER =
             GameLogger.getLogger(MainMenuController.class);
 
-    // Standard menu content dimensions.
-
     private static final double MENU_WIDTH = 760.0;
 
     private static final double MENU_HEIGHT = 700.0;
@@ -78,6 +79,11 @@ public class MainMenuController {
             new LeaderboardService(
                     new FileLeaderboardRepository()
             );
+
+    // F10 - Application-wide audio ownership.
+
+    private final ApplicationAudio applicationAudio =
+            Main.getApplicationAudio();
 
     private final MenuActions menuActions =
             new MenuActions(
@@ -289,9 +295,7 @@ public class MainMenuController {
         }
 
         LevelConfig level =
-                LevelRepository.getLevel(
-                        levelNumber
-                );
+                LevelRepository.getLevel(levelNumber);
 
         GameConfig config =
                 GameConfig.forAdventureLevel(level);
@@ -386,7 +390,6 @@ public class MainMenuController {
                 );
 
         instructionsController.configure(
-
                 () -> showMenuScene(mainMenuScene)
         );
 
@@ -437,11 +440,12 @@ public class MainMenuController {
 
         Objects.requireNonNull(stylesheet);
 
-        Scene scene = new Scene(
-                root,
-                MENU_WIDTH,
-                MENU_HEIGHT
-        );
+        Scene scene =
+                new Scene(
+                        root,
+                        MENU_WIDTH,
+                        MENU_HEIGHT
+                );
 
         scene.getStylesheets().add(
                 ResourceLoader.requireUrl(
@@ -516,10 +520,17 @@ public class MainMenuController {
 
         primaryStage.setResizable(false);
 
-        // Preserve the existing window size and position.
-        // Do not call sizeToScene() during navigation.
-
         bounds.applyTo(primaryStage);
+
+        playMenuMusic();
+    }
+
+    private void playMenuMusic() {
+
+        if (applicationAudio != null) {
+
+            applicationAudio.showMenu();
+        }
     }
 
     // =====================================================
@@ -547,9 +558,6 @@ public class MainMenuController {
 
         Stage primaryStage =
                 viewManager.getPrimaryStage();
-
-        // Capture the main menu window dimensions before
-        // opening the separate gameplay stage.
 
         WindowBounds menuBounds =
                 WindowBounds.capture(primaryStage);
@@ -580,9 +588,6 @@ public class MainMenuController {
 
         gameStage.setScene(gameScene);
 
-        // Keep gameplay at the same normal window size
-        // as the main menu.
-
         gameStage.setResizable(false);
 
         menuBounds.applyTo(gameStage);
@@ -591,10 +596,12 @@ public class MainMenuController {
 
             gameStage.show();
 
-            // Preserve dimensions after JavaFX completes
-            // the initial stage display.
-
             menuBounds.applyTo(gameStage);
+
+            if (applicationAudio != null) {
+
+                applicationAudio.showGameplay();
+            }
         });
 
         if (config.getLevelConfig().isPresent()) {
@@ -682,8 +689,9 @@ public class MainMenuController {
                         obstacle,
                         gameStage,
                         randomSource,
-                        () -> navigator.showMainMenu(
-                                gameStage::close
+                        () -> returnToMenu(
+                                navigator,
+                                gameStage
                         ),
                         leaderboardService,
                         Clock.systemUTC()
@@ -699,19 +707,23 @@ public class MainMenuController {
                 controller::handle
         );
 
-        // F01 - Install pause controls.
+        // F01 - Pause controls.
 
         controller.installPauseControls(
                 gameScene
         );
 
-        // F09 - Install category-specific high score HUD.
+        // F09 - High score HUD.
 
         installHighScoreHud(
                 gameScene,
                 game,
                 controller
         );
+
+        // F10 - Gameplay audio.
+
+        installGameplayAudio(controller);
 
         // F07 - Adventure-specific functionality.
 
@@ -720,8 +732,9 @@ public class MainMenuController {
             controller.setLevelSelectionAction(
                     () -> {
 
-                        navigator.showMainMenu(
-                                gameStage::close
+                        returnToMenu(
+                                navigator,
+                                gameStage
                         );
 
                         reopenLevelSelection.run();
@@ -737,26 +750,19 @@ public class MainMenuController {
                     ).toExternalForm()
             );
 
-            adventureHud.attachTo(
-                    gameScene
-            );
+            adventureHud.attachTo(gameScene);
 
             controller.subscribe(
-
                     GameEventType.PRESENTATION_UPDATED,
-
                     event -> adventureHud.update()
             );
 
             controller.subscribe(
-
                     GameEventType.GAME_RESET,
-
                     event -> adventureHud.update()
             );
 
             controller.setAdventureCompletionAction(
-
                     () -> handleAdventureCompletion(
                             level,
                             game,
@@ -769,6 +775,61 @@ public class MainMenuController {
         });
 
         return gameScene;
+    }
+
+    // =====================================================
+    // F10 - Gameplay audio integration
+    // =====================================================
+
+    private void installGameplayAudio(
+            GameController controller) {
+
+        if (applicationAudio == null) {
+
+            return;
+        }
+
+        controller.installGameplayAudio(
+                applicationAudio.getManager()
+        );
+
+        GameEventType[] musicEvents = {
+
+                GameEventType.GAME_STARTED,
+
+                GameEventType.GAME_PAUSED,
+
+                GameEventType.GAME_RESUMED,
+
+                GameEventType.GAME_RESET,
+
+                GameEventType.GAME_OVER,
+
+                GameEventType.GAME_WON,
+
+                GameEventType.GAME_DISPOSED
+        };
+
+        for (GameEventType type : musicEvents) {
+
+            controller.subscribe(
+                    type,
+                    event -> applicationAudio.onGameplayEvent(
+                            event.type()
+                    )
+            );
+        }
+    }
+
+    private void returnToMenu(
+            SceneNavigator navigator,
+            Stage gameStage) {
+
+        navigator.showMainMenu(
+                gameStage::close
+        );
+
+        playMenuMusic();
     }
 
     // =====================================================
@@ -796,18 +857,14 @@ public class MainMenuController {
                     );
 
                     controller.subscribe(
-
                             GameEventType.SCORE_CHANGED,
-
                             event -> highScoreHud.update(
                                     game.getScorePoints()
                             )
                     );
 
                     controller.subscribe(
-
                             GameEventType.GAME_RESET,
-
                             event -> highScoreHud.reload(
                                     game.getScorePoints()
                             )
@@ -851,8 +908,9 @@ public class MainMenuController {
         );
 
         Runnable returnToMainMenu =
-                () -> navigator.showMainMenu(
-                        gameStage::close
+                () -> returnToMenu(
+                        navigator,
+                        gameStage
                 );
 
         Platform.runLater(() -> {
@@ -896,62 +954,58 @@ public class MainMenuController {
     }
 
     // =====================================================
-    // Current game settings
+    // F10 - Dedicated audio settings page
     // =====================================================
 
     private void showSettings() {
 
-        GameConfig config =
-                GameConfig.defaults();
+        Stage primaryStage =
+                viewManager.getPrimaryStage();
 
-        String settings = """
-                Board Size: %d x %d
+        if (applicationAudio == null) {
 
-                Power-ups: %s
+            Alert alert =
+                    new Alert(
+                            Alert.AlertType.WARNING
+                    );
 
-                Adventure Mode uses level-specific
-                gameplay configurations.
+            alert.initOwner(primaryStage);
 
-                Endless Mode difficulty is selected
-                before starting gameplay.
-                """.formatted(
-                config.getWidth(),
-                config.getHeight(),
-                config.isPowerUp()
-                        ? "Enabled"
-                        : "Disabled"
-        );
+            alert.setTitle(
+                    "Settings unavailable"
+            );
 
-        showInformation(
-                "Settings",
-                "Current Game Settings",
-                settings
-        );
-    }
+            alert.setHeaderText(
+                    "Audio settings are unavailable"
+            );
 
-    private void showInformation(
-            String title,
-            String header,
-            String content) {
+            alert.setContentText(
+                    "The audio system has not been initialised."
+            );
 
-        Alert alert =
-                new Alert(
-                        Alert.AlertType.INFORMATION
+            alert.showAndWait();
+
+            return;
+        }
+
+        Scene mainMenuScene =
+                primaryStage.getScene();
+
+        AudioSettingsView settingsView =
+                new AudioSettingsView(
+                        applicationAudio,
+                        () -> showMenuScene(mainMenuScene)
                 );
 
-        alert.initOwner(
-                viewManager.getPrimaryStage()
+        Scene settingsScene =
+                settingsView.createScene();
+
+        showMenuScene(settingsScene);
+
+        GameLogger.info(
+                LOGGER,
+                "Audio settings screen opened"
         );
-
-        alert.setTitle(title);
-
-        alert.setHeaderText(header);
-
-        alert.setContentText(content);
-
-        alert.getDialogPane().setPrefWidth(420);
-
-        alert.showAndWait();
     }
 
     public ViewManager getViewManager() {

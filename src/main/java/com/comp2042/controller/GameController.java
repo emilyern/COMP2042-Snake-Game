@@ -1,6 +1,9 @@
 
 package com.comp2042.controller;
 
+import com.comp2042.audio.AudioEventListener;
+import com.comp2042.audio.AudioManager;
+
 import com.comp2042.event.GameEventDispatcher;
 import com.comp2042.event.GameEventListener;
 import com.comp2042.event.GameEventPublisher;
@@ -41,7 +44,6 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 
 import javafx.application.Platform;
-
 import javafx.beans.value.ChangeListener;
 import javafx.event.EventHandler;
 
@@ -52,13 +54,13 @@ import javafx.scene.input.KeyEvent;
 
 import javafx.stage.Stage;
 import javafx.stage.WindowEvent;
-
 import javafx.util.Duration;
 
 import java.io.IOException;
 import java.time.Clock;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.function.BooleanSupplier;
 import java.util.logging.Logger;
 
@@ -154,6 +156,12 @@ public class GameController {
     private final LeaderboardSession leaderboardSession;
 
     private boolean completionPending;
+
+    // =====================================================
+    // F10 - Gameplay sound effects
+    // =====================================================
+
+    private AudioEventListener audioEventListener;
 
     // =====================================================
     // Animation and playback
@@ -281,15 +289,10 @@ public class GameController {
         // F09 - Initialise leaderboard support.
 
         this.leaderboardService =
-                Objects.requireNonNull(
-                        leaderboardService
-                );
+                Objects.requireNonNull(leaderboardService);
 
         this.leaderboardSession =
-                new LeaderboardSession(
-                        game,
-                        clock
-                );
+                new LeaderboardSession(game, clock);
 
         // F06 - Initialise timed power-up effects.
 
@@ -298,9 +301,7 @@ public class GameController {
                         game::getSpeed,
                         game::isNoBorder,
                         animation::setRate,
-                        enabled -> this.snake.ignoreBorders(
-                                enabled
-                        ),
+                        enabled -> this.snake.ignoreBorders(enabled),
                         this::generatePowerUpObstacles
                 );
 
@@ -396,9 +397,7 @@ public class GameController {
                 Animation.INDEFINITE
         );
 
-        animation.setRate(
-                game.getSpeed()
-        );
+        animation.setRate(game.getSpeed());
 
         stage.addEventHandler(
                 WindowEvent.WINDOW_HIDDEN,
@@ -430,6 +429,88 @@ public class GameController {
     getCompletedScore() {
 
         return leaderboardSession.getCompletedScore();
+    }
+
+    // =====================================================
+    // F10 - Gameplay audio integration
+    // =====================================================
+
+    public void installGameplayAudio(
+            AudioManager audioManager) {
+
+        Objects.requireNonNull(audioManager);
+
+        if (playbackControl.isDisposed()) {
+
+            throw new IllegalStateException(
+                    "Cannot install audio on a disposed session"
+            );
+        }
+
+        if (audioEventListener != null) {
+
+            throw new IllegalStateException(
+                    "Gameplay audio is already installed"
+            );
+        }
+
+        audioEventListener =
+                new AudioEventListener(
+                        audioManager,
+                        loadSavedHighScore()
+                );
+
+        // Subscribe to existing gameplay events.
+        // No changes to scoring or session state are required.
+
+        subscribe(
+                GameEventType.SCORE_CHANGED,
+                event -> audioEventListener.onScoreChanged(
+                        game.getScorePoints()
+                )
+        );
+
+        subscribe(
+                GameEventType.GAME_RESET,
+                event -> audioEventListener.onGameReset(
+                        loadSavedHighScore()
+                )
+        );
+
+        subscribe(
+                GameEventType.GAME_DISPOSED,
+                event -> audioEventListener.onGameDisposed()
+        );
+    }
+
+    private OptionalInt loadSavedHighScore() {
+
+        Optional<LeaderboardCategory> category =
+                leaderboardSession.getCategory();
+
+        if (category.isEmpty()) {
+
+            return OptionalInt.empty();
+        }
+
+        try {
+
+            return OptionalInt.of(
+                    leaderboardService.getHighScore(
+                            category.orElseThrow()
+                    )
+            );
+
+        } catch (IOException | SecurityException exception) {
+
+            GameLogger.warning(
+                    LOGGER,
+                    "Unable to load audio high score reference",
+                    exception
+            );
+
+            return OptionalInt.empty();
+        }
     }
 
     // =====================================================
@@ -498,14 +579,10 @@ public class GameController {
             GameEventListener listener) {
 
         if (playbackControl.isDisposed()) {
-
             return false;
         }
 
-        return eventDispatcher.subscribe(
-                type,
-                listener
-        );
+        return eventDispatcher.subscribe(type, listener);
     }
 
     public boolean unsubscribe(
@@ -583,7 +660,6 @@ public class GameController {
     private void updatePauseOverlay() {
 
         if (pauseOverlay == null) {
-
             return;
         }
 
@@ -630,12 +706,9 @@ public class GameController {
     public boolean isCurrentAdventureVictory() {
 
         return game.getGameMode() == GameMode.ADVENTURE
-                && game.getConfig()
-                .getLevelConfig()
-                .isPresent()
+                && game.getConfig().getLevelConfig().isPresent()
                 && adventureCompletionNotified
-                && playbackControl.getState()
-                == GameState.FINISHED
+                && playbackControl.getState() == GameState.FINISHED
                 && game.gameWon()
                 && !snake.getDead()
                 && !placementExhausted;
@@ -644,25 +717,18 @@ public class GameController {
     private void notifyAdventureCompletion() {
 
         if (game.getGameMode() != GameMode.ADVENTURE) {
-
             return;
         }
 
-        if (game.getConfig()
-                .getLevelConfig()
-                .isEmpty()) {
-
+        if (game.getConfig().getLevelConfig().isEmpty()) {
             return;
         }
 
         if (adventureCompletionNotified) {
-
             return;
         }
 
-        if (playbackControl.getState()
-                != GameState.FINISHED) {
-
+        if (playbackControl.getState() != GameState.FINISHED) {
             return;
         }
 
@@ -692,7 +758,6 @@ public class GameController {
                 );
     }
 
-
     private void notifyGameCompletion() {
 
         if (endScreenNotified
@@ -709,6 +774,21 @@ public class GameController {
                 placementExhausted
         ).ifPresent(outcome -> {
 
+            // F10 - Play the outcome sound once,
+            // before the leaderboard dialog appears.
+
+            if (audioEventListener != null) {
+
+                boolean victory =
+                        game.gameWon()
+                                && !snake.getDead()
+                                && !placementExhausted;
+
+                audioEventListener.onGameFinished(
+                        victory
+                );
+            }
+
             Optional<CompletedScore> completed =
                     leaderboardSession.finish();
 
@@ -723,9 +803,6 @@ public class GameController {
             CompletedScore result =
                     completed.orElseThrow();
 
-            // F09 - Display the existing end screen immediately
-            // when the score does not qualify for the leaderboard.
-
             try {
 
                 if (!leaderboardService.qualifies(result)) {
@@ -735,8 +812,7 @@ public class GameController {
                     return;
                 }
 
-            } catch (IOException
-                     | SecurityException exception) {
+            } catch (IOException | SecurityException exception) {
 
                 GameLogger.warning(
                         LOGGER,
@@ -749,8 +825,6 @@ public class GameController {
                 return;
             }
 
-            // Only qualifying scores require a modal dialog.
-
             completionPending = true;
 
             Platform.runLater(
@@ -762,7 +836,6 @@ public class GameController {
         });
     }
 
-
     // =====================================================
     // F09 - Qualified leaderboard submission
     // =====================================================
@@ -772,8 +845,7 @@ public class GameController {
 
         return completionPending
                 && !playbackControl.isDisposed()
-                && playbackControl.getState()
-                == GameState.FINISHED
+                && playbackControl.getState() == GameState.FINISHED
                 && leaderboardSession
                 .getCompletedScore()
                 .orElse(null) == result;
@@ -784,7 +856,6 @@ public class GameController {
             CompletedScore result) {
 
         if (!isPendingResult(result)) {
-
             return;
         }
 
@@ -813,8 +884,7 @@ public class GameController {
                 }
             }
 
-        } catch (IOException
-                 | SecurityException exception) {
+        } catch (IOException | SecurityException exception) {
 
             GameLogger.warning(
                     LOGGER,
@@ -830,9 +900,6 @@ public class GameController {
 
         } finally {
 
-            // Ignore obsolete callbacks after a restart
-            // or session disposal.
-
             if (isPendingResult(result)) {
 
                 completionPending = false;
@@ -844,9 +911,8 @@ public class GameController {
 
     private void showLeaderboardUnavailable() {
 
-        Alert alert = new Alert(
-                Alert.AlertType.WARNING
-        );
+        Alert alert =
+                new Alert(Alert.AlertType.WARNING);
 
         alert.initOwner(stage);
 
@@ -899,8 +965,7 @@ public class GameController {
 
     private String getModeDescription() {
 
-        if (game.getGameMode()
-                == GameMode.ADVENTURE) {
+        if (game.getGameMode() == GameMode.ADVENTURE) {
 
             return game.getConfig()
                     .getLevelConfig()
@@ -914,8 +979,7 @@ public class GameController {
         }
 
         String difficultyName =
-                switch (game.getConfig()
-                        .getDifficultyProfile()) {
+                switch (game.getConfig().getDifficultyProfile()) {
 
                     case EASY -> "Easy";
 
@@ -931,8 +995,7 @@ public class GameController {
 
         endOverlayDismissAction.run();
 
-        endOverlayDismissAction =
-                () -> {};
+        endOverlayDismissAction = () -> {};
     }
 
     private void returnToLevelSelection() {
@@ -971,16 +1034,13 @@ public class GameController {
 
     private void runMovementTick() {
 
-        if (playbackControl.getState()
-                != GameState.RUNNING) {
-
+        if (playbackControl.getState() != GameState.RUNNING) {
             return;
         }
 
         advancePowerUps();
 
         if (powerUpLifecycle.isRecovering()) {
-
             return;
         }
 
@@ -1003,7 +1063,8 @@ public class GameController {
                 && previousDirection != direction
                 && snake.canMove(
                 direction,
-                coin.getPos())) {
+                coin.getPos()
+        )) {
 
             gameView.turnDir(
                     snake,
@@ -1032,6 +1093,13 @@ public class GameController {
 
             updatePowerUpPresentation();
 
+            // F10 - Shield protection feedback.
+
+            if (audioEventListener != null) {
+
+                audioEventListener.onShieldHit();
+            }
+
             GameLogger.info(
                     LOGGER,
                     "Shield absorbed a collision"
@@ -1048,6 +1116,16 @@ public class GameController {
         eventPublisher.coinCollected(
                 coin.getType()
         );
+
+        // F10 - Play the collected coin's sound
+        // before generating the replacement coin.
+
+        if (audioEventListener != null) {
+
+            audioEventListener.onCoinCollected(
+                    coin.getType()
+            );
+        }
 
         eventPublisher.publish(
                 GameEventType.SCORE_CHANGED
@@ -1151,9 +1229,6 @@ public class GameController {
 
     public void handle(KeyEvent event) {
 
-        // F09 - Prevent gameplay input while a
-        // leaderboard submission is pending.
-
         if (completionPending) {
 
             event.consume();
@@ -1162,8 +1237,7 @@ public class GameController {
         }
 
         if (endScreenNotified
-                && playbackControl.getState()
-                == GameState.FINISHED) {
+                && playbackControl.getState() == GameState.FINISHED) {
 
             event.consume();
 
@@ -1261,6 +1335,8 @@ public class GameController {
 
             eventDispatcher.clear();
 
+            audioEventListener = null;
+
             GameLogger.info(
                     LOGGER,
                     "Game session disposed"
@@ -1336,20 +1412,22 @@ public class GameController {
                 obstacle
         );
 
-        snake = new Snake(
-                game.getWidth(),
-                game.getHeight(),
-                game.isNoBorder(),
-                obstacle
-        );
+        snake =
+                new Snake(
+                        game.getWidth(),
+                        game.getHeight(),
+                        game.isNoBorder(),
+                        obstacle
+                );
 
-        coin = new Coin(
-                game.getWidth(),
-                game.getHeight(),
-                snake,
-                obstacle,
-                randomSource
-        );
+        coin =
+                new Coin(
+                        game.getWidth(),
+                        game.getHeight(),
+                        snake,
+                        obstacle,
+                        randomSource
+                );
 
         powerUpContext.clear();
 
@@ -1373,6 +1451,9 @@ public class GameController {
                     GameEventType.SCORE_CHANGED
             );
         }
+
+        // F10 - The reset observer also clears
+        // audio achievement state and reloads the record.
 
         eventPublisher.publish(
                 GameEventType.GAME_RESET
@@ -1433,13 +1514,14 @@ public class GameController {
 
         try {
 
-            coin = coinFactory.createCoin(
-                    game.getWidth(),
-                    game.getHeight(),
-                    snake,
-                    obstacle,
-                    game.isPowerUp()
-            );
+            coin =
+                    coinFactory.createCoin(
+                            game.getWidth(),
+                            game.getHeight(),
+                            snake,
+                            obstacle,
+                            game.isPowerUp()
+                    );
 
         } catch (Coin.NoAvailablePositionException exception) {
 
