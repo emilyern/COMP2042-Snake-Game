@@ -1,0 +1,177 @@
+
+/* =====================================================
+   Adventure Victory Overlay
+   F07 - Adventure Mode Level System
+   ===================================================== */
+
+.adventure-win-overlay {
+    -fx-background-color: rgba(0, 0, 0, 0.68);
+    -fx-alignment: center;
+}
+
+
+/* =====================================================
+   Victory Card
+   ===================================================== */
+
+.adventure-win-card {
+    -fx-background-color: #16291e;
+
+    -fx-background-radius: 20;
+
+    -fx-border-color: #4d7559;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 20;
+
+    -fx-padding: 20 24 20 24;
+
+    -fx-effect: dropshadow(
+            gaussian,
+            rgba(0, 0, 0, 0.45),
+            20,
+            0.15,
+            0,
+            5
+    );
+}
+
+
+/* =====================================================
+   Victory Icon
+   ===================================================== */
+
+.adventure-win-icon {
+    -fx-text-fill: #f5d76e;
+    -fx-font-size: 35px;
+    -fx-font-weight: bold;
+    -fx-alignment: center;
+}
+
+
+/* =====================================================
+   Victory Title
+   ===================================================== */
+
+.adventure-win-title {
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 27px;
+    -fx-font-weight: bold;
+    -fx-alignment: center;
+    -fx-text-alignment: center;
+}
+
+
+/* =====================================================
+   Level Subtitle
+   ===================================================== */
+
+.adventure-win-subtitle {
+    -fx-text-fill: #c6e7d0;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-alignment: center;
+    -fx-text-alignment: center;
+}
+
+
+/* =====================================================
+   Statistics
+   ===================================================== */
+
+.adventure-win-statistic {
+    -fx-background-color: #243e2e;
+    -fx-background-radius: 10;
+    -fx-padding: 10 8 10 8;
+}
+
+.adventure-win-stat-heading {
+    -fx-text-fill: #b5cdbd;
+    -fx-font-size: 11px;
+}
+
+.adventure-win-stat-value {
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 21px;
+    -fx-font-weight: bold;
+}
+
+
+/* =====================================================
+   Progression Message
+   ===================================================== */
+
+.adventure-win-message {
+    -fx-text-fill: #8cdbab;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-alignment: center;
+    -fx-text-alignment: center;
+    -fx-padding: 3 0 5 0;
+}
+
+
+/* =====================================================
+   Shared Button Style
+   ===================================================== */
+
+.adventure-win-button {
+    -fx-background-radius: 8;
+
+    -fx-text-fill: #ffffff;
+
+    -fx-font-size: 14px;
+
+    -fx-padding: 10 16 10 16;
+
+    -fx-min-height: 39px;
+
+    -fx-cursor: hand;
+
+    -fx-border-width: 1.5;
+    -fx-border-color: transparent;
+    -fx-border-radius: 8;
+}
+
+
+/* =====================================================
+   Primary Button
+   ===================================================== */
+
+.adventure-win-primary-button {
+    -fx-background-color: #358a35;
+    -fx-font-weight: bold;
+}
+
+.adventure-win-primary-button:hover {
+    -fx-background-color: #409f42;
+}
+
+.adventure-win-primary-button:pressed {
+    -fx-background-color: #286d2b;
+}
+
+
+/* =====================================================
+   Secondary Buttons
+   ===================================================== */
+
+.adventure-win-secondary-button {
+    -fx-background-color: #304638;
+}
+
+.adventure-win-secondary-button:hover {
+    -fx-background-color: #415d4a;
+}
+
+.adventure-win-secondary-button:pressed {
+    -fx-background-color: #263a2d;
+}
+
+
+/* =====================================================
+   Keyboard Focus
+   ===================================================== */
+
+.adventure-win-button:focused {
+    -fx-border-color: #91d9a5;
+}
