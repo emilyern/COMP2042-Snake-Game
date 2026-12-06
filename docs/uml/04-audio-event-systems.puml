@@ -1,13 +1,19 @@
+
 @startuml
 
-title Advanced Snake Game - Audio and Event Systems
+title Advanced Snake Game - High-Level Audio and Event Systems
 
 skinparam backgroundColor white
 skinparam shadowing false
-skinparam classAttributeIconSize 0
-skinparam roundCorner 8
+skinparam roundCorner 6
 skinparam linetype ortho
 skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 14
+
+hide members
+hide empty members
+hide circle
 
 skinparam class {
     BackgroundColor white
@@ -18,455 +24,185 @@ skinparam class {
 
 top to bottom direction
 
-' =====================================================
-' Application and Controller Integration
-' =====================================================
+' ==================================================
+' APPLICATION AND CONTROLLER INTEGRATION
+' ==================================================
 
 package "Application and Controller Integration" #FFF3E0 {
 
-    class Main {
-        - {static} applicationAudio : ApplicationAudio
+    class Main
+    class MainMenuController
+    class GameController
 
-        + start(primaryStage : Stage) : void
-        + stop() : void
-        + {static} getApplicationAudio() : ApplicationAudio
-    }
-
-    class MainMenuController {
-        - applicationAudio : ApplicationAudio
-
-        + handleSettings() : void
-        - installGameplayAudio(controller : GameController) : void
-    }
-
-    class GameController {
-        - eventDispatcher : GameEventDispatcher
-        - eventPublisher : GameEventPublisher
-        - audioEventListener : AudioEventListener
-
-        + installGameplayAudio(audioManager : AudioManager) : void
-        + subscribe(type : GameEventType, listener : GameEventListener) : boolean
-        + unsubscribe(type : GameEventType, listener : GameEventListener) : boolean
-        + reset() : void
-        + restorePausedSession(saved : SavedGame) : void
-    }
+    MainMenuController ..> GameController : installs audio
 }
 
-' =====================================================
-' Observer Pattern
-' =====================================================
+' ==================================================
+' GAMEPLAY EVENT SYSTEM
+' ==================================================
 
 package "Gameplay Event System" #F3E5F5 {
 
-    class GameEventPublisher {
-        - dispatcher : GameEventDispatcher
-        - score : IntSupplier
-        - state : Supplier<GameState>
-        - won : BooleanSupplier
-        - dead : BooleanSupplier
+    class GameEventPublisher
+    class GameEventDispatcher
 
-        + publish(type : GameEventType) : void
-        + coinCollected(coinType : CoinType) : void
-        + publishTransition(previous : GameState) : void
+    interface GameEventListener <<Observer>>
 
-        - publishEvent(type : GameEventType, coinType : CoinType) : void
-    }
+    class GameEvent <<record>>
+    enum GameEventType
 
-    class GameEventDispatcher {
-        - listeners : Map<GameEventType, Set<GameEventListener>>
+    GameEventPublisher --> "1" GameEventDispatcher : publishes through
 
-        + subscribe(type : GameEventType, listener : GameEventListener) : boolean
-        + unsubscribe(type : GameEventType, listener : GameEventListener) : boolean
-        + publish(event : GameEvent) : void
-        + listenerCount(type : GameEventType) : int
-        + clear() : void
-    }
-
-    interface GameEventListener <<Observer>> {
-        + onGameEvent(event : GameEvent) : void
-    }
-
-    class GameEvent <<record>> {
-        - type : GameEventType
-        - score : int
-        - coinType : CoinType
-        - state : GameState
-        - won : boolean
-        - dead : boolean
-
-        + type() : GameEventType
-        + score() : int
-        + coinType() : CoinType
-        + state() : GameState
-        + won() : boolean
-        + dead() : boolean
-    }
-
-    enum GameEventType {
-        PRESENTATION_UPDATED
-        COIN_COLLECTED
-        SCORE_CHANGED
-        GAME_STARTED
-        GAME_PAUSED
-        GAME_RESUMED
-        GAME_OVER
-        GAME_WON
-        GAME_RESET
-        GAME_DISPOSED
-    }
-
-    GameEventPublisher --> GameEventDispatcher : publishes through
     GameEventPublisher ..> GameEvent : creates
 
-    GameEventDispatcher --> "0..*" GameEventListener : registered observers
+    GameEventDispatcher --> "0..*" GameEventListener : notifies
+
     GameEventDispatcher ..> GameEvent : dispatches
-    GameEventDispatcher ..> GameEventType : subscription keys
+    GameEventDispatcher --> "0..*" GameEventType : subscription keys
 
     GameEventListener ..> GameEvent : receives
-    GameEvent --> GameEventType : event type
+
+    GameEvent --> "1" GameEventType
 }
 
-GameController *-- GameEventDispatcher
-GameController *-- GameEventPublisher
+GameController "1" *-- "1" GameEventDispatcher
+
+GameController "1" *-- "1" GameEventPublisher
+
 GameController ..> GameEventListener : registers callbacks
 
-note right of GameEventDispatcher
-    Synchronous notifications.
-    Duplicate subscriptions prevented.
-    Stable listener snapshot during dispatch.
-    Runtime listener failures logged and rethrown.
-end note
+MainMenuController ..> GameEventListener : registers music callbacks
 
-' =====================================================
-' Application Audio Lifecycle
-' =====================================================
+' ==================================================
+' AUDIO LIFECYCLE AND MANAGEMENT
+' ==================================================
 
 package "Audio Lifecycle and Management" #E8F5E9 {
 
-    class ApplicationAudio {
-        - repository : AudioSettingsRepository
-        - manager : AudioManager
+    class ApplicationAudio
 
-        + getManager() : AudioManager
-        + getSettings() : AudioSettings
-        + saveSettings(settings : AudioSettings) : void
+    class AudioManager
 
-        + showMenu() : void
-        + playMenuClick() : void
-        + showGameplay() : void
-        + showLoadedGameplayPaused() : void
-        + onGameplayEvent(type : GameEventType) : void
+    class AudioEventListener
 
-        + close() : void
+    ApplicationAudio "1" *-- "1" AudioManager : owns
 
-        - loadSettings() : AudioSettings
-        - runSafely(operation : Runnable) : void
-    }
-
-    class AudioManager {
-        - audioService : AudioService
-        - settings : AudioSettings
-        - currentTrack : MusicTrack
-        - musicStarted : boolean
-        - musicPaused : boolean
-        - closed : boolean
-
-        + getSettings() : AudioSettings
-        + applySettings(newSettings : AudioSettings) : void
-
-        + setMusicEnabled(enabled : boolean) : void
-        + setSoundEffectsEnabled(enabled : boolean) : void
-        + setMusicVolume(volume : double) : void
-        + setSoundEffectsVolume(volume : double) : void
-        + restoreDefaults() : void
-
-        + playEffect(effect : SoundEffect) : void
-        + stopEffects() : void
-
-        + playMenuMusic() : void
-        + playGameplayMusic() : void
-        + playMusic(track : MusicTrack) : void
-
-        + pauseMusic() : void
-        + resumeMusic() : void
-        + stopMusic() : void
-
-        + getCurrentTrack() : Optional<MusicTrack>
-        + isMusicStarted() : boolean
-        + isMusicPaused() : boolean
-        + isClosed() : boolean
-        + close() : void
-
-        - synchroniseMusic(previousSettings : AudioSettings) : void
-    }
-
-    class AudioEventListener {
-        - audioManager : AudioManager
-        - savedHighScore : OptionalInt
-        - highScoreAnnounced : boolean
-        - finished : boolean
-        - disposed : boolean
-
-        + onCoinCollected(coinType : CoinType) : void
-        + onShieldHit() : void
-        + onScoreChanged(score : int) : void
-        + restoreScoreBaseline(restoredScore : int) : void
-        + onGameFinished(victory : boolean) : void
-        + onGameReset(newHighScore : OptionalInt) : void
-        + onGameDisposed() : void
-
-        - playSafely(effect : SoundEffect) : void
-    }
-
-    ApplicationAudio *-- AudioManager : owns
-    AudioEventListener --> AudioManager : requests playback
+    AudioEventListener --> "1" AudioManager : requests playback
 }
 
-Main --> ApplicationAudio : shared audio
-MainMenuController --> ApplicationAudio
-MainMenuController ..> GameController : installs audio
+Main --> "0..1" ApplicationAudio : shared audio
 
-GameController *-- "0..1" AudioEventListener
+MainMenuController --> "0..1" ApplicationAudio
+
+GameController "1" *-- "0..1" AudioEventListener
+
+GameController ..> AudioManager : installs
 
 ApplicationAudio ..> GameEventType : handles lifecycle
 
-note right of AudioEventListener
-    High score notification occurs
-    at most once per attempt.
-
-    Restored scores do not replay
-    previous achievements.
-
-    Completion sounds are protected
-    against duplicate notifications.
-end note
-
-' =====================================================
-' Audio Configuration
-' =====================================================
+' ==================================================
+' AUDIO CONFIGURATION
+' ==================================================
 
 package "Audio Configuration" #FFF8E1 {
 
-    class AudioSettings <<record>> {
-        - musicEnabled : boolean
-        - soundEffectsEnabled : boolean
-        - musicVolume : double
-        - soundEffectsVolume : double
+    class AudioSettings <<record>>
 
-        + {static} MIN_VOLUME : double = 0.0
-        + {static} MAX_VOLUME : double = 1.0
-        + {static} DEFAULT_MUSIC_VOLUME : double = 0.5
-        + {static} DEFAULT_SOUND_EFFECTS_VOLUME : double = 0.7
+    enum MusicTrack
 
-        + {static} defaults() : AudioSettings
-
-        + withMusicEnabled(enabled : boolean) : AudioSettings
-        + withSoundEffectsEnabled(enabled : boolean) : AudioSettings
-        + withMusicVolume(volume : double) : AudioSettings
-        + withSoundEffectsVolume(volume : double) : AudioSettings
-
-        + effectiveMusicVolume() : double
-        + effectiveSoundEffectsVolume() : double
-    }
-
-    enum MusicTrack {
-        MAIN_MENU
-        GAMEPLAY
-        --
-        - resourcePath : String
-        --
-        + getResourcePath() : String
-    }
-
-    enum SoundEffect {
-        NORMAL_COIN
-        GOLD_COIN
-        POWER_UP
-        SHIELD_HIT
-        GAME_OVER
-        VICTORY
-        MENU_CLICK
-        NEW_HIGH_SCORE
-        --
-        - resourcePath : String
-        --
-        + getResourcePath() : String
-    }
+    enum SoundEffect
 }
 
-AudioManager --> AudioSettings : current preferences
+AudioManager --> "1" AudioSettings : current preferences
+
 AudioManager --> "0..1" MusicTrack : selected track
+
 AudioManager ..> SoundEffect : plays
 
 AudioEventListener ..> SoundEffect
+
 ApplicationAudio ..> AudioSettings
 
-note right of AudioSettings
-    Immutable configuration.
-    Independent music and effect volumes.
-    Volumes validated between 0 and 1.
-end note
-
-' =====================================================
-' Audio Playback Abstraction
-' =====================================================
+' ==================================================
+' AUDIO PLAYBACK ABSTRACTION
+' ==================================================
 
 package "Audio Playback Implementation" #E3F2FD {
 
-    interface AudioService {
-        + playEffect(effect : SoundEffect, volume : double) : void
-        + playMusic(track : MusicTrack, volume : double) : void
+    interface AudioService
 
-        + pauseMusic() : void
-        + resumeMusic() : void
-        + stopMusic() : void
-
-        + setMusicVolume(volume : double) : void
-        + stopEffects() : void
-        + close() : void
-    }
-
-    class JavaFxAudioService {
-        - effectCache : Map<SoundEffect, AudioClip>
-        - unavailableEffects : Set<SoundEffect>
-        - unavailableTracks : Set<MusicTrack>
-        - resourceResolver : Function<String, URL>
-
-        - musicPlayer : MediaPlayer
-        - currentTrack : MusicTrack
-        - closed : boolean
-
-        + playEffect(effect : SoundEffect, volume : double) : void
-        + playMusic(track : MusicTrack, volume : double) : void
-
-        + pauseMusic() : void
-        + resumeMusic() : void
-        + stopMusic() : void
-
-        + setMusicVolume(volume : double) : void
-        + stopEffects() : void
-        + close() : void
-
-        - loadEffect(effect : SoundEffect) : AudioClip
-        - disposePlayer(player : MediaPlayer) : void
-    }
-
-    interface AutoCloseable <<Java API>> {
-        + close() : void
-    }
-
-    class AudioClip <<JavaFX API>>
-    class MediaPlayer <<JavaFX API>>
+    class JavaFxAudioService
 
     AudioService <|.. JavaFxAudioService
-    AutoCloseable <|-- AudioService
-
-    JavaFxAudioService --> "0..*" AudioClip : cached effects
-    JavaFxAudioService --> "0..1" MediaPlayer : background music
 }
 
-AudioManager --> AudioService : delegates playback
+AudioManager --> "1" AudioService : delegates playback
 
-AutoCloseable <|.. AudioManager
-AutoCloseable <|.. ApplicationAudio
+AudioService ..> MusicTrack
 
-JavaFxAudioService ..> MusicTrack
-JavaFxAudioService ..> SoundEffect
+AudioService ..> SoundEffect
+
+JavaFxAudioService --> "0..1" MusicTrack : current track
+
+JavaFxAudioService ..> SoundEffect : cached effects
+
 JavaFxAudioService ..> AudioSettings : volume limits
 
 Main ..> JavaFxAudioService : creates
 
-note right of JavaFxAudioService
-    Short effects use cached AudioClips.
-    Music uses a looping MediaPlayer.
-    Previous players are disposed.
-    Playback failures are isolated.
-end note
-
-' =====================================================
-' Audio Settings Persistence
-' =====================================================
+' ==================================================
+' AUDIO SETTINGS PERSISTENCE
+' ==================================================
 
 package "Audio Persistence" #ECEFF1 {
 
-    interface AudioSettingsRepository <<Repository>> {
-        + load() : AudioSettings
-        + save(settings : AudioSettings) : void
-    }
+    interface AudioSettingsRepository <<Repository>>
 
-    class FileAudioSettingsRepository {
-        - filePath : Path
-
-        + getFilePath() : Path
-        + load() : AudioSettings
-        + save(settings : AudioSettings) : void
-
-        - parseSettings(properties : Properties) : AudioSettings
-        - replaceSettingsFile(temporaryFile : Path) : void
-    }
+    class FileAudioSettingsRepository
 
     AudioSettingsRepository <|.. FileAudioSettingsRepository
 }
 
-ApplicationAudio --> AudioSettingsRepository : injected repository
+ApplicationAudio --> "1" AudioSettingsRepository : injected repository
+
 AudioSettingsRepository ..> AudioSettings
+
 FileAudioSettingsRepository ..> AudioSettings
 
 Main ..> FileAudioSettingsRepository : creates
 
-note right of FileAudioSettingsRepository
-    Versioned properties file.
-    Validates stored settings.
-    Uses temporary-file replacement.
-end note
-
-' =====================================================
-' Presentation Integration
-' =====================================================
+' ==================================================
+' VIEW INTEGRATION
+' ==================================================
 
 package "View Integration" #E0F2F1 {
 
-    class AudioSettingsView {
-        - applicationAudio : ApplicationAudio
-        - savedSettings : AudioSettings
+    class AudioSettingsView
 
-        + createScene() : Scene
-
-        - readControls() : AudioSettings
-        - displaySettings(settings : AudioSettings) : void
-        - restoreDefaults() : void
-        - saveSettings() : void
-        - returnToMenu() : void
-    }
-
-    class GameView {
-        + onGameEvent(event : GameEvent) : void
-    }
+    class GameView
 }
 
 MainMenuController ..> AudioSettingsView : creates
-AudioSettingsView --> ApplicationAudio
-AudioSettingsView --> AudioSettings
 
-GameController ..> GameView : registers callback
+AudioSettingsView --> "1" ApplicationAudio
+
+AudioSettingsView --> "1" AudioSettings : saved preferences
+
+GameController --> "1" GameView
+
 GameView ..> GameEvent : processes
 
-note bottom of GameEventListener
-    Method references and lambda callbacks
-    adapt GameView and audio components
-    to this observer interface.
-
-    Those components do not directly
-    implement GameEventListener.
-end note
+' ==================================================
+' LEGEND
+' ==================================================
 
 legend bottom
     |= Colour |= Responsibility |
-    |<#FFF3E0> | Application and controller integration |
+    |<#FFF3E0> | Application and controllers |
     |<#F3E5F5> | Observer and gameplay events |
     |<#E8F5E9> | Audio lifecycle management |
     |<#FFF8E1> | Audio configuration |
-    |<#E3F2FD> | Playback implementation |
+    |<#E3F2FD> | Audio playback |
     |<#ECEFF1> | Persistent audio preferences |
     |<#E0F2F1> | View integration |
 endlegend
