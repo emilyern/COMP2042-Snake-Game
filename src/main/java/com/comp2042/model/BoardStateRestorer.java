@@ -1,4 +1,3 @@
-
 package com.comp2042.model;
 
 import com.comp2042.model.level.LevelRepository;
@@ -15,9 +14,31 @@ import java.util.Objects;
 /**
  * F11 - Reconstructs board configuration and obstacles
  * from a validated gameplay snapshot.
+ *
+ * <p>This utility class checks saved configuration
+ * compatibility and snake body continuity before
+ * reconstructing the relevant gameplay models.</p>
+ *
+ * <p>Adventure configurations are reconstructed from
+ * the current level definitions, while Endless
+ * configurations are reconstructed from the saved
+ * dimensions, difficulty and power-up settings.</p>
+ *
+ * <p>Separating restoration from ordinary board
+ * initialisation prevents randomly generated positions
+ * from replacing the original saved gameplay state.</p>
+ *
+ * @see GameSnapshot
+ * @see GameConfigurationSnapshot
+ * @see GameConfig
+ * @see Snake
+ * @see Obstacle
  */
 public final class BoardStateRestorer {
 
+    /**
+     * Prevents instantiation of this utility class.
+     */
     private BoardStateRestorer() {
     }
 
@@ -25,6 +46,25 @@ public final class BoardStateRestorer {
     // Restore game configuration
     // =====================================================
 
+    /**
+     * Reconstructs a game configuration from saved
+     * configuration data.
+     *
+     * <p>Adventure Mode obtains its configuration from
+     * the corresponding level in {@link LevelRepository}.
+     * Endless Mode uses the dimensions, power-up setting
+     * and difficulty recorded in the snapshot.</p>
+     *
+     * <p>The reconstructed configuration is checked
+     * against the saved values before being returned.</p>
+     *
+     * @param snapshot the saved game configuration
+     * @return a reconstructed and compatible game configuration
+     * @throws NullPointerException if the snapshot is null
+     * @throws IllegalArgumentException if the saved
+     *         configuration is invalid or incompatible
+     *         with the reconstructed configuration
+     */
     public static GameConfig restoreConfiguration(
             GameConfigurationSnapshot snapshot) {
 
@@ -61,6 +101,25 @@ public final class BoardStateRestorer {
     // Configuration compatibility
     // =====================================================
 
+    /**
+     * Checks whether a reconstructed configuration
+     * matches the saved configuration.
+     *
+     * <p>Compatibility requires matching game modes,
+     * board dimensions, power-up availability, border
+     * rules and base movement rates. Difficulty is
+     * compared when the snapshot contains a difficulty
+     * value.</p>
+     *
+     * <p>This method prevents incompatible saved settings
+     * from being silently replaced by different runtime
+     * configuration values.</p>
+     *
+     * @param snapshot the saved configuration values
+     * @param config the reconstructed game configuration
+     * @throws IllegalArgumentException if a required
+     *         configuration property does not match
+     */
     private static void validateConfiguration(
             GameConfigurationSnapshot snapshot,
             GameConfig config) {
@@ -118,6 +177,24 @@ public final class BoardStateRestorer {
     // Snake body continuity validation
     // =====================================================
 
+    /**
+     * Validates the continuity of the saved snake body.
+     *
+     * <p>Every consecutive pair of saved snake positions
+     * must be horizontally or vertically adjacent.
+     * Adjacency across opposite board boundaries is
+     * permitted because the snake may previously have
+     * crossed a boundary using border wrapping.</p>
+     *
+     * <p>This method checks body continuity only. Other
+     * saved-state constraints are validated by the
+     * snapshot and restoration components.</p>
+     *
+     * @param snapshot the saved gameplay state
+     * @throws NullPointerException if the snapshot is null
+     * @throws IllegalArgumentException if consecutive
+     *         snake positions are disconnected
+     */
     public static void validateSnakeBody(
             GameSnapshot snapshot) {
 
@@ -160,6 +237,26 @@ public final class BoardStateRestorer {
         }
     }
 
+    /**
+     * Checks adjacency using ordinary and wrapped
+     * board coordinates.
+     *
+     * <p>For valid distinct board positions, horizontal
+     * adjacency requires an equal vertical coordinate
+     * and a horizontal difference of one or the board
+     * width minus one. Vertical adjacency follows the
+     * corresponding rule using the board height.</p>
+     *
+     * <p>This method assumes that the supplied positions
+     * and board dimensions have already been validated.</p>
+     *
+     * @param first the first grid position
+     * @param second the second grid position
+     * @param width the board width in grid cells
+     * @param height the board height in grid cells
+     * @return {@code true} if the positions satisfy
+     *         ordinary or wrapped adjacency
+     */
     private static boolean areAdjacent(
             GridPoint first,
             GridPoint second,
@@ -188,6 +285,33 @@ public final class BoardStateRestorer {
     // Restore obstacle positions
     // =====================================================
 
+    /**
+     * Reconstructs the obstacle model using saved
+     * obstacle positions.
+     *
+     * <p>The saved snake body is checked for continuity
+     * before reconstruction. A new obstacle model is
+     * then created using the saved board dimensions
+     * and supplied random source.</p>
+     *
+     * <p>Saved obstacle positions are inserted directly
+     * without random placement. The resulting set of
+     * positions is compared with the saved set to
+     * confirm successful restoration.</p>
+     *
+     * <p>The supplied random source remains available
+     * for future obstacle generation during gameplay.</p>
+     *
+     * @param snapshot the saved gameplay state
+     * @param randomSource the random source for future
+     *                     obstacle generation
+     * @return a new obstacle model containing the saved positions
+     * @throws NullPointerException if either argument is null
+     * @throws IllegalArgumentException if the saved snake
+     *         body fails continuity validation
+     * @throws IllegalStateException if the restored
+     *         obstacle positions do not match the snapshot
+     */
     public static Obstacle restoreObstacles(
             GameSnapshot snapshot,
             RandomSource randomSource) {

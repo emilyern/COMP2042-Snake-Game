@@ -1,4 +1,3 @@
-
 package com.comp2042.model.save;
 
 import com.comp2042.model.GridPoint;
@@ -14,8 +13,34 @@ import java.util.Set;
 /**
  * F11 - Immutable memento representing unfinished gameplay.
  *
- * Contains no JavaFX components, running timers,
- * audio players or mutable gameplay objects.
+ * <p>Contains no JavaFX components, running timers,
+ * audio players or mutable gameplay objects.</p>
+ *
+ * <p>The snapshot captures the game configuration, snake,
+ * current coin, obstacles, score, objective progress,
+ * effective movement rate and active timed power-ups.</p>
+ *
+ * <p>Construction validates the saved gameplay data
+ * and creates defensive copies of its collections.
+ * Additional restoration-specific constraints are
+ * checked by the relevant restoration components.</p>
+ *
+ * @param configuration the original gameplay configuration
+ * @param snake the saved snake body and movement state
+ * @param coin the current coin position and type
+ * @param obstacles the occupied obstacle positions
+ * @param score the accumulated score points
+ * @param coinsCollected the number of collected coins
+ * @param coinTarget the effective coin collection target
+ * @param movementRate the effective movement rate
+ * @param activePowerUps the currently active timed effects
+ * @param shieldRecoveryNanos the remaining Shield recovery
+ *                           duration in nanoseconds
+ * @see SnakeSnapshot
+ * @see CoinSnapshot
+ * @see GameConfigurationSnapshot
+ * @see PowerUpSaveState
+ * @see SavedGame
  */
 public record GameSnapshot(
 
@@ -39,6 +64,30 @@ public record GameSnapshot(
 
         long shieldRecoveryNanos) {
 
+    /**
+     * Creates and validates an immutable gameplay snapshot.
+     *
+     * <p>The snapshot must represent an unfinished game.
+     * Board positions must be valid and occupied cells
+     * must not overlap. Active effects must also be
+     * compatible with the saved power-up configuration.</p>
+     *
+     * @param configuration the saved gameplay configuration
+     * @param snake the saved snake state
+     * @param coin the saved coin state
+     * @param obstacles the saved obstacle positions
+     * @param score the accumulated score
+     * @param coinsCollected the collected coin count
+     * @param coinTarget the effective coin objective
+     * @param movementRate the effective movement rate
+     * @param activePowerUps the saved active effects
+     * @param shieldRecoveryNanos the remaining Shield recovery time
+     * @throws NullPointerException if required objects or
+     *         collection elements are null
+     * @throws IllegalArgumentException if the score, objective,
+     *         movement rate, board positions or power-up
+     *         state are invalid
+     */
     public GameSnapshot {
 
         Objects.requireNonNull(
@@ -97,6 +146,20 @@ public record GameSnapshot(
     // Score and objective validation
     // =====================================================
 
+    /**
+     * Validates the saved scoring and objective state.
+     *
+     * <p>Scores and collected coin counts must not be
+     * negative. The target must be positive, and the
+     * collected coin count must remain below the target
+     * because completed games cannot be saved.</p>
+     *
+     * @param score the accumulated score points
+     * @param coinsCollected the number of collected coins
+     * @param coinTarget the effective coin target
+     * @throws IllegalArgumentException if the scoring state
+     *         is invalid or the game is already completed
+     */
     private static void validateScore(
             int score,
             int coinsCollected,
@@ -135,6 +198,17 @@ public record GameSnapshot(
     // Movement rate validation
     // =====================================================
 
+    /**
+     * Validates the saved effective movement rate.
+     *
+     * <p>The rate must be finite and positive.
+     * Consistency with active speed effects is checked
+     * separately during power-up restoration.</p>
+     *
+     * @param movementRate the saved effective movement rate
+     * @throws IllegalArgumentException if the rate is
+     *         non-finite, zero or negative
+     */
     private static void validateMovementRate(
             double movementRate) {
 
@@ -151,6 +225,29 @@ public record GameSnapshot(
     // Board validation
     // =====================================================
 
+    /**
+     * Validates the spatial consistency of the saved board.
+     *
+     * <p>All snake, obstacle and coin positions must lie
+     * inside the configured board boundaries.</p>
+     *
+     * <p>A set of occupied positions is used to detect
+     * overlapping obstacles and coins. Duplicate snake
+     * positions are already rejected by
+     * {@link SnakeSnapshot}.</p>
+     *
+     * <p>This method does not validate the continuity
+     * of adjacent snake segments, which is handled
+     * separately during snake restoration.</p>
+     *
+     * @param configuration the saved board configuration
+     * @param snake the saved snake state
+     * @param coin the saved coin state
+     * @param obstacles the saved obstacle positions
+     * @throws IllegalArgumentException if any position
+     *         is outside the board or overlaps another
+     *         occupied position
+     */
     private static void validateBoard(
             GameConfigurationSnapshot configuration,
             SnakeSnapshot snake,
@@ -208,6 +305,19 @@ public record GameSnapshot(
         }
     }
 
+    /**
+     * Requires a saved position to lie within the board.
+     *
+     * <p>Valid coordinates begin at zero and must be
+     * smaller than the corresponding board dimension.</p>
+     *
+     * @param configuration the saved board configuration
+     * @param position the grid position to validate
+     * @param description the object description used
+     *                    in the validation error
+     * @throws IllegalArgumentException if the position
+     *         lies outside the board
+     */
     private static void requireInBounds(
             GameConfigurationSnapshot configuration,
             GridPoint position,
@@ -230,6 +340,25 @@ public record GameSnapshot(
     // Power-up validation
     // =====================================================
 
+    /**
+     * Validates the compatibility of saved power-up state.
+     *
+     * <p>Shield recovery time cannot be negative.
+     * Games with power-ups disabled cannot contain active
+     * effects, special coins or Shield recovery state.</p>
+     *
+     * <p>Each timed effect may appear only once.
+     * Rainbow and Slow Motion cannot coexist because
+     * they modify the same gameplay property.</p>
+     *
+     * @param configuration the saved gameplay configuration
+     * @param coin the current saved coin
+     * @param activePowerUps the saved active effects
+     * @param shieldRecoveryNanos the remaining recovery time
+     * @throws IllegalArgumentException if effects are
+     *         duplicated, conflicting or incompatible with
+     *         the saved configuration
+     */
     private static void validatePowerUps(
             GameConfigurationSnapshot configuration,
             CoinSnapshot coin,
@@ -297,21 +426,48 @@ public record GameSnapshot(
     // Derived gameplay information
     // =====================================================
 
+    /**
+     * Calculates the number of additional coins required
+     * to reach the saved objective.
+     *
+     * @return the coin target minus the collected coin count
+     */
     public int remainingCoins() {
 
         return coinTarget - coinsCollected;
     }
 
+    /**
+     * Calculates the saved objective completion proportion.
+     *
+     * <p>Because the snapshot represents unfinished gameplay,
+     * the result is non-negative and smaller than one.</p>
+     *
+     * @return the collected coin count divided by the coin target
+     */
     public double objectiveProgress() {
 
         return (double) coinsCollected / coinTarget;
     }
 
+    /**
+     * Returns the total length of the saved snake.
+     *
+     * @return the number of occupied snake positions
+     */
     public int snakeLength() {
 
         return snake.length();
     }
 
+    /**
+     * Determines whether the specified timed effect
+     * was active when the game was saved.
+     *
+     * @param type the power-up type to check
+     * @return {@code true} if the effect is present
+     * @throws NullPointerException if the type is null
+     */
     public boolean hasActivePowerUp(PowerUpType type) {
 
         Objects.requireNonNull(type);
@@ -320,11 +476,26 @@ public record GameSnapshot(
                 .anyMatch(powerUp -> powerUp.type() == type);
     }
 
+    /**
+     * Determines whether the snake was recovering
+     * from a protected collision.
+     *
+     * @return {@code true} if Shield recovery time remains
+     */
     public boolean isShieldRecovering() {
 
         return shieldRecoveryNanos > 0L;
     }
 
+    /**
+     * Determines the effective border-wrapping behaviour
+     * of the saved gameplay state.
+     *
+     * <p>Wrapping is enabled when permitted by the original
+     * configuration or when the Ghost effect is active.</p>
+     *
+     * @return {@code true} if border wrapping is enabled
+     */
     public boolean isBorderWrappingEnabled() {
 
         return configuration.noBorder()

@@ -14,23 +14,55 @@ import java.util.Objects;
  * F14 - Displays gameplay information in the
  * unused space surrounding the existing board.
  *
- * The original canvas dimensions and centre
- * position are preserved.
+ * <p>The original canvas dimensions and centre
+ * position are preserved.</p>
+ *
+ * <p>The controls and objective guides are positioned
+ * on the left of the board, while the coin guide is
+ * positioned on the right.</p>
+ *
+ * <p>Sidebars are unmanaged graphical components.
+ * Consequently, they do not contribute to the
+ * preferred dimensions of the board container.</p>
+ *
+ * <p>Each guide is displayed only when sufficient
+ * horizontal and vertical space is available.
+ * Insufficient space causes the corresponding guide
+ * to be hidden rather than resizing the gameplay board.</p>
+ *
+ * <p>The layout is recalculated when the canvas dimensions
+ * change or the displayed objective information is updated.</p>
+ *
+ * @see GameView
+ * @see ControlsGuideView
+ * @see ObjectiveGuideView
+ * @see CoinGuideView
  */
 public final class GameplayBoardPane extends StackPane {
 
+    /** Minimum horizontal separation between the board and each guide. */
     private static final double GUIDE_GAP = 12.0;
 
+    /** Managed canvas representing the original gameplay board. */
     private final Canvas boardCanvas;
 
+    /** Guide displaying supported gameplay keyboard controls. */
     private final ControlsGuideView controlsGuide;
 
+    /** Optional guide displaying the current gameplay objective. */
     private final ObjectiveGuideView objectiveGuide;
 
+    /** Optional guide displaying coin and power-up information. */
     private final CoinGuideView coinGuide;
 
     /**
      * Creates a board with keyboard instructions.
+     *
+     * <p>No objective or coin guide is created when
+     * using this constructor.</p>
+     *
+     * @param boardCanvas the canvas displaying the gameplay board
+     * @throws NullPointerException if the board canvas is null
      */
     public GameplayBoardPane(Canvas boardCanvas) {
 
@@ -40,6 +72,22 @@ public final class GameplayBoardPane extends StackPane {
     /**
      * Creates a board with controls, objectives
      * and coin information.
+     *
+     * <p>The canvas remains the managed central component,
+     * while sidebars are installed as unmanaged components.</p>
+     *
+     * <p>When a game model is supplied, the objective guide
+     * is added to the controls guide and a separate coin
+     * reference guide is created. Otherwise, only the
+     * keyboard reference is installed.</p>
+     *
+     * <p>Canvas dimension listeners request a new layout
+     * whenever the board is resized.</p>
+     *
+     * @param boardCanvas the canvas displaying gameplay
+     * @param game the game supplying objective and power-up
+     *             information, or null for controls only
+     * @throws NullPointerException if the board canvas is null
      */
     public GameplayBoardPane(
             Canvas boardCanvas,
@@ -107,6 +155,15 @@ public final class GameplayBoardPane extends StackPane {
     /**
      * Installs a sidebar without allowing it to
      * change the board container's preferred size.
+     *
+     * <p>The guide is initially hidden and excluded from
+     * ordinary managed layout calculations.</p>
+     *
+     * <p>Mouse interaction and focus traversal are disabled
+     * for the guide so that it remains an informational
+     * component rather than an interactive control.</p>
+     *
+     * @param guide the graphical guide to install
      */
     private void installGuide(Region guide) {
 
@@ -123,6 +180,12 @@ public final class GameplayBoardPane extends StackPane {
 
     /**
      * Refreshes the current gameplay objective.
+     *
+     * <p>A new layout is requested only when the objective
+     * guide exists and its displayed information changes.</p>
+     *
+     * <p>This avoids unnecessary explicit layout requests
+     * when the objective text remains unchanged.</p>
      */
     public void refreshObjective() {
 
@@ -136,6 +199,10 @@ public final class GameplayBoardPane extends StackPane {
     /**
      * Positions the original board and any existing
      * gameplay overlays before laying out the guides.
+     *
+     * <p>Delegates ordinary managed-component layout to
+     * {@link StackPane}. The canvas bounds are then used
+     * to calculate available space for the two sidebars.</p>
      */
     @Override
     protected void layoutChildren() {
@@ -153,6 +220,12 @@ public final class GameplayBoardPane extends StackPane {
     /**
      * Positions the controls and objective guide
      * to the left of the original gameplay board.
+     *
+     * <p>The available horizontal space is calculated
+     * from the container's left inset, the left edge
+     * of the canvas and the required guide gap.</p>
+     *
+     * @param boardBounds the canvas bounds in the parent container
      */
     private void layoutControlsGuide(
             Bounds boardBounds) {
@@ -178,6 +251,15 @@ public final class GameplayBoardPane extends StackPane {
     /**
      * Positions the coin and power-up reference
      * guide to the right of the gameplay board.
+     *
+     * <p>The operation is ignored when no coin guide
+     * has been installed.</p>
+     *
+     * <p>Available horizontal space is calculated
+     * between the board's right edge, the guide gap
+     * and the container's right inset.</p>
+     *
+     * @param boardBounds the canvas bounds in the parent container
      */
     private void layoutCoinGuide(
             Bounds boardBounds) {
@@ -209,8 +291,31 @@ public final class GameplayBoardPane extends StackPane {
     /**
      * Shared responsive layout logic.
      *
-     * A guide is only displayed when it can fit
-     * completely inside the available space.
+     * <p>A guide is only displayed when it can fit
+     * completely inside the available space.</p>
+     *
+     * <p>Invalid dimensions, insufficient horizontal space
+     * or excessive preferred content height cause the
+     * guide to be hidden.</p>
+     *
+     * <p>The guide width is limited by its configured
+     * maximum width. Its preferred height is then measured
+     * using that width to account for wrapped text.</p>
+     *
+     * <p>Visible guides are centred horizontally within
+     * the available sidebar space and aligned as closely
+     * as possible with the top of the gameplay board,
+     * subject to the container's vertical boundaries.</p>
+     *
+     * <p>The board dimensions are not modified by
+     * this layout operation.</p>
+     *
+     * @param guide the sidebar to position
+     * @param availableStartX the horizontal start of the available space
+     * @param availableWidth the available sidebar width
+     * @param minimumWidth the minimum width required to display the guide
+     * @param maximumWidth the maximum permitted guide width
+     * @param boardBounds the canvas bounds used for vertical alignment
      */
     private void layoutGuide(
             Region guide,

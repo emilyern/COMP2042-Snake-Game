@@ -10,13 +10,38 @@ import javafx.scene.text.FontWeight;
 /**
  * F14 - Displays a compact keyboard reference
  * beside the gameplay board.
+ *
+ * <p>Provides instructions for movement, pausing,
+ * restarting, fullscreen switching and menu navigation.</p>
+ *
+ * <p>The guide is informational only. It does not
+ * register keyboard handlers or execute gameplay commands.</p>
+ *
+ * <p>Text wrapping supports different sidebar widths,
+ * while shared CSS style classes provide consistent
+ * gameplay guide styling.</p>
+ *
+ * @see GameplayBoardPane
+ * @see ObjectiveGuideView
  */
 public final class ControlsGuideView extends VBox {
 
+    /** Minimum sidebar width required by the responsive layout. */
     public static final double MIN_WIDTH = 120.0;
 
+    /** Maximum preferred width of the controls guide. */
     public static final double MAX_WIDTH = 160.0;
 
+    /**
+     * Creates the graphical keyboard reference.
+     *
+     * <p>Configures the guide's appearance, spacing,
+     * width and keyboard instruction entries.</p>
+     *
+     * <p>The guide does not participate in focus traversal
+     * or receive mouse input, allowing gameplay interaction
+     * to remain the responsibility of the controller.</p>
+     */
     public ControlsGuideView() {
 
         setId("gameplay-controls-guide");
@@ -99,6 +124,16 @@ public final class ControlsGuideView extends VBox {
 
     /**
      * Creates a compact keyboard instruction.
+     *
+     * <p>Each entry contains a bold key label and a
+     * description of the corresponding gameplay action.</p>
+     *
+     * <p>Both labels support wrapping to accommodate
+     * the available sidebar width.</p>
+     *
+     * @param key the keyboard key or key combination to display
+     * @param description the description of the associated action
+     * @return a vertical container holding the keyboard instruction
      */
     private VBox createControl(
             String key,

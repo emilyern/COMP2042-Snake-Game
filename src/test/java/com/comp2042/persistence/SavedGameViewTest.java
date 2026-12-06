@@ -5,16 +5,13 @@ import com.comp2042.model.save.SavedGame;
 import com.comp2042.model.save.SaveGameService;
 
 import com.comp2042.util.FxTestSupport;
-
 import com.comp2042.view.SavedGameView;
 
 import javafx.scene.Node;
 import javafx.scene.Scene;
-
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
-
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 
@@ -24,7 +21,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
-
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -56,15 +52,16 @@ class SavedGameViewTest {
     private AtomicInteger confirmationCount;
 
     private AtomicBoolean confirmDeletion;
-    private final AtomicBoolean confirmLoad = new AtomicBoolean(true);
+
+    private final AtomicBoolean confirmLoad =
+            new AtomicBoolean(true);
 
     // =====================================================
     // Test setup
     // =====================================================
 
     @BeforeAll
-    static void initialiseJavaFX()
-            throws Exception {
+    static void initialiseJavaFX() throws Exception {
 
         FxTestSupport.startToolkit();
     }
@@ -73,9 +70,7 @@ class SavedGameViewTest {
     void setUp() throws Exception {
 
         repository =
-                new FileSaveGameRepository(
-                        tempDirectory
-                );
+                new FileSaveGameRepository(tempDirectory);
 
         service =
                 new SaveGameService(repository);
@@ -122,7 +117,9 @@ class SavedGameViewTest {
                     confirmationCount.incrementAndGet();
 
                     return confirmDeletion.get();
-                }, saved -> confirmLoad.get()
+
+                },
+                saved -> confirmLoad.get()
         );
 
         scene = view.createScene();
@@ -207,17 +204,9 @@ class SavedGameViewTest {
 
         FxTestSupport.runAndWait(() -> {
 
-            assertEquals(
-                    760.0,
-                    scene.getWidth(),
-                    0.01
-            );
+            assertEquals(760.0, scene.getWidth(), 0.01);
 
-            assertEquals(
-                    700.0,
-                    scene.getHeight(),
-                    0.01
-            );
+            assertEquals(700.0, scene.getHeight(), 0.01);
 
             assertEquals(
                     "saved-games-root",
@@ -251,21 +240,13 @@ class SavedGameViewTest {
 
         FxTestSupport.runAndWait(() -> {
 
-            assertTrue(
-                    adventureLoadButton().isDisabled()
-            );
+            assertTrue(adventureLoadButton().isDisabled());
 
-            assertTrue(
-                    adventureDeleteButton().isDisabled()
-            );
+            assertTrue(adventureDeleteButton().isDisabled());
 
-            assertTrue(
-                    endlessLoadButton().isDisabled()
-            );
+            assertTrue(endlessLoadButton().isDisabled());
 
-            assertTrue(
-                    endlessDeleteButton().isDisabled()
-            );
+            assertTrue(endlessDeleteButton().isDisabled());
 
             assertEquals(
                     "No saved game",
@@ -278,9 +259,7 @@ class SavedGameViewTest {
             );
 
             assertTrue(
-                    statusText().contains(
-                            "No saved games"
-                    )
+                    statusText().contains("No saved games")
             );
 
             assertEquals(0, loadCount.get());
@@ -340,17 +319,11 @@ class SavedGameViewTest {
                     0.0001
             );
 
-            assertFalse(
-                    adventureLoadButton().isDisabled()
-            );
+            assertFalse(adventureLoadButton().isDisabled());
 
-            assertFalse(
-                    adventureDeleteButton().isDisabled()
-            );
+            assertFalse(adventureDeleteButton().isDisabled());
 
-            assertTrue(
-                    endlessLoadButton().isDisabled()
-            );
+            assertTrue(endlessLoadButton().isDisabled());
         });
     }
 
@@ -382,23 +355,15 @@ class SavedGameViewTest {
             );
 
             assertEquals(
-                    Integer.toString(
-                            saved.coinsCollected()
-                    ),
+                    Integer.toString(saved.coinsCollected()),
                     labelText("endless-save-coins")
             );
 
-            assertFalse(
-                    endlessLoadButton().isDisabled()
-            );
+            assertFalse(endlessLoadButton().isDisabled());
 
-            assertFalse(
-                    endlessDeleteButton().isDisabled()
-            );
+            assertFalse(endlessDeleteButton().isDisabled());
 
-            assertTrue(
-                    adventureLoadButton().isDisabled()
-            );
+            assertTrue(adventureLoadButton().isDisabled());
         });
     }
 
@@ -422,13 +387,9 @@ class SavedGameViewTest {
 
             view.refresh();
 
-            assertFalse(
-                    adventureLoadButton().isDisabled()
-            );
+            assertFalse(adventureLoadButton().isDisabled());
 
-            assertFalse(
-                    endlessLoadButton().isDisabled()
-            );
+            assertFalse(endlessLoadButton().isDisabled());
 
             assertEquals(
                     "2 of 2 save slots available.",
@@ -604,18 +565,12 @@ class SavedGameViewTest {
 
             assertEquals(0, loadCount.get());
 
-            assertTrue(
-                    endlessLoadButton().isDisabled()
-            );
+            assertTrue(endlessLoadButton().isDisabled());
+
+            assertTrue(endlessDeleteButton().isDisabled());
 
             assertTrue(
-                    endlessDeleteButton().isDisabled()
-            );
-
-            assertTrue(
-                    statusText().contains(
-                            "no longer exists"
-                    )
+                    statusText().contains("no longer exists")
             );
         });
     }
@@ -649,22 +604,16 @@ class SavedGameViewTest {
 
             view.refresh();
 
-            assertTrue(
-                    endlessLoadButton().isDisabled()
-            );
+            assertTrue(endlessLoadButton().isDisabled());
 
-            assertFalse(
-                    endlessDeleteButton().isDisabled()
-            );
+            assertFalse(endlessDeleteButton().isDisabled());
 
             assertEquals(
                     "Saved game unavailable",
                     labelText("endless-save-detail")
             );
 
-            assertFalse(
-                    adventureLoadButton().isDisabled()
-            );
+            assertFalse(adventureLoadButton().isDisabled());
 
             adventureLoadButton().fire();
 
@@ -706,9 +655,7 @@ class SavedGameViewTest {
                     confirmationCount.get()
             );
 
-            assertFalse(
-                    endlessLoadButton().isDisabled()
-            );
+            assertFalse(endlessLoadButton().isDisabled());
         });
 
         assertEquals(
@@ -777,17 +724,11 @@ class SavedGameViewTest {
                     confirmationCount.get()
             );
 
-            assertTrue(
-                    endlessLoadButton().isDisabled()
-            );
+            assertTrue(endlessLoadButton().isDisabled());
 
-            assertTrue(
-                    endlessDeleteButton().isDisabled()
-            );
+            assertTrue(endlessDeleteButton().isDisabled());
 
-            assertFalse(
-                    adventureLoadButton().isDisabled()
-            );
+            assertFalse(adventureLoadButton().isDisabled());
 
             assertEquals(
                     "Endless saved game deleted.",
@@ -844,19 +785,13 @@ class SavedGameViewTest {
 
             view.refresh();
 
-            assertTrue(
-                    adventureLoadButton().isDisabled()
-            );
+            assertTrue(adventureLoadButton().isDisabled());
 
-            assertFalse(
-                    adventureDeleteButton().isDisabled()
-            );
+            assertFalse(adventureDeleteButton().isDisabled());
 
             adventureDeleteButton().fire();
 
-            assertTrue(
-                    adventureDeleteButton().isDisabled()
-            );
+            assertTrue(adventureDeleteButton().isDisabled());
 
             assertEquals(
                     "No saved game",
@@ -892,14 +827,10 @@ class SavedGameViewTest {
             endlessLoadButton().fire();
 
             assertTrue(
-                    statusText().contains(
-                            "Unable to load"
-                    )
+                    statusText().contains("Unable to load")
             );
 
-            assertFalse(
-                    endlessLoadButton().isDisabled()
-            );
+            assertFalse(endlessLoadButton().isDisabled());
 
             assertEquals(0, backCount.get());
         });
@@ -935,13 +866,9 @@ class SavedGameViewTest {
                     labelText("adventure-save-detail")
             );
 
-            assertTrue(
-                    adventureLoadButton().isDisabled()
-            );
+            assertTrue(adventureLoadButton().isDisabled());
 
-            assertTrue(
-                    adventureDeleteButton().isDisabled()
-            );
+            assertTrue(adventureDeleteButton().isDisabled());
         });
     }
 
@@ -959,18 +886,14 @@ class SavedGameViewTest {
 
         FxTestSupport.runAndWait(() -> {
 
-            assertTrue(
-                    endlessLoadButton().isDisabled()
-            );
+            assertTrue(endlessLoadButton().isDisabled());
 
             findControl(
                     "saved-games-refresh-button",
                     Button.class
             ).fire();
 
-            assertFalse(
-                    endlessLoadButton().isDisabled()
-            );
+            assertFalse(endlessLoadButton().isDisabled());
 
             assertEquals(
                     "1 of 2 save slots available.",
@@ -1067,17 +990,38 @@ class SavedGameViewTest {
             );
         });
     }
+
+    // =====================================================
+    // Test 20 - Cancel load confirmation
+    // =====================================================
+
     @Test
-    void cancellingLoadShouldPreserveSave() throws Exception {
-        SavedGame saved = SaveGameTestData.endless();
+    void cancellingLoadShouldPreserveSave()
+            throws Exception {
+
+        SavedGame saved =
+                SaveGameTestData.endless();
+
         repository.save(saved);
+
         confirmLoad.set(false);
+
         FxTestSupport.runAndWait(() -> {
+
             view.refresh();
+
             endlessLoadButton().fire();
+
             assertEquals(0, loadCount.get());
+
             assertFalse(endlessLoadButton().isDisabled());
         });
-        assertEquals(saved, repository.load(GameMode.ENDLESS).orElseThrow());
+
+        assertEquals(
+                saved,
+                repository.load(
+                        GameMode.ENDLESS
+                ).orElseThrow()
+        );
     }
 }

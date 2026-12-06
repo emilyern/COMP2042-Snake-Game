@@ -1,4 +1,3 @@
-
 package com.comp2042.model.leaderboard;
 
 import com.comp2042.model.Difficulty;
@@ -7,11 +6,51 @@ import com.comp2042.model.GameMode;
 import java.util.Objects;
 
 // F09 - Separate leaderboard records by game mode.
+
+/**
+ * Identifies an independent leaderboard ranking category.
+ *
+ * <p>Adventure rankings are separated by level number,
+ * while Endless rankings are separated by difficulty.</p>
+ *
+ * <p>Using an immutable record provides value-based equality,
+ * allowing categories with equivalent settings to be used
+ * as equivalent keys in leaderboard maps.</p>
+ *
+ * <p>Adventure categories must not contain a difficulty
+ * profile. Endless categories must contain a difficulty
+ * and use zero as their level number.</p>
+ *
+ * @param mode the associated gameplay mode
+ * @param difficulty the Endless difficulty, or null for Adventure
+ * @param levelNumber the positive Adventure level number,
+ *                    or zero for Endless
+ * @see Leaderboard
+ * @see LeaderboardCategories
+ * @see GameMode
+ * @see Difficulty
+ */
 public record LeaderboardCategory(
         GameMode mode,
         Difficulty difficulty,
         int levelNumber) {
 
+    /**
+     * Creates and validates a leaderboard category.
+     *
+     * <p>Validation enforces the required combination
+     * of mode, difficulty and level number. Adventure
+     * level numbers must be positive; this constructor
+     * does not check the upper limit of configured levels.</p>
+     *
+     * @param mode the gameplay mode
+     * @param difficulty the Endless difficulty profile
+     * @param levelNumber the mode-specific level number
+     * @throws NullPointerException if the mode is null
+     *         or an Endless difficulty is missing
+     * @throws IllegalArgumentException if the supplied
+     *         mode-specific properties are incompatible
+     */
     public LeaderboardCategory {
 
         Objects.requireNonNull(
@@ -55,6 +94,14 @@ public record LeaderboardCategory(
         }
     }
 
+    /**
+     * Creates a leaderboard category for an Adventure level.
+     *
+     * @param levelNumber the positive Adventure level number
+     * @return the corresponding Adventure leaderboard category
+     * @throws IllegalArgumentException if the level number
+     *         is zero or negative
+     */
     public static LeaderboardCategory adventure(
             int levelNumber) {
 
@@ -65,6 +112,13 @@ public record LeaderboardCategory(
         );
     }
 
+    /**
+     * Creates a leaderboard category for an Endless difficulty.
+     *
+     * @param difficulty the selected Endless difficulty
+     * @return the corresponding Endless leaderboard category
+     * @throws NullPointerException if the difficulty is null
+     */
     public static LeaderboardCategory endless(
             Difficulty difficulty) {
 
@@ -75,6 +129,15 @@ public record LeaderboardCategory(
         );
     }
 
+    /**
+     * Returns the user-facing name of the category.
+     *
+     * <p>Adventure category names include the level number.
+     * Endless category names include the selected
+     * difficulty name.</p>
+     *
+     * @return the formatted category display name
+     */
     public String getDisplayName() {
 
         return switch (mode) {

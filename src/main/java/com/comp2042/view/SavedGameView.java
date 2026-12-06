@@ -3,62 +3,74 @@ package com.comp2042.view;
 import com.comp2042.model.GameMode;
 import com.comp2042.model.save.SavedGame;
 import com.comp2042.model.save.SaveGameService;
-
 import com.comp2042.util.ResourceLoader;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
-
 import javafx.scene.input.KeyCode;
-
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-
 import javafx.stage.Modality;
 
 import java.io.IOException;
-
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-
 import java.util.function.Predicate;
-
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
  * F11 - Displays saved Adventure and Endless gameplay.
  *
- * The view delegates gameplay restoration to an injected
- * loading action and persistence to SaveGameService.
+ * <p>Provides independent save slots for both game modes,
+ * displaying saved scores, collected coins, configuration
+ * and save timestamps.</p>
+ *
+ * <p>Gameplay restoration is delegated to an injected
+ * loading action, while persistent storage operations
+ * are delegated to {@link SaveGameService}.</p>
+ *
+ * <p>Saved games are revalidated before and after load
+ * confirmation to prevent restoration of outdated data.</p>
+ *
+ * <p>Graphical operations are intended to execute on
+ * the JavaFX Application Thread.</p>
+ *
+ * @see SavedGame
+ * @see SaveGameService
+ * @see GameMode
  */
 public final class SavedGameView {
 
+    /** Logger for saved-game operation failures. */
     private static final Logger LOGGER =
             Logger.getLogger(SavedGameView.class.getName());
 
+    /** Initial scene width in pixels. */
     private static final double WIDTH = 760.0;
+
+    /** Initial scene height in pixels. */
     private static final double HEIGHT = 700.0;
 
+    /** Classpath location of the saved-game stylesheet. */
     private static final String STYLESHEET =
             "/css/saved-games.css";
 
+    /** Formats save timestamps using the local system time zone. */
     private static final DateTimeFormatter DATE_FORMAT =
             DateTimeFormatter.ofPattern(
                     "dd MMM yyyy, HH:mm",
@@ -66,35 +78,58 @@ public final class SavedGameView {
             ).withZone(ZoneId.systemDefault());
 
     /**
-     * Loads the selected saved game.
-     * The action must restore gameplay before returning.
+     * Defines an operation that restores saved gameplay.
+     *
+     * <p>The action must restore gameplay before returning.</p>
      */
     @FunctionalInterface
     public interface LoadAction {
 
-        void load(SavedGame savedGame)
-                throws IOException;
+        /**
+         * Restores the selected saved game.
+         *
+         * @param savedGame the saved gameplay to restore
+         * @throws IOException if restoration fails
+         */
+        void load(SavedGame savedGame) throws IOException;
     }
 
+    /** Service responsible for saved-game persistence. */
     private final SaveGameService service;
 
+    /** Operation restoring selected gameplay. */
     private final LoadAction loadAction;
 
+    /** Operation returning to the main menu. */
     private final Runnable backAction;
 
+    /** Callback authorising saved-game deletion. */
     private final Predicate<GameMode> deleteConfirmation;
 
+    /** Callback authorising saved-game restoration. */
     private final Predicate<SavedGame> loadConfirmation;
 
+    /** Graphical save slots indexed by gameplay mode. */
     private final Map<GameMode, SaveSlot> slots =
             new EnumMap<>(GameMode.class);
 
+    /** Label displaying operation feedback. */
     private final Label statusLabel = new Label();
 
+    /** Cached saved-game scene. */
     private Scene scene;
 
+    /** Prevents overlapping saved-game operations. */
     private boolean busy;
 
+    /**
+     * Creates a saved-game view using default confirmation dialogs.
+     *
+     * @param service the saved-game persistence service
+     * @param loadAction the gameplay restoration operation
+     * @param backAction the main-menu navigation operation
+     * @throws NullPointerException if any argument is null
+     */
     public SavedGameView(
             SaveGameService service,
             LoadAction loadAction,
@@ -109,6 +144,16 @@ public final class SavedGameView {
         );
     }
 
+    /**
+     * Creates a saved-game view with custom deletion confirmation.
+     *
+     * @param service the saved-game persistence service
+     * @param loadAction the gameplay restoration operation
+     * @param backAction the main-menu navigation operation
+     * @param deleteConfirmation the deletion confirmation callback,
+     *                           or null for the default dialog
+     * @throws NullPointerException if a required argument is null
+     */
     public SavedGameView(
             SaveGameService service,
             LoadAction loadAction,
@@ -118,30 +163,59 @@ public final class SavedGameView {
         this(service, loadAction, backAction, deleteConfirmation, null);
     }
 
-    public SavedGameView(SaveGameService service, LoadAction loadAction,
-                         Runnable backAction, Predicate<GameMode> deleteConfirmation,
-                         Predicate<SavedGame> loadConfirmation) {
-        this.service =
-                Objects.requireNonNull(service);
+    /**
+     * Creates a saved-game view with configurable confirmation actions.
+     *
+     * <p>Injected confirmation callbacks allow behaviour to be
+     * tested without displaying modal confirmation dialogs.</p>
+     *
+     * @param service the saved-game persistence service
+     * @param loadAction the gameplay restoration operation
+     * @param backAction the main-menu navigation operation
+     * @param deleteConfirmation the deletion confirmation callback,
+     *                           or null for the default dialog
+     * @param loadConfirmation the loading confirmation callback,
+     *                         or null for the default dialog
+     * @throws NullPointerException if the service, loading action
+     *         or navigation action is null
+     */
+    public SavedGameView(
+            SaveGameService service,
+            LoadAction loadAction,
+            Runnable backAction,
+            Predicate<GameMode> deleteConfirmation,
+            Predicate<SavedGame> loadConfirmation) {
 
-        this.loadAction =
-                Objects.requireNonNull(loadAction);
+        this.service = Objects.requireNonNull(service);
 
-        this.backAction =
-                Objects.requireNonNull(backAction);
+        this.loadAction = Objects.requireNonNull(loadAction);
+
+        this.backAction = Objects.requireNonNull(backAction);
 
         this.deleteConfirmation =
                 deleteConfirmation == null
                         ? this::confirmDeletion
                         : deleteConfirmation;
-        this.loadConfirmation = loadConfirmation == null
-                ? this::confirmLoad : loadConfirmation;
+
+        this.loadConfirmation =
+                loadConfirmation == null
+                        ? this::confirmLoad
+                        : loadConfirmation;
     }
 
     // =====================================================
     // Scene construction
     // =====================================================
 
+    /**
+     * Creates and initialises the saved-game selection scene.
+     *
+     * <p>Subsequent calls return the existing scene.
+     * Available saved games are loaded after the initial
+     * graphical layout has been constructed.</p>
+     *
+     * @return the existing or newly created scene
+     */
     public Scene createScene() {
 
         if (scene != null) {
@@ -151,15 +225,12 @@ public final class SavedGameView {
         BorderPane root = new BorderPane();
 
         root.setId("saved-games-root");
-
         root.getStyleClass().add("saved-games-root");
 
         root.setPadding(new Insets(24, 36, 24, 36));
 
         root.setTop(createHeader());
-
         root.setCenter(createContent());
-
         root.setBottom(createFooter());
 
         BorderPane.setMargin(
@@ -201,6 +272,11 @@ public final class SavedGameView {
     // Header
     // =====================================================
 
+    /**
+     * Creates the saved-game screen heading and subtitle.
+     *
+     * @return the graphical header container
+     */
     private VBox createHeader() {
 
         Label title = new Label("CONTINUE GAME");
@@ -225,6 +301,11 @@ public final class SavedGameView {
     // Save slots
     // =====================================================
 
+    /**
+     * Creates independent Adventure and Endless save slots.
+     *
+     * @return the container holding both save slots
+     */
     private VBox createContent() {
 
         SaveSlot adventure =
@@ -234,7 +315,6 @@ public final class SavedGameView {
                 new SaveSlot(GameMode.ENDLESS);
 
         slots.put(GameMode.ADVENTURE, adventure);
-
         slots.put(GameMode.ENDLESS, endless);
 
         VBox content = new VBox(
@@ -262,14 +342,19 @@ public final class SavedGameView {
     // Footer
     // =====================================================
 
+    /**
+     * Creates the feedback and navigation controls.
+     *
+     * <p>Refresh and navigation actions are ignored while
+     * another saved-game operation is in progress.</p>
+     *
+     * @return the graphical footer container
+     */
     private VBox createFooter() {
 
         statusLabel.setId("saved-games-status");
-
         statusLabel.setWrapText(true);
-
         statusLabel.setAlignment(Pos.CENTER);
-
         statusLabel.setMaxWidth(Double.MAX_VALUE);
 
         Button refreshButton = new Button("Refresh");
@@ -330,6 +415,15 @@ public final class SavedGameView {
     // Refresh available saves
     // =====================================================
 
+    /**
+     * Reloads the saved gameplay associated with each game mode.
+     *
+     * <p>Distinguishes empty slots, unreadable saves and
+     * inaccessible storage. Unreadable saves can be deleted,
+     * while inaccessible slots disable both loading and deletion.</p>
+     *
+     * <p>This operation does not modify persistent saved games.</p>
+     */
     public void refresh() {
 
         if (scene == null) {
@@ -432,6 +526,20 @@ public final class SavedGameView {
     // Load selected game
     // =====================================================
 
+    /**
+     * Attempts to restore the gameplay displayed by a save slot.
+     *
+     * <p>The saved file is checked before and after load
+     * confirmation to prevent restoration of an outdated
+     * snapshot. Restoration is delegated to the injected
+     * loading action.</p>
+     *
+     * <p>Failed or outdated loading attempts refresh the
+     * saved-game display. The busy flag is cleared even
+     * when restoration fails.</p>
+     *
+     * @param slot the selected graphical save slot
+     */
     private void loadGame(SaveSlot slot) {
 
         if (busy || slot.savedGame == null) {
@@ -459,8 +567,7 @@ public final class SavedGameView {
                 errorMessage =
                         "The selected saved game no longer exists.";
 
-            } else if (!current.get().equals(
-                    slot.savedGame)) {
+            } else if (!current.get().equals(slot.savedGame)) {
 
                 refreshRequired = true;
 
@@ -474,12 +581,22 @@ public final class SavedGameView {
                 // gameplay loading implementation.
 
                 if (loadConfirmation.test(current.get())) {
+
                     // A modal confirmation can outlive the file on disk.
-                    Optional<SavedGame> confirmed = service.load(slot.mode);
-                    if (confirmed.isEmpty() || !confirmed.get().equals(current.get())) {
+
+                    Optional<SavedGame> confirmed =
+                            service.load(slot.mode);
+
+                    if (confirmed.isEmpty()
+                            || !confirmed.get().equals(current.get())) {
+
                         refreshRequired = true;
-                        errorMessage = "The saved game changed. Please review it before loading.";
+
+                        errorMessage =
+                                "The saved game changed. Please review it before loading.";
+
                     } else {
+
                         loadAction.load(confirmed.get());
                     }
                 }
@@ -521,6 +638,15 @@ public final class SavedGameView {
     // Delete selected save
     // =====================================================
 
+    /**
+     * Deletes the save associated with the selected game mode.
+     *
+     * <p>Deletion requires confirmation. Confirmed or failed
+     * deletion attempts refresh the available saved-game
+     * information and display appropriate feedback.</p>
+     *
+     * @param slot the selected graphical save slot
+     */
     private void deleteGame(SaveSlot slot) {
 
         if (busy || slot.deleteButton.isDisabled()) {
@@ -595,25 +721,60 @@ public final class SavedGameView {
     // Delete confirmation dialog
     // =====================================================
 
+    /**
+     * Requests confirmation before restoring saved gameplay.
+     *
+     * <p>Explains that restored gameplay opens in the paused
+     * state and that loading does not immediately delete
+     * the saved file.</p>
+     *
+     * @param saved the saved gameplay selected for restoration
+     * @return {@code true} if loading is explicitly confirmed
+     */
     private boolean confirmLoad(SavedGame saved) {
+
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+
         if (scene.getWindow() != null) {
+
             alert.initOwner(scene.getWindow());
+
             alert.initModality(Modality.WINDOW_MODAL);
         }
+
         alert.setTitle("Load Saved Game");
-        alert.setHeaderText("Continue " + modeName(saved.mode()) + " gameplay?");
-        alert.setContentText("The game will open paused. Your saved file will remain available until completion or deletion.");
-        alert.getButtonTypes().setAll(ButtonType.YES, ButtonType.CANCEL);
-        return alert.showAndWait().filter(ButtonType.YES::equals).isPresent();
+
+        alert.setHeaderText(
+                "Continue " + modeName(saved.mode()) + " gameplay?"
+        );
+
+        alert.setContentText(
+                "The game will open paused. Your saved file will remain available until completion or deletion."
+        );
+
+        alert.getButtonTypes().setAll(
+                ButtonType.YES,
+                ButtonType.CANCEL
+        );
+
+        return alert.showAndWait()
+                .filter(ButtonType.YES::equals)
+                .isPresent();
     }
 
+    /**
+     * Requests confirmation before permanently deleting a save.
+     *
+     * <p>Explains that deletion does not affect completed
+     * Adventure levels, leaderboard records or audio settings.</p>
+     *
+     * @param mode the game mode whose save is selected
+     * @return {@code true} if deletion is explicitly confirmed
+     */
     private boolean confirmDeletion(GameMode mode) {
 
         Alert alert =
-                new Alert(
-                        Alert.AlertType.CONFIRMATION
-                );
+                new Alert(Alert.AlertType.CONFIRMATION);
 
         if (scene.getWindow() != null) {
 
@@ -651,6 +812,13 @@ public final class SavedGameView {
     // Presentation helpers
     // =====================================================
 
+    /**
+     * Converts a game mode into its user-facing name.
+     *
+     * @param mode the gameplay mode
+     * @return the formatted mode name
+     * @throws NullPointerException if the mode is null
+     */
     private static String modeName(GameMode mode) {
 
         return switch (mode) {
@@ -661,6 +829,12 @@ public final class SavedGameView {
         };
     }
 
+    /**
+     * Updates the status message and its graphical styling.
+     *
+     * @param message the feedback message
+     * @param error whether error styling is required
+     */
     private void setStatus(
             String message,
             boolean error) {
@@ -679,6 +853,12 @@ public final class SavedGameView {
         );
     }
 
+    /**
+     * Records a saved-game operation failure.
+     *
+     * @param message the descriptive error message
+     * @param exception the associated exception
+     */
     private static void logFailure(
             String message,
             Exception exception) {
@@ -694,33 +874,64 @@ public final class SavedGameView {
     // Individual save slot
     // =====================================================
 
+    /**
+     * Represents an individual graphical saved-game slot.
+     *
+     * <p>Displays saved gameplay information and provides
+     * loading and deletion actions. Adventure slots include
+     * objective progress, while Endless slots hide
+     * objective-specific components.</p>
+     *
+     * <p>Persistent operations are delegated to the enclosing
+     * {@link SavedGameView}.</p>
+     */
     private final class SaveSlot {
 
+        /** Gameplay mode represented by this slot. */
         private final GameMode mode;
 
+        /** Main graphical container. */
         private final VBox container;
 
+        /** Label displaying configuration or availability information. */
         private final Label detailLabel = new Label();
 
+        /** Label displaying the saved score. */
         private final Label scoreLabel = new Label();
 
+        /** Label displaying collected coins. */
         private final Label coinsLabel = new Label();
 
+        /** Label displaying objective completion percentage. */
         private final Label progressLabel = new Label();
 
+        /** Label displaying the save timestamp or availability message. */
         private final Label savedAtLabel = new Label();
 
+        /** Progress bar displaying Adventure objective completion. */
         private final ProgressBar progressBar =
                 new ProgressBar(0.0);
 
+        /** Button requesting saved-game restoration. */
         private final Button loadButton =
                 new Button("Load Game");
 
+        /** Button requesting saved-game deletion. */
         private final Button deleteButton =
                 new Button("Delete");
 
+        /** Currently displayed save, or null when unavailable. */
         private SavedGame savedGame;
 
+        /**
+         * Creates a graphical save slot for the selected mode.
+         *
+         * <p>Initialises reusable graphical components and
+         * registers the loading and deletion callbacks.</p>
+         *
+         * @param mode the gameplay mode represented by this slot
+         * @throws NullPointerException if the mode is null
+         */
         private SaveSlot(GameMode mode) {
 
             this.mode = mode;
@@ -864,6 +1075,13 @@ public final class SavedGameView {
             showEmpty();
         }
 
+        /**
+         * Creates a reusable graphical gameplay statistic.
+         *
+         * @param title the statistic heading
+         * @param value the existing value label
+         * @return the configured statistic container
+         */
         private VBox createMetric(
                 String title,
                 Label value) {
@@ -885,6 +1103,21 @@ public final class SavedGameView {
         // Valid saved game
         // =================================================
 
+        /**
+         * Displays a successfully loaded saved game.
+         *
+         * <p>Adventure saves display their level and objective
+         * progress. Endless saves display their difficulty
+         * and collected coin count.</p>
+         *
+         * <p>Both loading and deletion are enabled after
+         * the saved information has been displayed.</p>
+         *
+         * @param savedGame the successfully loaded saved game
+         * @throws NullPointerException if the saved game is null
+         * @throws java.util.NoSuchElementException if an Endless
+         *         save does not provide a difficulty profile
+         */
         private void showSavedGame(SavedGame savedGame) {
 
             this.savedGame = savedGame;
@@ -961,6 +1194,11 @@ public final class SavedGameView {
         // Empty save slot
         // =================================================
 
+        /**
+         * Displays an empty save slot.
+         *
+         * <p>Both loading and deletion are disabled.</p>
+         */
         private void showEmpty() {
 
             showNoData(
@@ -975,6 +1213,12 @@ public final class SavedGameView {
         // Invalid or corrupted saved game
         // =================================================
 
+        /**
+         * Displays an existing save that cannot be read.
+         *
+         * <p>Loading is disabled, but deletion remains
+         * available to remove the unreadable save.</p>
+         */
         private void showUnreadable() {
 
             showNoData(
@@ -989,6 +1233,11 @@ public final class SavedGameView {
         // Storage access failure
         // =================================================
 
+        /**
+         * Displays a save slot whose storage is inaccessible.
+         *
+         * <p>Both loading and deletion are disabled.</p>
+         */
         private void showUnavailable() {
 
             showNoData(
@@ -998,6 +1247,16 @@ public final class SavedGameView {
             );
         }
 
+        /**
+         * Updates the slot when no readable save is available.
+         *
+         * <p>Clears the displayed snapshot and gameplay
+         * statistics without modifying persistent storage.</p>
+         *
+         * @param detail the description of the slot state
+         * @param message the explanatory availability message
+         * @param allowDeletion whether deletion remains available
+         */
         private void showNoData(
                 String detail,
                 String message,

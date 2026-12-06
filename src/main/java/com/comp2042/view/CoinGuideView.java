@@ -19,15 +19,52 @@ import java.util.Locale;
 /**
  * F14 - Displays a compact reference guide
  * for coins and their associated effects.
+ *
+ * <p>Coin entries are generated using {@link CoinType}.
+ * Each entry displays the original coin image, name,
+ * score value and a short description of its effect.</p>
+ *
+ * <p>Timed effect durations and the Slow Motion speed
+ * modifier are obtained from {@link PowerUpType},
+ * avoiding duplicated numerical effect definitions.</p>
+ *
+ * <p>When power-ups are disabled, only the Normal Coin
+ * is displayed, together with an explanatory message.</p>
+ *
+ * <p>This guide is informational and does not activate
+ * effects, modify scores or generate collectible coins.</p>
+ *
+ * @see CoinType
+ * @see PowerUpType
+ * @see GameplayBoardPane
  */
 public final class CoinGuideView extends VBox {
 
+    /** Minimum sidebar width required by the responsive layout. */
     public static final double MIN_WIDTH = 120.0;
 
+    /** Maximum preferred width of the coin guide. */
     public static final double MAX_WIDTH = 160.0;
 
+    /** Maximum displayed width and height of each coin icon. */
     private static final double ICON_SIZE = 18.0;
 
+    /**
+     * Creates a coin reference guide for the selected configuration.
+     *
+     * <p>Configures the guide's appearance and generates
+     * an entry for every supported coin type when
+     * power-ups are enabled.</p>
+     *
+     * <p>When power-ups are disabled, only the Normal Coin
+     * entry is generated and a message explains the
+     * configuration restriction.</p>
+     *
+     * <p>The guide does not accept mouse interaction
+     * or participate in focus traversal.</p>
+     *
+     * @param powerUpsEnabled whether special coins are enabled
+     */
     public CoinGuideView(boolean powerUpsEnabled) {
 
         setId("gameplay-coin-guide");
@@ -115,6 +152,22 @@ public final class CoinGuideView extends VBox {
     /**
      * Creates one coin reference entry using
      * the original image resource.
+     *
+     * <p>The image is loaded using the resource path
+     * defined by the coin type. Its original proportions
+     * are preserved within the configured icon dimensions.</p>
+     *
+     * <p>The title combines the user-facing coin name
+     * with its actual score value. The description
+     * explains the associated gameplay effect.</p>
+     *
+     * <p>Stable graphical component identifiers are
+     * generated from the coin type using locale-independent
+     * lowercase conversion.</p>
+     *
+     * @param coinType the coin type represented by the entry
+     * @return a horizontal container holding the coin icon
+     *         and its reference information
      */
     private HBox createCoinEntry(CoinType coinType) {
 
@@ -223,6 +276,13 @@ public final class CoinGuideView extends VBox {
 
     /**
      * Returns the user-facing name of a coin.
+     *
+     * <p>Maps internal enum constants to readable labels
+     * suitable for the compact gameplay reference.</p>
+     *
+     * @param coinType the coin type whose name is required
+     * @return the corresponding display name
+     * @throws NullPointerException if the coin type is null
      */
     private String coinName(CoinType coinType) {
 
@@ -247,6 +307,19 @@ public final class CoinGuideView extends VBox {
     /**
      * F14 - Reuse the existing power-up configuration
      * to avoid duplicating durations and modifiers.
+     *
+     * <p>Returns a compact explanation of the effect
+     * associated with the requested coin.</p>
+     *
+     * <p>Timed effect descriptions obtain their duration
+     * from the corresponding power-up definition.
+     * The Slow Motion percentage is derived from the
+     * configured movement-rate multiplier and rounded
+     * to the nearest whole percentage point.</p>
+     *
+     * @param coinType the coin type whose effect is described
+     * @return the user-facing effect description
+     * @throws NullPointerException if the coin type is null
      */
     private String coinDescription(
             CoinType coinType) {
@@ -299,6 +372,13 @@ public final class CoinGuideView extends VBox {
 
     /**
      * Formats a power-up's configured duration.
+     *
+     * <p>The full configured duration is converted into
+     * whole seconds and followed by the letter s.</p>
+     *
+     * @param type the power-up whose duration is required
+     * @return the formatted duration in seconds
+     * @throws NullPointerException if the power-up type is null
      */
     private String duration(PowerUpType type) {
 

@@ -11,25 +11,92 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * Provides the instructional content displayed on the
+ * How to Play screen.
+ *
+ * <p>Instructions are organised into keyboard controls,
+ * game modes, power-ups and general gameplay rules.
+ * The instructional content is maintained separately
+ * from the graphical components responsible for
+ * displaying it.</p>
+ *
+ * <p>Where applicable, instruction values are obtained
+ * from existing model definitions. These include
+ * Adventure level objectives, difficulty settings,
+ * coin scores and leaderboard limits.</p>
+ *
+ * <p>This class provides instructional information only.
+ * It does not enforce gameplay rules or modify the
+ * current game session.</p>
+ *
+ * @see InstructionTopic
+ * @see Entry
+ * @see CoinType
+ * @see Difficulty
+ * @see LevelRepository
+ */
 public final class GameInstructions {
 
+    /**
+     * Prevents instantiation of this utility class.
+     */
     private GameInstructions() {
     }
 
+    /**
+     * Represents an immutable instructional entry.
+     *
+     * <p>Each entry contains a title, explanatory
+     * description and an optional image resource path.
+     * Entries can be displayed as instructional cards
+     * independently of their underlying content.</p>
+     *
+     * @param title the heading of the instructional entry
+     * @param description the explanatory instructional text
+     * @param imagePath the associated image resource path,
+     *                  or null when no image is required
+     */
     public record Entry(
             String title,
             String description,
             String imagePath) {
 
+        /**
+         * Creates an instructional entry without
+         * an associated image.
+         *
+         * @param title the heading of the instructional entry
+         * @param description the explanatory instructional text
+         */
         public Entry(String title, String description) {
             this(title, description, null);
         }
     }
 
+    /**
+     * Returns the instructional topic displayed
+     * when the instructions screen is first opened.
+     *
+     * @return the keyboard controls topic
+     */
     public static InstructionTopic defaultTopic() {
         return InstructionTopic.CONTROLS;
     }
 
+    /**
+     * Returns the instructional entries associated
+     * with the requested topic.
+     *
+     * <p>The selected topic determines which group
+     * of instructions is generated. Returned lists
+     * are unmodifiable, preventing callers from
+     * altering the instructional collection.</p>
+     *
+     * @param topic the requested instructional category
+     * @return an unmodifiable list of instructional entries
+     * @throws NullPointerException if the topic is null
+     */
     public static List<Entry> getEntries(
             InstructionTopic topic) {
 
@@ -54,6 +121,16 @@ public final class GameInstructions {
     // Controls
     // =====================================================
 
+    /**
+     * Creates the keyboard control instructions.
+     *
+     * <p>Includes movement using arrow keys and WASD,
+     * buffered direction changes, pause and resume,
+     * restart, fullscreen controls and keyboard
+     * navigation of game outcome screens.</p>
+     *
+     * @return an unmodifiable list of keyboard instructions
+     */
     private static List<Entry> controls() {
 
         return List.of(
@@ -130,6 +207,21 @@ public final class GameInstructions {
     // Game modes
     // =====================================================
 
+    /**
+     * Creates instructions describing the available
+     * gameplay modes.
+     *
+     * <p>Adventure instructions explain level objectives,
+     * progression, unlocking and outcome navigation.
+     * Endless instructions explain survival, scoring,
+     * completion and difficulty selection.</p>
+     *
+     * <p>Adventure level entries and Endless difficulty
+     * entries are generated using their existing
+     * configuration definitions.</p>
+     *
+     * @return an unmodifiable list of game mode instructions
+     */
     private static List<Entry> gameModes() {
 
         List<Entry> entries = new ArrayList<>();
@@ -239,6 +331,20 @@ public final class GameInstructions {
     // F07 - Adventure level instructions
     // =====================================================
 
+    /**
+     * Generates instructional entries for all configured
+     * Adventure levels.
+     *
+     * <p>Level configurations are retrieved sequentially
+     * from {@link LevelRepository}, starting at level one
+     * and continuing until the final level is reached.</p>
+     *
+     * <p>This avoids maintaining a separate hardcoded list
+     * of level names and coin objectives in the
+     * instructional content.</p>
+     *
+     * @return an unmodifiable list of Adventure level instructions
+     */
     private static List<Entry> adventureLevelEntries() {
 
         List<Entry> entries = new ArrayList<>();
@@ -262,6 +368,18 @@ public final class GameInstructions {
         return List.copyOf(entries);
     }
 
+    /**
+     * Creates an instructional entry for a specific
+     * Adventure level.
+     *
+     * <p>The level number, name and configured coin
+     * target are obtained directly from the supplied
+     * level configuration.</p>
+     *
+     * @param level the Adventure level configuration
+     * @return an instructional entry describing the level
+     *         and its configured coin objective
+     */
     private static Entry adventureLevelEntry(
             LevelConfig level) {
 
@@ -283,6 +401,19 @@ public final class GameInstructions {
     // F05 - Endless difficulty instructions
     // =====================================================
 
+    /**
+     * Creates an instructional entry describing an
+     * Endless difficulty profile.
+     *
+     * <p>The base movement rate and default border
+     * behaviour are obtained from the existing
+     * {@link Difficulty} definition.</p>
+     *
+     * @param title the user-facing name of the difficulty
+     * @param difficulty the difficulty profile to describe
+     * @return an instructional entry containing the
+     *         movement rate and border behaviour
+     */
     private static Entry difficultyEntry(
             String title,
             Difficulty difficulty) {
@@ -305,6 +436,17 @@ public final class GameInstructions {
     // F06 - Power-up instructions
     // =====================================================
 
+    /**
+     * Creates instructional entries for every
+     * supported coin type.
+     *
+     * <p>Each {@link CoinType} value is mapped to
+     * an instructional entry using
+     * {@link #coinEntry(CoinType)}.</p>
+     *
+     * @return an unmodifiable list of coin instructions
+     *         in enum declaration order
+     */
     private static List<Entry> powerUps() {
 
         return Arrays.stream(CoinType.values())
@@ -312,6 +454,24 @@ public final class GameInstructions {
                 .toList();
     }
 
+    /**
+     * Creates an instructional entry describing
+     * a particular coin type.
+     *
+     * <p>The entry includes the coin's user-facing name,
+     * score value, gameplay effect and image resource.
+     * The score and image path are obtained directly
+     * from the supplied coin type.</p>
+     *
+     * <p>Effect descriptions explain the existing
+     * power-up behaviour, durations, replacement rules
+     * and relevant gameplay restrictions. The descriptions
+     * do not activate or enforce the effects themselves.</p>
+     *
+     * @param coinType the coin type to describe
+     * @return an instructional entry containing the coin's
+     *         name, score, description and image path
+     */
     private static Entry coinEntry(CoinType coinType) {
 
         String name = switch (coinType) {
@@ -400,6 +560,20 @@ public final class GameInstructions {
     // General gameplay rules
     // =====================================================
 
+    /**
+     * Creates the general gameplay rule instructions.
+     *
+     * <p>Includes coin collection, snake growth,
+     * collision behaviour, movement restrictions,
+     * game completion conditions, placement exhaustion
+     * and outcome navigation.</p>
+     *
+     * <p>Also explains power-up timing, interactions,
+     * Shield recovery, special coin availability and
+     * effect cleanup when a game session ends or restarts.</p>
+     *
+     * @return an unmodifiable list of general gameplay rules
+     */
     private static List<Entry> rules() {
 
         return List.of(
@@ -567,6 +741,24 @@ public final class GameInstructions {
     // F09 - Leaderboard and high score instructions
     // =====================================================
 
+    /**
+     * Extends the general gameplay rules with
+     * leaderboard and high score instructions.
+     *
+     * <p>Describes high score presentation, leaderboard
+     * categories, ranking criteria, player name
+     * requirements, score submission and local storage.</p>
+     *
+     * <p>Leaderboard capacity and maximum player name
+     * length are obtained from the existing model
+     * constants rather than duplicated in these
+     * instructions.</p>
+     *
+     * @return an unmodifiable list containing the general
+     *         rules and leaderboard instructions
+     * @see Leaderboard
+     * @see LeaderboardEntry
+     */
     private static List<Entry> rulesWithLeaderboard() {
 
         List<Entry> entries =
@@ -631,6 +823,28 @@ public final class GameInstructions {
     // F10 - Sound system instructions
     // =====================================================
 
+    /**
+     * Extends the gameplay and leaderboard rules with
+     * audio settings and saved-game instructions.
+     *
+     * <p>Audio instructions explain background music,
+     * sound effects, high score feedback, pause
+     * behaviour, volume adjustment and persistence
+     * of audio preferences.</p>
+     *
+     * <p>Saved-game instructions explain independent
+     * save slots, saving unfinished sessions, loading
+     * saved gameplay, restoring buffered movement
+     * and invalidating completed sessions.</p>
+     *
+     * <p>This method produces the complete instructional
+     * collection displayed under
+     * {@link InstructionTopic#RULES}.</p>
+     *
+     * @return an unmodifiable list containing general
+     *         gameplay rules, leaderboard instructions,
+     *         audio instructions and save/load instructions
+     */
     private static List<Entry> rulesWithAudio() {
 
         List<Entry> entries =
