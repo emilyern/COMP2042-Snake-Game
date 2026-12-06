@@ -1,0 +1,255 @@
+
+@startuml
+
+title Advanced Snake Game - High-Level Gameplay Systems
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 14
+
+hide members
+hide empty members
+hide circle
+
+skinparam class {
+    BackgroundColor white
+    BorderColor #334155
+    FontColor #1E293B
+    ArrowColor #475569
+}
+
+top to bottom direction
+
+' ==================================================
+' MOVEMENT AND INPUT SYSTEM
+' ==================================================
+
+package "Movement and Input System" #FFF3E0 {
+
+    class InputState
+    class DirectionInputBuffer
+    class DirectionValidator
+    enum Direction
+
+    InputState "1" *-- "1" DirectionInputBuffer
+
+    InputState --> "1" Direction : current
+    InputState --> "1" Direction : previous
+
+    DirectionInputBuffer --> "0..2" Direction : pending
+
+    DirectionInputBuffer ..> DirectionValidator
+    DirectionValidator ..> Direction
+}
+
+' ==================================================
+' BOARD AND COLLISION SYSTEM
+' ==================================================
+
+package "Board and Collision System" #E8F5E9 {
+
+    class Snake
+    class Board
+    class GridPoint <<record>>
+    class CollisionChecker
+    class Obstacle
+
+    Snake "1" *-- "1" Board
+    Snake --> "1" Obstacle
+
+    Snake --> "1" GridPoint : head
+    Snake --> "0..*" GridPoint : body
+
+    Snake ..> CollisionChecker : checks collisions
+
+    Board ..> GridPoint
+    CollisionChecker ..> GridPoint
+
+    Obstacle --> "0..*" GridPoint : positions
+}
+
+Snake ..> Direction : movement
+Obstacle ..> Snake
+
+' ==================================================
+' RANDOM PLACEMENT SYSTEM
+' ==================================================
+
+package "Random Placement System" #ECEFF1 {
+
+    interface RandomSource
+    class DefaultRandomSource
+    class PlacementFinder
+
+    RandomSource <|.. DefaultRandomSource
+
+    PlacementFinder ..> RandomSource
+}
+
+Obstacle --> "1" RandomSource
+Obstacle ..> PlacementFinder
+
+PlacementFinder ..> GridPoint
+
+' ==================================================
+' COIN SYSTEM
+' ==================================================
+
+package "Coin System" #E3F2FD {
+
+    class Coin
+
+    class GoldCoin
+    class RainbowCoin
+    class BlueCoin
+    class SilverCoin
+    class ShieldCoin
+    class SlowMotionCoin
+
+    class CoinFactory
+    enum CoinType
+
+    Coin <|-- GoldCoin
+    Coin <|-- RainbowCoin
+    Coin <|-- BlueCoin
+    Coin <|-- SilverCoin
+    Coin <|-- ShieldCoin
+    Coin <|-- SlowMotionCoin
+
+    Coin --> "1" CoinType : delegates effect
+
+    CoinFactory ..> Coin : creates
+    CoinFactory ..> CoinType : selects
+}
+
+Coin --> "1" GridPoint : position
+
+Coin ..> PlacementFinder : placement
+
+CoinFactory --> "1" RandomSource
+
+CoinFactory ..> Snake
+CoinFactory ..> Obstacle
+
+Snake ..> Coin : collection
+
+' ==================================================
+' TIMED POWER-UP SYSTEM
+' ==================================================
+
+package "Timed Power-Up System" #F3E5F5 {
+
+    interface PowerUpEffect <<Strategy>>
+    interface PowerUpContext
+
+    class TimedPowerUpContext
+    class PowerUpManager
+
+    class ActivePowerUp <<record>>
+    class PowerUpSnapshot <<record>>
+
+    enum PowerUpType
+
+    PowerUpEffect ..> PowerUpContext
+
+    PowerUpContext <|.. TimedPowerUpContext
+
+    TimedPowerUpContext "1" *-- "1" PowerUpManager
+
+    PowerUpManager --> "0..*" ActivePowerUp : manages
+
+    PowerUpManager ..> PowerUpSnapshot : creates
+    PowerUpManager ..> PowerUpType
+
+    ActivePowerUp --> "1" PowerUpType
+
+    PowerUpSnapshot --> "0..*" ActivePowerUp
+}
+
+CoinType --> "1" PowerUpEffect : assigned strategy
+
+Coin ..> PowerUpContext : applies effect
+
+' ==================================================
+' GAME MODE AND SCORING SYSTEM
+' ==================================================
+
+package "Game Mode and Scoring System" #FFF8E1 {
+
+    class Game
+    class GameConfig
+
+    interface GameModeRules <<Strategy>>
+
+    class AdventureModeRules
+    class EndlessModeRules
+    class GameModeRulesFactory
+
+    enum GameMode
+    enum Difficulty
+
+    class LevelConfig
+
+    Game --> "1" GameConfig
+
+    Game --> "1" GameModeRules : delegates completion
+
+    Game ..> GameModeRulesFactory
+
+    GameModeRules <|.. AdventureModeRules
+    GameModeRules <|.. EndlessModeRules
+
+    GameModeRulesFactory ..> GameModeRules
+    GameModeRulesFactory ..> AdventureModeRules : creates
+    GameModeRulesFactory ..> EndlessModeRules : creates
+
+    GameModeRulesFactory ..> GameConfig
+
+    GameConfig --> "1" GameMode
+    GameConfig --> "1" Difficulty
+    GameConfig --> "0..1" LevelConfig
+}
+
+' ==================================================
+' GAMEPLAY COORDINATION
+' ==================================================
+
+package "Gameplay Coordination" #E8EAF6 {
+
+    class GameController
+    class PowerUpLifecycle
+
+    GameController "1" *-- "1" PowerUpLifecycle
+
+    PowerUpLifecycle --> "1" TimedPowerUpContext
+}
+
+GameController --> "1" Game
+GameController --> "1" Snake
+GameController --> "1" Coin
+GameController --> "1" Obstacle
+
+GameController "1" *-- "1" InputState
+GameController "1" *-- "1" CoinFactory
+GameController "1" *-- "1" TimedPowerUpContext
+
+' ==================================================
+' LEGEND
+' ==================================================
+
+legend bottom
+    |= Colour |= Subsystem |
+    |<#FFF3E0> | Movement and input |
+    |<#E8F5E9> | Board and collision |
+    |<#ECEFF1> | Random placement |
+    |<#E3F2FD> | Coin system |
+    |<#F3E5F5> | Timed power-ups |
+    |<#FFF8E1> | Game mode and scoring |
+    |<#E8EAF6> | Gameplay coordination |
+endlegend
+
+@enduml

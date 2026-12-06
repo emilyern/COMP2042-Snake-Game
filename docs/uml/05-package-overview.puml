@@ -1,0 +1,189 @@
+
+@startuml
+
+title Advanced Snake Game - High-Level Package Architecture
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam defaultFontSize 14
+skinparam ArrowColor #475569
+
+top to bottom direction
+
+' ==================================================
+' APPLICATION LAYER
+' ==================================================
+
+package "app" as APP #E8EAF6 {
+}
+
+' ==================================================
+' CONTROLLER LAYER
+' ==================================================
+
+package "controller" as CTRL #FFF3E0 {
+}
+
+' ==================================================
+' PRESENTATION LAYER
+' ==================================================
+
+package "view" as VIEW #E3F2FD {
+}
+
+' ==================================================
+' MODEL LAYER
+' ==================================================
+
+package "Model Layer" #F1F8E9 {
+
+    package "model" as MODEL #E8F5E9 {
+    }
+
+    package "model.powerup" as POWERUP #E8F5E9 {
+    }
+
+    package "model.level" as LEVEL #E8F5E9 {
+    }
+
+    package "model.mode" as MODE #E8F5E9 {
+    }
+
+    package "model.save" as SAVE #E8F5E9 {
+    }
+
+    package "model.leaderboard" as LEADERBOARD #E8F5E9 {
+    }
+}
+
+' ==================================================
+' SUPPORTING PACKAGES
+' ==================================================
+
+package "event" as EVENT #F3E5F5 {
+}
+
+package "audio" as AUDIO #FFF8E1 {
+}
+
+package "persistence" as PERSISTENCE #FCE4EC {
+}
+
+package "util" as UTIL #ECEFF1 {
+}
+
+' ==================================================
+' APPLICATION DEPENDENCIES
+' ==================================================
+
+APP ..> AUDIO
+APP ..> PERSISTENCE
+APP ..> UTIL
+
+' ==================================================
+' CONTROLLER DEPENDENCIES
+' ==================================================
+
+CTRL ..> APP
+CTRL ..> VIEW
+CTRL ..> MODEL
+CTRL ..> EVENT
+CTRL ..> AUDIO
+
+CTRL ..> LEVEL
+CTRL ..> SAVE
+CTRL ..> LEADERBOARD
+CTRL ..> POWERUP
+
+' ==================================================
+' VIEW DEPENDENCIES
+' ==================================================
+
+VIEW ..> MODEL
+VIEW ..> CTRL
+VIEW ..> EVENT
+VIEW ..> AUDIO
+VIEW ..> UTIL
+
+' ==================================================
+' MODEL DEPENDENCIES
+' ==================================================
+
+MODEL ..> POWERUP
+MODEL ..> MODE
+MODEL ..> LEVEL
+MODEL ..> SAVE
+MODEL ..> LEADERBOARD
+MODEL ..> UTIL
+
+POWERUP ..> MODEL
+POWERUP ..> SAVE
+POWERUP ..> UTIL
+
+MODE ..> MODEL
+
+SAVE ..> MODEL
+SAVE ..> POWERUP
+
+LEADERBOARD ..> MODEL
+LEADERBOARD ..> LEVEL
+
+' ==================================================
+' EVENT AND AUDIO DEPENDENCIES
+' ==================================================
+
+EVENT ..> MODEL
+EVENT ..> POWERUP
+
+AUDIO ..> EVENT
+AUDIO ..> POWERUP
+AUDIO ..> PERSISTENCE
+
+' ==================================================
+' PERSISTENCE DEPENDENCIES
+' ==================================================
+
+SAVE ..> PERSISTENCE
+LEVEL ..> PERSISTENCE
+LEADERBOARD ..> PERSISTENCE
+
+PERSISTENCE ..> SAVE
+PERSISTENCE ..> LEADERBOARD
+PERSISTENCE ..> LEVEL
+PERSISTENCE ..> AUDIO
+
+' ==================================================
+' UTILITY DEPENDENCIES
+' ==================================================
+
+UTIL ..> MODEL
+
+' ==================================================
+' LEGEND
+' ==================================================
+
+legend bottom
+
+    |= Colour |= Architectural Responsibility |
+    |<#E8EAF6> | Application |
+    |<#FFF3E0> | Controller |
+    |<#E3F2FD> | View |
+    |<#E8F5E9> | Model |
+    |<#F3E5F5> | Event system |
+    |<#FFF8E1> | Audio system |
+    |<#FCE4EC> | Persistence |
+    |<#ECEFF1> | Utilities |
+
+    ----
+
+    Root package: com.comp2042
+    13 packages / 133 production Java files
+    Dashed arrows represent selected package dependencies.
+    Supplementary architectural overview.
+
+endlegend
+
+@enduml

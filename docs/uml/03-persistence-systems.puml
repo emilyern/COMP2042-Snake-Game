@@ -1,0 +1,236 @@
+
+@startuml
+
+title Advanced Snake Game - High-Level Persistence Systems
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 14
+
+hide members
+hide empty members
+hide circle
+
+skinparam class {
+    BackgroundColor white
+    BorderColor #334155
+    FontColor #1E293B
+    ArrowColor #475569
+}
+
+top to bottom direction
+
+' ==================================================
+' CONTROLLER LAYER
+' ==================================================
+
+package "Controller Layer" #FFF3E0 {
+
+    class MainMenuController
+    class GameController
+    class SaveGameController
+    class LeaderboardSession
+    class LeaderboardSubmission
+
+    GameController ..> SaveGameController : creates
+    GameController "1" *-- "1" LeaderboardSession
+    GameController ..> LeaderboardSubmission : creates
+}
+
+' ==================================================
+' VIEW LAYER
+' ==================================================
+
+package "View Layer" #E0F2F1 {
+
+    class SavedGameView
+    class LeaderboardView
+}
+
+MainMenuController ..> SavedGameView : creates
+MainMenuController ..> LeaderboardView : creates
+
+' ==================================================
+' SAVE AND LOAD SYSTEM
+' ==================================================
+
+package "Saved Game Model" #E8F5E9 {
+
+    class SaveGameService
+
+    class SavedGame <<record>>
+    class GameSnapshot <<record>>
+    class GameConfigurationSnapshot <<record>>
+    class SnakeSnapshot <<record>>
+    class CoinSnapshot <<record>>
+    class PowerUpSaveState <<record>>
+
+    SaveGameService ..> SavedGame : creates / loads
+    SaveGameService ..> GameSnapshot : saves
+
+    SavedGame --> "1" GameSnapshot
+
+    GameSnapshot --> "1" GameConfigurationSnapshot
+    GameSnapshot --> "1" SnakeSnapshot
+    GameSnapshot --> "1" CoinSnapshot
+    GameSnapshot --> "0..*" PowerUpSaveState
+}
+
+MainMenuController --> "1" SaveGameService
+
+GameController --> "0..1" SaveGameService
+GameController ..> GameSnapshot : captures
+
+SaveGameController --> "1" SaveGameService
+SaveGameController ..> GameSnapshot
+
+SavedGameView --> "1" SaveGameService
+SavedGameView ..> SavedGame : displays
+
+' ==================================================
+' LEADERBOARD SYSTEM
+' ==================================================
+
+package "Leaderboard Model" #E3F2FD {
+
+    class LeaderboardService
+    class Leaderboard
+
+    class CompletedScore <<record>>
+    class LeaderboardEntry <<record>>
+    class LeaderboardCategory <<record>>
+
+    class LeaderboardCategories
+
+    LeaderboardService ..> Leaderboard : loads / updates
+    LeaderboardService ..> CompletedScore
+    LeaderboardService ..> LeaderboardEntry
+
+    Leaderboard --> "0..*" LeaderboardCategory : categories
+    Leaderboard --> "0..*" LeaderboardEntry : ranked entries
+
+    CompletedScore --> "1" LeaderboardCategory
+    CompletedScore ..> LeaderboardEntry : converts to
+
+    LeaderboardCategories ..> LeaderboardCategory : provides
+}
+
+MainMenuController --> "1" LeaderboardService
+
+GameController --> "1" LeaderboardService
+
+LeaderboardSession --> "0..1" CompletedScore
+LeaderboardSession --> "0..1" LeaderboardCategory
+
+LeaderboardSubmission --> "1" CompletedScore
+LeaderboardSubmission --> "1" LeaderboardService
+
+LeaderboardView --> "1" LeaderboardService
+
+' ==================================================
+' ADVENTURE PROGRESSION SYSTEM
+' ==================================================
+
+package "Adventure Progression Model" #FFF8E1 {
+
+    class AdventureProgressService
+    class LevelProgression
+    class LevelRepository
+    class LevelConfig <<record>>
+
+    AdventureProgressService "1" *-- "1" LevelProgression
+
+    AdventureProgressService ..> LevelRepository
+    LevelProgression ..> LevelRepository
+
+    LevelRepository --> "5" LevelConfig : predefined levels
+}
+
+MainMenuController --> "1" AdventureProgressService
+MainMenuController --> "1" LevelProgression
+
+' ==================================================
+' REPOSITORY INTERFACES
+' ==================================================
+
+package "Persistence Abstractions" #F3E5F5 {
+
+    interface SaveGameRepository <<Repository>>
+
+    interface LeaderboardRepository <<Repository>>
+
+    interface AdventureProgressRepository <<Repository>>
+}
+
+SaveGameService --> "1" SaveGameRepository
+
+LeaderboardService --> "1" LeaderboardRepository
+
+AdventureProgressService --> "1" AdventureProgressRepository
+
+SaveGameRepository ..> SavedGame
+
+LeaderboardRepository ..> Leaderboard
+
+' ==================================================
+' FILE-BASED IMPLEMENTATIONS
+' ==================================================
+
+package "File-Based Persistence" #ECEFF1 {
+
+    class FileSaveGameRepository
+
+    class FileLeaderboardRepository
+
+    class FileAdventureProgressRepository
+
+    class SaveGameCodec
+
+    class CompletedSessionStore
+
+    FileSaveGameRepository "1" *-- "1" CompletedSessionStore
+
+    FileSaveGameRepository ..> SaveGameCodec : encodes / decodes
+}
+
+' ==================================================
+' INTERFACE REALISATION
+' ==================================================
+
+SaveGameRepository <|.. FileSaveGameRepository
+
+LeaderboardRepository <|.. FileLeaderboardRepository
+
+AdventureProgressRepository <|.. FileAdventureProgressRepository
+
+' ==================================================
+' PERSISTENCE DEPENDENCIES
+' ==================================================
+
+SaveGameCodec ..> SavedGame
+SaveGameCodec ..> GameSnapshot
+
+FileLeaderboardRepository ..> Leaderboard
+
+FileAdventureProgressRepository ..> LevelRepository : validates level
+
+' ==================================================
+' LEGEND
+' ==================================================
+
+legend bottom
+    |= Colour |= Responsibility |
+    |<#FFF3E0> | Controllers |
+    |<#E0F2F1> | Views |
+    |<#E8F5E9> | Saved game model |
+    |<#E3F2FD> | Leaderboard model |
+    |<#FFF8E1> | Adventure progression |
+    |<#F3E5F5> | Repository abstractions |
+    |<#ECEFF1> | File-based persistence |
+endlegend
+
+@enduml

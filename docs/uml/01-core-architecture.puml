@@ -1,0 +1,210 @@
+
+@startuml
+
+title Advanced Snake Game - High-Level Core Architecture
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 14
+
+hide members
+hide empty members
+hide circle
+
+skinparam class {
+    BackgroundColor white
+    BorderColor #334155
+    FontColor #1E293B
+    ArrowColor #475569
+}
+
+top to bottom direction
+
+' ==================================================
+' APPLICATION LAYER
+' ==================================================
+
+package "Application Layer" #E8EAF6 {
+
+    class Main
+    class ViewManager
+    class SceneNavigator
+}
+
+' ==================================================
+' CONTROLLER LAYER
+' ==================================================
+
+package "Controller Layer" #FFF3E0 {
+
+    class MainMenuController
+    class GameController
+    class GameLoop
+    class InputHandler
+    class InputState
+    class PlaybackControl
+}
+
+' ==================================================
+' MODEL LAYER
+' ==================================================
+
+package "Model Layer" #E8F5E9 {
+
+    class Game
+    class GameConfig
+    class Snake
+    class Board
+    class Obstacle
+    class Coin
+
+    class GameStateMachine
+    enum GameState
+
+    package "Game Mode Strategy" {
+
+        interface GameModeRules
+        class GameModeRulesFactory
+        class AdventureModeRules
+        class EndlessModeRules
+    }
+}
+
+' ==================================================
+' VIEW LAYER
+' ==================================================
+
+package "View Layer" #E3F2FD {
+
+    class GameView
+    class BoardRenderer
+    class HudView
+    class PowerUpHud
+    class PauseOverlay
+}
+
+' ==================================================
+' EVENT SYSTEM
+' ==================================================
+
+package "Event System" #F3E5F5 {
+
+    class GameEventPublisher
+    class GameEventDispatcher
+    interface GameEventListener
+    class GameEvent <<record>>
+}
+
+' ==================================================
+' APPLICATION RELATIONSHIPS
+' ==================================================
+
+Main --> "1" ViewManager : manages
+
+MainMenuController --> "1" ViewManager
+MainMenuController ..> SceneNavigator : creates
+MainMenuController ..> GameController : creates
+MainMenuController ..> GameView : creates
+MainMenuController ..> GameConfig : configures
+
+' ==================================================
+' CONTROLLER RELATIONSHIPS
+' ==================================================
+
+GameController --> "1" Game : manages
+GameController --> "1" Snake : controls
+GameController --> "1" Coin
+GameController --> "1" Obstacle
+GameController --> "1" GameView : updates
+
+GameController "1" *-- "1" GameLoop
+GameController "1" *-- "1" InputState
+GameController "1" *-- "1" InputHandler
+GameController "1" *-- "1" PlaybackControl
+
+GameController --> "0..1" PauseOverlay
+
+InputHandler --> "1" InputState
+InputHandler --> "1" PlaybackControl
+
+PlaybackControl "1" *-- "1" GameStateMachine
+
+GameStateMachine --> "1" GameState
+
+' ==================================================
+' MODEL RELATIONSHIPS
+' ==================================================
+
+Game --> "1" GameConfig
+
+Snake "1" *-- "1" Board
+Snake --> "1" Obstacle
+
+' ==================================================
+' STRATEGY PATTERN
+' ==================================================
+
+Game --> "1" GameModeRules : delegates rules
+
+Game ..> GameModeRulesFactory
+
+GameModeRulesFactory ..> GameModeRules : creates
+GameModeRulesFactory ..> AdventureModeRules
+GameModeRulesFactory ..> EndlessModeRules
+
+GameModeRules <|.. AdventureModeRules
+GameModeRules <|.. EndlessModeRules
+
+' ==================================================
+' VIEW RELATIONSHIPS
+' ==================================================
+
+GameView --> "1" Game : reads
+
+GameView "1" *-- "1" BoardRenderer
+GameView "1" *-- "0..1" HudView
+GameView "1" *-- "0..1" PowerUpHud
+
+BoardRenderer --> "1" Game
+
+BoardRenderer ..> Snake : renders
+BoardRenderer ..> Coin : renders
+BoardRenderer ..> Obstacle : renders
+
+' ==================================================
+' OBSERVER PATTERN
+' ==================================================
+
+GameController "1" *-- "1" GameEventPublisher
+GameController "1" *-- "1" GameEventDispatcher
+
+GameEventPublisher --> "1" GameEventDispatcher
+GameEventPublisher ..> GameEvent : creates
+
+GameEventDispatcher --> "0..*" GameEventListener : notifies
+GameEventDispatcher ..> GameEvent
+
+GameEventListener ..> GameEvent : receives
+
+GameController ..> GameEventListener : registers callbacks
+
+GameView ..> GameEvent : processes
+
+' ==================================================
+' LEGEND
+' ==================================================
+
+legend bottom
+    |= Colour |= Responsibility |
+    |<#E8EAF6> | Application |
+    |<#FFF3E0> | Controller |
+    |<#E8F5E9> | Model |
+    |<#E3F2FD> | View |
+    |<#F3E5F5> | Event system |
+endlegend
+
+@enduml

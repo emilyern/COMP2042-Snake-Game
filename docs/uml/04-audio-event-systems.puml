@@ -1,0 +1,210 @@
+
+@startuml
+
+title Advanced Snake Game - High-Level Audio and Event Systems
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 14
+
+hide members
+hide empty members
+hide circle
+
+skinparam class {
+    BackgroundColor white
+    BorderColor #334155
+    FontColor #1E293B
+    ArrowColor #475569
+}
+
+top to bottom direction
+
+' ==================================================
+' APPLICATION AND CONTROLLER INTEGRATION
+' ==================================================
+
+package "Application and Controller Integration" #FFF3E0 {
+
+    class Main
+    class MainMenuController
+    class GameController
+
+    MainMenuController ..> GameController : installs audio
+}
+
+' ==================================================
+' GAMEPLAY EVENT SYSTEM
+' ==================================================
+
+package "Gameplay Event System" #F3E5F5 {
+
+    class GameEventPublisher
+    class GameEventDispatcher
+
+    interface GameEventListener <<Observer>>
+
+    class GameEvent <<record>>
+    enum GameEventType
+
+    GameEventPublisher --> "1" GameEventDispatcher : publishes through
+
+    GameEventPublisher ..> GameEvent : creates
+
+    GameEventDispatcher --> "0..*" GameEventListener : notifies
+
+    GameEventDispatcher ..> GameEvent : dispatches
+    GameEventDispatcher --> "0..*" GameEventType : subscription keys
+
+    GameEventListener ..> GameEvent : receives
+
+    GameEvent --> "1" GameEventType
+}
+
+GameController "1" *-- "1" GameEventDispatcher
+
+GameController "1" *-- "1" GameEventPublisher
+
+GameController ..> GameEventListener : registers callbacks
+
+MainMenuController ..> GameEventListener : registers music callbacks
+
+' ==================================================
+' AUDIO LIFECYCLE AND MANAGEMENT
+' ==================================================
+
+package "Audio Lifecycle and Management" #E8F5E9 {
+
+    class ApplicationAudio
+
+    class AudioManager
+
+    class AudioEventListener
+
+    ApplicationAudio "1" *-- "1" AudioManager : owns
+
+    AudioEventListener --> "1" AudioManager : requests playback
+}
+
+Main --> "0..1" ApplicationAudio : shared audio
+
+MainMenuController --> "0..1" ApplicationAudio
+
+GameController "1" *-- "0..1" AudioEventListener
+
+GameController ..> AudioManager : installs
+
+ApplicationAudio ..> GameEventType : handles lifecycle
+
+' ==================================================
+' AUDIO CONFIGURATION
+' ==================================================
+
+package "Audio Configuration" #FFF8E1 {
+
+    class AudioSettings <<record>>
+
+    enum MusicTrack
+
+    enum SoundEffect
+}
+
+AudioManager --> "1" AudioSettings : current preferences
+
+AudioManager --> "0..1" MusicTrack : selected track
+
+AudioManager ..> SoundEffect : plays
+
+AudioEventListener ..> SoundEffect
+
+ApplicationAudio ..> AudioSettings
+
+' ==================================================
+' AUDIO PLAYBACK ABSTRACTION
+' ==================================================
+
+package "Audio Playback Implementation" #E3F2FD {
+
+    interface AudioService
+
+    class JavaFxAudioService
+
+    AudioService <|.. JavaFxAudioService
+}
+
+AudioManager --> "1" AudioService : delegates playback
+
+AudioService ..> MusicTrack
+
+AudioService ..> SoundEffect
+
+JavaFxAudioService --> "0..1" MusicTrack : current track
+
+JavaFxAudioService ..> SoundEffect : cached effects
+
+JavaFxAudioService ..> AudioSettings : volume limits
+
+Main ..> JavaFxAudioService : creates
+
+' ==================================================
+' AUDIO SETTINGS PERSISTENCE
+' ==================================================
+
+package "Audio Persistence" #ECEFF1 {
+
+    interface AudioSettingsRepository <<Repository>>
+
+    class FileAudioSettingsRepository
+
+    AudioSettingsRepository <|.. FileAudioSettingsRepository
+}
+
+ApplicationAudio --> "1" AudioSettingsRepository : injected repository
+
+AudioSettingsRepository ..> AudioSettings
+
+FileAudioSettingsRepository ..> AudioSettings
+
+Main ..> FileAudioSettingsRepository : creates
+
+' ==================================================
+' VIEW INTEGRATION
+' ==================================================
+
+package "View Integration" #E0F2F1 {
+
+    class AudioSettingsView
+
+    class GameView
+}
+
+MainMenuController ..> AudioSettingsView : creates
+
+AudioSettingsView --> "1" ApplicationAudio
+
+AudioSettingsView --> "1" AudioSettings : saved preferences
+
+GameController --> "1" GameView
+
+GameView ..> GameEvent : processes
+
+' ==================================================
+' LEGEND
+' ==================================================
+
+legend bottom
+    |= Colour |= Responsibility |
+    |<#FFF3E0> | Application and controllers |
+    |<#F3E5F5> | Observer and gameplay events |
+    |<#E8F5E9> | Audio lifecycle management |
+    |<#FFF8E1> | Audio configuration |
+    |<#E3F2FD> | Audio playback |
+    |<#ECEFF1> | Persistent audio preferences |
+    |<#E0F2F1> | View integration |
+endlegend
+
+@enduml
