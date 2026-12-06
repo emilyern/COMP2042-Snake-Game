@@ -1,13 +1,19 @@
+
 @startuml
 
-title Advanced Snake Game - Gameplay Systems
+title Advanced Snake Game - High-Level Gameplay Systems
 
 skinparam backgroundColor white
 skinparam shadowing false
-skinparam classAttributeIconSize 0
-skinparam roundCorner 8
+skinparam roundCorner 6
 skinparam linetype ortho
 skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 14
+
+hide members
+hide empty members
+hide circle
 
 skinparam class {
     BackgroundColor white
@@ -18,226 +24,94 @@ skinparam class {
 
 top to bottom direction
 
-' =====================================================
-' Movement and Input System
-' =====================================================
+' ==================================================
+' MOVEMENT AND INPUT SYSTEM
+' ==================================================
 
 package "Movement and Input System" #FFF3E0 {
 
-    class InputState {
-        - direction : Direction
-        - lastDirection : Direction
-        - buffer : DirectionInputBuffer
+    class InputState
+    class DirectionInputBuffer
+    class DirectionValidator
+    enum Direction
 
-        + getDirection() : Direction
-        + getLastDirection() : Direction
-        + tryChangeDirection(inputDirection : Direction) : boolean
-        + getPendingDirections() : List<Direction>
-        + clearKeyPressed() : void
-        + rejectPendingDirection() : void
-        + reset() : void
-    }
+    InputState "1" *-- "1" DirectionInputBuffer
 
-    class DirectionInputBuffer {
-        + {static} CAPACITY : int = 2
-        - pending : Deque<Direction>
+    InputState --> "1" Direction : current
+    InputState --> "1" Direction : previous
 
-        + offer(currentDirection : Direction, requestedDirection : Direction) : boolean
-        + poll() : Optional<Direction>
-        + snapshot() : List<Direction>
-        + size() : int
-        + isEmpty() : boolean
-        + clear() : void
-    }
-
-    class DirectionValidator {
-        + {static} isValid(currentDirection : Direction, inputDirection : Direction) : boolean
-    }
-
-    enum Direction {
-        UP
-        DOWN
-        LEFT
-        RIGHT
-        --
-        - dx : int
-        - dy : int
-        - rotation : int
-        --
-        + getDx() : int
-        + getDy() : int
-        + getRotation() : int
-        + opposite() : Direction
-    }
-
-    InputState *-- DirectionInputBuffer
-    InputState --> Direction
     DirectionInputBuffer --> "0..2" Direction : pending
+
     DirectionInputBuffer ..> DirectionValidator
     DirectionValidator ..> Direction
 }
 
-' =====================================================
-' Board and Collision System
-' =====================================================
+' ==================================================
+' BOARD AND COLLISION SYSTEM
+' ==================================================
 
 package "Board and Collision System" #E8F5E9 {
 
-    class Snake {
-        - head : GridPoint
-        - body : ArrayList<GridPoint>
-        - board : Board
-        - obstacle : Obstacle
-        - dead : boolean
-        - noBorder : boolean
-        - ignoreBorders : boolean
-        - headRotation : int
+    class Snake
+    class Board
+    class GridPoint <<record>>
+    class CollisionChecker
+    class Obstacle
 
-        + move(direction : Direction) : void
-        + move(direction : Direction, coinPosition : GridPoint) : boolean
-        + move(direction : Direction, coinPosition : GridPoint, collisionProtection : BooleanSupplier) : boolean
-        + canMove(direction : Direction, coinPosition : GridPoint) : boolean
-        + snapshotBody() : List<GridPoint>
-        + getHead() : GridPoint
-        + getBody() : ArrayList<GridPoint>
-        + getDead() : boolean
-        + hitSelf() : boolean
-        + ignoreBorders(enabled : boolean) : void
-    }
+    Snake "1" *-- "1" Board
+    Snake --> "1" Obstacle
 
-    class Board {
-        - width : int
-        - height : int
-
-        + getWidth() : int
-        + getHeight() : int
-        + isInside(position : GridPoint) : boolean
-        + isOutside(position : GridPoint) : boolean
-        + wrap(position : GridPoint) : GridPoint
-    }
-
-    class GridPoint <<record>> {
-        - x : int
-        - y : int
-
-        + x() : int
-        + y() : int
-        + translate(dx : int, dy : int) : GridPoint
-    }
-
-    class CollisionChecker {
-        + {static} hitsObstacle(position : GridPoint, obstacles : Collection<GridPoint>) : boolean
-        + {static} hitsSelf(position : GridPoint, body : List<GridPoint>, growing : boolean) : boolean
-    }
-
-    class Obstacle {
-        - {static} MAX_OBSTACLES : int = 50
-        - obstacles : ArrayList<GridPoint>
-        - width : int
-        - height : int
-        - randomSource : RandomSource
-
-        + generateObstacles(snake : Snake, coinPosition : GridPoint, amount : int) : void
-        + getObstacles() : ArrayList<GridPoint>
-        + reset() : void
-    }
-
-    Snake *-- Board
-    Snake --> Obstacle
     Snake --> "1" GridPoint : head
     Snake --> "0..*" GridPoint : body
+
     Snake ..> CollisionChecker : checks collisions
 
     Board ..> GridPoint
     CollisionChecker ..> GridPoint
-    Obstacle --> "0..50" GridPoint : positions
+
+    Obstacle --> "0..*" GridPoint : positions
 }
 
 Snake ..> Direction : movement
+Obstacle ..> Snake
 
-' =====================================================
-' Random Placement System
-' =====================================================
+' ==================================================
+' RANDOM PLACEMENT SYSTEM
+' ==================================================
 
 package "Random Placement System" #ECEFF1 {
 
-    interface RandomSource {
-        + nextInt(bound : int) : int
-    }
-
-    class DefaultRandomSource {
-        - random : Random
-
-        + nextInt(bound : int) : int
-    }
-
-    class PlacementFinder {
-        - {static} MAX_RANDOM_ATTEMPTS : int = 4
-
-        + {static} findAvailablePosition(width : int, height : int, occupied : Collection<GridPoint>, randomSource : RandomSource) : Optional<GridPoint>
-    }
+    interface RandomSource
+    class DefaultRandomSource
+    class PlacementFinder
 
     RandomSource <|.. DefaultRandomSource
+
     PlacementFinder ..> RandomSource
 }
 
-Obstacle --> RandomSource
+Obstacle --> "1" RandomSource
 Obstacle ..> PlacementFinder
+
 PlacementFinder ..> GridPoint
 
-' =====================================================
-' Coin Creation and Inheritance
-' =====================================================
+' ==================================================
+' COIN SYSTEM
+' ==================================================
 
 package "Coin System" #E3F2FD {
 
-    class Coin {
-        - pos : GridPoint
-        - type : CoinType
-        - image : Image
-
-        + getPos() : GridPoint
-        + getType() : CoinType
-        + getPoints() : int
-        + getImage() : Image
-        + applyEffect(context : PowerUpContext) : void
-    }
+    class Coin
 
     class GoldCoin
-
-    class RainbowCoin {
-        + getSpeedBonus() : double
-    }
-
+    class RainbowCoin
     class BlueCoin
     class SilverCoin
     class ShieldCoin
     class SlowMotionCoin
 
-    class CoinFactory {
-        - randomSource : RandomSource
-
-        + selectCoinType(powerUpEnabled : boolean, hasObstacles : boolean) : CoinType
-        + createCoin(width : int, height : int, snake : Snake, obstacle : Obstacle, powerUpEnabled : boolean) : Coin
-    }
-
-    enum CoinType {
-        NORMAL
-        GOLD
-        RAINBOW
-        BLUE
-        SILVER
-        SHIELD
-        SLOW_MOTION
-        --
-        - points : int
-        - imagePath : String
-        - effect : PowerUpEffect
-        --
-        + getPoints() : int
-        + getImagePath() : String
-        + applyEffect(context : PowerUpContext) : void
-    }
+    class CoinFactory
+    enum CoinType
 
     Coin <|-- GoldCoin
     Coin <|-- RainbowCoin
@@ -246,200 +120,126 @@ package "Coin System" #E3F2FD {
     Coin <|-- ShieldCoin
     Coin <|-- SlowMotionCoin
 
-    Coin --> CoinType : delegates effect
+    Coin --> "1" CoinType : delegates effect
+
     CoinFactory ..> Coin : creates
-    CoinFactory ..> CoinType : weighted selection
+    CoinFactory ..> CoinType : selects
 }
 
-Coin --> GridPoint : position
+Coin --> "1" GridPoint : position
+
 Coin ..> PlacementFinder : placement
-CoinFactory --> RandomSource
+
+CoinFactory --> "1" RandomSource
+
 CoinFactory ..> Snake
 CoinFactory ..> Obstacle
+
 Snake ..> Coin : collection
 
-' =====================================================
-' Power-Up Strategy and Lifecycle
-' =====================================================
+' ==================================================
+' TIMED POWER-UP SYSTEM
+' ==================================================
 
 package "Timed Power-Up System" #F3E5F5 {
 
-    interface PowerUpEffect <<Strategy>> {
-        + apply(context : PowerUpContext) : void
-    }
+    interface PowerUpEffect <<Strategy>>
+    interface PowerUpContext
 
-    interface PowerUpContext {
-        + addSpeedBonus(bonus : double) : void
-        + enableBorderWrapping() : void
-        + generateObstacles() : void
-        + enableShield() : void
-        + enableSlowMotion() : void
-    }
+    class TimedPowerUpContext
+    class PowerUpManager
 
-    class TimedPowerUpContext {
-        - manager : PowerUpManager
-        - rainbowSpeedBonus : double
+    class ActivePowerUp <<record>>
+    class PowerUpSnapshot <<record>>
 
-        + addSpeedBonus(bonus : double) : void
-        + enableBorderWrapping() : void
-        + generateObstacles() : void
-        + enableShield() : void
-        + enableSlowMotion() : void
-        + isShieldActive() : boolean
-        + consumeShield() : boolean
-        + advance(elapsed : Duration) : void
-        + clear() : void
-        + snapshot() : PowerUpSnapshot
-    }
-
-    class PowerUpManager {
-        - activeEffects : Map<PowerUpType, ActivePowerUp>
-
-        + activate(type : PowerUpType) : void
-        + advance(elapsed : Duration) : void
-        + isActive(type : PowerUpType) : boolean
-        + consumeShield() : boolean
-        + clear() : void
-        + snapshot() : PowerUpSnapshot
-    }
-
-    class ActivePowerUp <<record>> {
-        - type : PowerUpType
-        - remainingDuration : Duration
-
-        + {static} start(type : PowerUpType) : ActivePowerUp
-        + remainingSeconds() : double
-        + remainingFraction() : double
-    }
-
-    class PowerUpSnapshot <<record>> {
-        - effects : List<ActivePowerUp>
-
-        + isEmpty() : boolean
-        + find(type : PowerUpType) : Optional<ActivePowerUp>
-        + isActive(type : PowerUpType) : boolean
-    }
-
-    enum PowerUpType {
-        RAINBOW
-        GHOST
-        SHIELD
-        SLOW_MOTION
-        --
-        - displayName : String
-        - duration : Duration
-        - group : EffectGroup
-        --
-        + getDisplayName() : String
-        + getDuration() : Duration
-        + getGroup() : EffectGroup
-        + conflictsWith(other : PowerUpType) : boolean
-    }
+    enum PowerUpType
 
     PowerUpEffect ..> PowerUpContext
+
     PowerUpContext <|.. TimedPowerUpContext
 
-    TimedPowerUpContext *-- PowerUpManager
-    PowerUpManager --> "0..*" ActivePowerUp : active effects
+    TimedPowerUpContext "1" *-- "1" PowerUpManager
+
+    PowerUpManager --> "0..*" ActivePowerUp : manages
+
     PowerUpManager ..> PowerUpSnapshot : creates
     PowerUpManager ..> PowerUpType
-    ActivePowerUp --> PowerUpType
+
+    ActivePowerUp --> "1" PowerUpType
+
     PowerUpSnapshot --> "0..*" ActivePowerUp
 }
 
-CoinType --> PowerUpEffect : assigned strategy
-Coin ..> PowerUpContext
+CoinType --> "1" PowerUpEffect : assigned strategy
 
-note right of PowerUpManager
-    Repeated effects refresh duration.
-    Conflicting speed effects replace
-    one another.
-    Shield is consumed after protection.
-end note
+Coin ..> PowerUpContext : applies effect
 
-' =====================================================
-' Game Mode Strategy
-' =====================================================
+' ==================================================
+' GAME MODE AND SCORING SYSTEM
+' ==================================================
 
 package "Game Mode and Scoring System" #FFF8E1 {
 
-    class Game {
-        - config : GameConfig
-        - gameModeRules : GameModeRules
-        - collectedCoinCount : int
-        - requiredCoinCount : int
-        - totalScorePoints : int
+    class Game
+    class GameConfig
 
-        + gameWon() : boolean
-        + incScore() : void
-        + addPoints(points : int) : void
-        + getScorePoints() : int
-        + getCollectedCoinCount() : int
-        + getObjectiveTarget() : int
-        + getObjectiveProgress() : double
-        + resetScore() : void
-    }
+    interface GameModeRules <<Strategy>>
 
-    class GameConfig {
-        - width : int
-        - height : int
-        - powerUp : boolean
-        - difficulty : Difficulty
-        - gameMode : GameMode
-        - adventureCoinTarget : int
+    class AdventureModeRules
+    class EndlessModeRules
+    class GameModeRulesFactory
 
-        + getGameMode() : GameMode
-        + getMovementRate() : double
-        + getAdventureCoinTarget() : int
-        + isBorderWrapping() : boolean
-    }
+    enum GameMode
+    enum Difficulty
 
-    interface GameModeRules <<Strategy>> {
-        + isCompleted(collectedCoins : int, boardCapacity : int) : boolean
-    }
+    class LevelConfig
 
-    class AdventureModeRules {
-        - targetCoins : int
+    Game --> "1" GameConfig
 
-        + isCompleted(collectedCoins : int, boardCapacity : int) : boolean
-    }
+    Game --> "1" GameModeRules : delegates completion
 
-    class EndlessModeRules {
-        + isCompleted(collectedCoins : int, boardCapacity : int) : boolean
-    }
-
-    class GameModeRulesFactory {
-        + {static} create(config : GameConfig) : GameModeRules
-    }
-
-    enum GameMode {
-        ADVENTURE
-        ENDLESS
-    }
-
-    Game --> GameConfig
-    Game --> GameModeRules : delegates completion
     Game ..> GameModeRulesFactory
 
     GameModeRules <|.. AdventureModeRules
     GameModeRules <|.. EndlessModeRules
 
+    GameModeRulesFactory ..> GameModeRules
     GameModeRulesFactory ..> AdventureModeRules : creates
     GameModeRulesFactory ..> EndlessModeRules : creates
+
     GameModeRulesFactory ..> GameConfig
 
-    GameConfig --> GameMode
+    GameConfig --> "1" GameMode
+    GameConfig --> "1" Difficulty
+    GameConfig --> "0..1" LevelConfig
 }
 
-note bottom of AdventureModeRules
-    Completion requires reaching
-    the effective coin target.
-end note
+' ==================================================
+' GAMEPLAY COORDINATION
+' ==================================================
 
-note bottom of EndlessModeRules
-    Completion requires filling
-    the available board capacity.
-end note
+package "Gameplay Coordination" #E8EAF6 {
+
+    class GameController
+    class PowerUpLifecycle
+
+    GameController "1" *-- "1" PowerUpLifecycle
+
+    PowerUpLifecycle --> "1" TimedPowerUpContext
+}
+
+GameController --> "1" Game
+GameController --> "1" Snake
+GameController --> "1" Coin
+GameController --> "1" Obstacle
+
+GameController "1" *-- "1" InputState
+GameController "1" *-- "1" CoinFactory
+GameController "1" *-- "1" TimedPowerUpContext
+
+' ==================================================
+' LEGEND
+' ==================================================
 
 legend bottom
     |= Colour |= Subsystem |
@@ -449,6 +249,7 @@ legend bottom
     |<#E3F2FD> | Coin system |
     |<#F3E5F5> | Timed power-ups |
     |<#FFF8E1> | Game mode and scoring |
+    |<#E8EAF6> | Gameplay coordination |
 endlegend
 
 @enduml
