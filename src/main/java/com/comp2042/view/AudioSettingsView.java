@@ -1,26 +1,20 @@
-
 package com.comp2042.view;
 
 import com.comp2042.audio.ApplicationAudio;
 import com.comp2042.audio.AudioSettings;
-
 import com.comp2042.model.GameConfig;
-
 import com.comp2042.util.GameLogger;
 import com.comp2042.util.ResourceLoader;
 
 import javafx.beans.binding.Bindings;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
-
 import javafx.scene.input.KeyCode;
-
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -35,52 +29,92 @@ import java.util.logging.Logger;
 /**
  * F10 - User interface for persistent audio preferences.
  *
- * Changes are applied only after the player explicitly
- * saves the configuration.
+ * <p>Changes are applied only after the player explicitly
+ * saves the configuration.</p>
+ *
+ * <p>Provides independent controls for background music
+ * and sound effects, including enablement and volume.</p>
+ *
+ * <p>Maintains a reference to the last saved settings
+ * to distinguish pending changes from persisted preferences.
+ * Returning to the main menu discards unsaved edits.</p>
+ *
+ * <p>Audio playback and persistence are delegated to
+ * {@link ApplicationAudio}.</p>
+ *
+ * @see AudioSettings
+ * @see ApplicationAudio
  */
 public final class AudioSettingsView {
 
+    /** Logger used to report audio preference storage failures. */
     private static final Logger LOGGER =
             GameLogger.getLogger(AudioSettingsView.class);
 
+    /** Classpath location of the audio settings stylesheet. */
     private static final String STYLESHEET =
             "/css/audio-settings.css";
 
+    /** Initial settings scene width in pixels. */
     private static final double WIDTH = 760.0;
 
+    /** Initial settings scene height in pixels. */
     private static final double HEIGHT = 700.0;
 
+    /** Application-wide audio and preference coordinator. */
     private final ApplicationAudio applicationAudio;
 
+    /** Operation returning to the main menu. */
     private final Runnable backAction;
 
+    /** Checkbox controlling background music enablement. */
     private final CheckBox musicEnabled =
             new CheckBox("Enabled");
 
+    /** Checkbox controlling sound effect enablement. */
     private final CheckBox effectsEnabled =
             new CheckBox("Enabled");
 
+    /** Slider representing background music volume from zero to one. */
     private final Slider musicVolume =
             new Slider(0.0, 1.0, 0.5);
 
+    /** Slider representing sound effect volume from zero to one. */
     private final Slider effectsVolume =
             new Slider(0.0, 1.0, 0.7);
 
+    /** Label displaying the selected music volume percentage. */
     private final Label musicPercentage =
             new Label();
 
+    /** Label displaying the selected sound effect volume percentage. */
     private final Label effectsPercentage =
             new Label();
 
+    /** Label displaying save status and validation feedback. */
     private final Label statusLabel =
             new Label();
 
+    /** Most recently loaded or successfully saved audio preferences. */
     private AudioSettings savedSettings;
 
+    /** Suppresses change notifications during programmatic updates. */
     private boolean updatingControls;
 
+    /** Cached settings scene, created on first request. */
     private Scene scene;
 
+    /**
+     * Creates an audio settings interface.
+     *
+     * <p>Loads the current preferences from the application
+     * audio coordinator, configures the graphical controls
+     * and displays the saved values.</p>
+     *
+     * @param applicationAudio the application audio coordinator
+     * @param backAction the operation returning to the main menu
+     * @throws NullPointerException if either argument is null
+     */
     public AudioSettingsView(
             ApplicationAudio applicationAudio,
             Runnable backAction) {
@@ -108,30 +142,31 @@ public final class AudioSettingsView {
     // Scene construction
     // =====================================================
 
+    /**
+     * Creates the audio settings scene on first request.
+     *
+     * <p>Constructs the header, settings content and footer,
+     * attaches the shared stylesheet and registers Escape
+     * as a shortcut for returning to the main menu.</p>
+     *
+     * <p>Subsequent calls return the previously created scene.</p>
+     *
+     * @return the existing or newly created settings scene
+     */
     public Scene createScene() {
 
         if (scene != null) {
-
             return scene;
         }
 
-        BorderPane root =
-                new BorderPane();
+        BorderPane root = new BorderPane();
 
         root.setId("audio-settings-root");
-
-        root.getStyleClass().add(
-                "audio-settings-root"
-        );
-
-        root.setPadding(
-                new Insets(28, 40, 28, 40)
-        );
+        root.getStyleClass().add("audio-settings-root");
+        root.setPadding(new Insets(28, 40, 28, 40));
 
         root.setTop(createHeader());
-
         root.setCenter(createContent());
-
         root.setBottom(createFooter());
 
         BorderPane.setMargin(
@@ -144,12 +179,7 @@ public final class AudioSettingsView {
                 new Insets(16, 0, 0, 0)
         );
 
-        scene =
-                new Scene(
-                        root,
-                        WIDTH,
-                        HEIGHT
-                );
+        scene = new Scene(root, WIDTH, HEIGHT);
 
         scene.getStylesheets().add(
                 ResourceLoader.requireUrl(
@@ -162,7 +192,6 @@ public final class AudioSettingsView {
             if (event.getCode() == KeyCode.ESCAPE) {
 
                 event.consume();
-
                 returnToMenu();
             }
         });
@@ -174,30 +203,24 @@ public final class AudioSettingsView {
     // Header
     // =====================================================
 
+    /**
+     * Creates the settings screen heading and subtitle.
+     *
+     * @return the configured header container
+     */
     private VBox createHeader() {
 
-        Label title =
-                new Label("SETTINGS");
+        Label title = new Label("SETTINGS");
 
-        title.getStyleClass().add(
-                "settings-title"
+        title.getStyleClass().add("settings-title");
+
+        Label subtitle = new Label(
+                "Customise your gameplay experience"
         );
 
-        Label subtitle =
-                new Label(
-                        "Customise your gameplay experience"
-                );
+        subtitle.getStyleClass().add("settings-subtitle");
 
-        subtitle.getStyleClass().add(
-                "settings-subtitle"
-        );
-
-        VBox header =
-                new VBox(
-                        6,
-                        title,
-                        subtitle
-                );
+        VBox header = new VBox(6, title, subtitle);
 
         header.setAlignment(Pos.CENTER);
 
@@ -208,38 +231,42 @@ public final class AudioSettingsView {
     // Main settings content
     // =====================================================
 
+    /**
+     * Creates the primary settings content.
+     *
+     * <p>Includes separate music and sound effect cards,
+     * followed by informational game configuration details.</p>
+     *
+     * @return the settings content container
+     */
     private VBox createContent() {
 
-        VBox musicCard =
-                createAudioCard(
-                        "BACKGROUND MUSIC",
-                        "Menu and gameplay background music",
-                        musicEnabled,
-                        musicVolume,
-                        musicPercentage,
-                        "Music volume"
-                );
+        VBox musicCard = createAudioCard(
+                "BACKGROUND MUSIC",
+                "Menu and gameplay background music",
+                musicEnabled,
+                musicVolume,
+                musicPercentage,
+                "Music volume"
+        );
 
-        VBox effectsCard =
-                createAudioCard(
-                        "SOUND EFFECTS",
-                        "Coins, power-ups and game events",
-                        effectsEnabled,
-                        effectsVolume,
-                        effectsPercentage,
-                        "Sound effects volume"
-                );
+        VBox effectsCard = createAudioCard(
+                "SOUND EFFECTS",
+                "Coins, power-ups and game events",
+                effectsEnabled,
+                effectsVolume,
+                effectsPercentage,
+                "Sound effects volume"
+        );
 
-        VBox information =
-                createGameInformation();
+        VBox information = createGameInformation();
 
-        VBox content =
-                new VBox(
-                        16,
-                        musicCard,
-                        effectsCard,
-                        information
-                );
+        VBox content = new VBox(
+                16,
+                musicCard,
+                effectsCard,
+                information
+        );
 
         content.setAlignment(Pos.TOP_CENTER);
 
@@ -250,6 +277,23 @@ public final class AudioSettingsView {
     // Reusable audio settings card
     // =====================================================
 
+    /**
+     * Creates a reusable audio preference card.
+     *
+     * <p>Combines a heading, description, enablement checkbox,
+     * volume slider and volume percentage label.</p>
+     *
+     * <p>The supplied controls are reused rather than creating
+     * independent preference state for each card.</p>
+     *
+     * @param titleText the audio category heading
+     * @param descriptionText the description of the audio category
+     * @param enabled the checkbox controlling audio enablement
+     * @param volume the slider controlling volume
+     * @param percentage the label displaying the volume percentage
+     * @param volumeText the descriptive volume heading
+     * @return the configured audio preference card
+     */
     private VBox createAudioCard(
             String titleText,
             String descriptionText,
@@ -258,15 +302,11 @@ public final class AudioSettingsView {
             Label percentage,
             String volumeText) {
 
-        Label title =
-                new Label(titleText);
+        Label title = new Label(titleText);
 
-        title.getStyleClass().add(
-                "audio-card-title"
-        );
+        title.getStyleClass().add("audio-card-title");
 
-        Label description =
-                new Label(descriptionText);
+        Label description = new Label(descriptionText);
 
         description.getStyleClass().add(
                 "audio-card-description"
@@ -274,66 +314,39 @@ public final class AudioSettingsView {
 
         description.setWrapText(true);
 
-        VBox heading =
-                new VBox(
-                        4,
-                        title,
-                        description
-                );
+        VBox heading = new VBox(4, title, description);
 
-        HBox.setHgrow(
-                heading,
-                Priority.ALWAYS
-        );
+        HBox.setHgrow(heading, Priority.ALWAYS);
 
-        HBox top =
-                new HBox(
-                        12,
-                        heading,
-                        enabled
-                );
+        HBox top = new HBox(12, heading, enabled);
 
         top.setAlignment(Pos.CENTER_LEFT);
 
-        Label volumeLabel =
-                new Label(volumeText);
+        Label volumeLabel = new Label(volumeText);
 
-        volumeLabel.getStyleClass().add(
-                "volume-label"
-        );
+        volumeLabel.getStyleClass().add("volume-label");
 
-        Region spacer =
-                new Region();
+        Region spacer = new Region();
 
-        HBox.setHgrow(
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        HBox volumeHeading = new HBox(
+                8,
+                volumeLabel,
                 spacer,
-                Priority.ALWAYS
+                percentage
         );
 
-        HBox volumeHeading =
-                new HBox(
-                        8,
-                        volumeLabel,
-                        spacer,
-                        percentage
-                );
+        volumeHeading.setAlignment(Pos.CENTER_LEFT);
 
-        volumeHeading.setAlignment(
-                Pos.CENTER_LEFT
+        VBox card = new VBox(
+                10,
+                top,
+                volumeHeading,
+                volume
         );
 
-        VBox card =
-                new VBox(
-                        10,
-                        top,
-                        volumeHeading,
-                        volume
-                );
-
-        card.getStyleClass().add(
-                "audio-card"
-        );
-
+        card.getStyleClass().add("audio-card");
         card.setMaxWidth(Double.MAX_VALUE);
 
         return card;
@@ -343,29 +356,34 @@ public final class AudioSettingsView {
     // Existing game configuration information
     // =====================================================
 
+    /**
+     * Creates a read-only summary of the default game settings.
+     *
+     * <p>Obtains the default board dimensions and power-up
+     * availability from {@link GameConfig#defaults()}.
+     * Also explains how Adventure and Endless configurations
+     * are selected.</p>
+     *
+     * @return the game information container
+     */
     private VBox createGameInformation() {
 
-        GameConfig config =
-                GameConfig.defaults();
+        GameConfig config = GameConfig.defaults();
 
-        Label title =
-                new Label("GAME INFORMATION");
+        Label title = new Label("GAME INFORMATION");
 
-        title.getStyleClass().add(
-                "audio-card-title"
+        title.getStyleClass().add("audio-card-title");
+
+        Label configuration = new Label(
+                "Default board: "
+                        + config.getWidth()
+                        + " × "
+                        + config.getHeight()
+                        + "    |    Power-ups: "
+                        + (config.isPowerUp()
+                        ? "Enabled"
+                        : "Disabled")
         );
-
-        Label configuration =
-                new Label(
-                        "Default board: "
-                                + config.getWidth()
-                                + " × "
-                                + config.getHeight()
-                                + "    |    Power-ups: "
-                                + (config.isPowerUp()
-                                ? "Enabled"
-                                : "Disabled")
-                );
 
         configuration.getStyleClass().add(
                 "audio-card-description"
@@ -373,12 +391,11 @@ public final class AudioSettingsView {
 
         configuration.setWrapText(true);
 
-        Label modeInformation =
-                new Label(
-                        "Adventure uses level-specific settings. "
-                                + "Endless difficulty is selected "
-                                + "before gameplay."
-                );
+        Label modeInformation = new Label(
+                "Adventure uses level-specific settings. "
+                        + "Endless difficulty is selected "
+                        + "before gameplay."
+        );
 
         modeInformation.getStyleClass().add(
                 "audio-card-description"
@@ -386,13 +403,12 @@ public final class AudioSettingsView {
 
         modeInformation.setWrapText(true);
 
-        VBox information =
-                new VBox(
-                        6,
-                        title,
-                        configuration,
-                        modeInformation
-                );
+        VBox information = new VBox(
+                6,
+                title,
+                configuration,
+                modeInformation
+        );
 
         information.getStyleClass().add(
                 "settings-information"
@@ -405,6 +421,14 @@ public final class AudioSettingsView {
     // Footer actions
     // =====================================================
 
+    /**
+     * Creates the settings action buttons and feedback area.
+     *
+     * <p>Provides Restore Defaults, Save Settings and
+     * Back to Main Menu actions.</p>
+     *
+     * @return the configured footer container
+     */
     private VBox createFooter() {
 
         Button restoreButton =
@@ -422,12 +446,9 @@ public final class AudioSettingsView {
                 event -> restoreDefaults()
         );
 
-        Button saveButton =
-                new Button("Save Settings");
+        Button saveButton = new Button("Save Settings");
 
-        saveButton.setId(
-                "audio-save-button"
-        );
+        saveButton.setId("audio-save-button");
 
         saveButton.getStyleClass().add(
                 "settings-primary-button"
@@ -437,75 +458,47 @@ public final class AudioSettingsView {
                 event -> saveSettings()
         );
 
-        restoreButton.setMaxWidth(
-                Double.MAX_VALUE
-        );
+        restoreButton.setMaxWidth(Double.MAX_VALUE);
+        saveButton.setMaxWidth(Double.MAX_VALUE);
 
-        saveButton.setMaxWidth(
-                Double.MAX_VALUE
-        );
-
-        HBox.setHgrow(
-                restoreButton,
-                Priority.ALWAYS
-        );
-
-        HBox.setHgrow(
-                saveButton,
-                Priority.ALWAYS
-        );
+        HBox.setHgrow(restoreButton, Priority.ALWAYS);
+        HBox.setHgrow(saveButton, Priority.ALWAYS);
 
         restoreButton.setPrefWidth(300);
-
         saveButton.setPrefWidth(300);
 
-        HBox actions =
-                new HBox(
-                        12,
-                        restoreButton,
-                        saveButton
-                );
+        HBox actions = new HBox(
+                12,
+                restoreButton,
+                saveButton
+        );
 
         Button backButton =
                 new Button("← Back to Main Menu");
 
-        backButton.setId(
-                "audio-back-button"
-        );
+        backButton.setId("audio-back-button");
 
         backButton.getStyleClass().add(
                 "settings-secondary-button"
         );
 
-        backButton.setMaxWidth(
-                Double.MAX_VALUE
-        );
+        backButton.setMaxWidth(Double.MAX_VALUE);
 
         backButton.setOnAction(
                 event -> returnToMenu()
         );
 
-        statusLabel.setId(
-                "audio-settings-status"
-        );
-
+        statusLabel.setId("audio-settings-status");
         statusLabel.setWrapText(true);
+        statusLabel.setMaxWidth(Double.MAX_VALUE);
+        statusLabel.setAlignment(Pos.CENTER);
 
-        statusLabel.setMaxWidth(
-                Double.MAX_VALUE
+        VBox footer = new VBox(
+                10,
+                actions,
+                statusLabel,
+                backButton
         );
-
-        statusLabel.setAlignment(
-                Pos.CENTER
-        );
-
-        VBox footer =
-                new VBox(
-                        10,
-                        actions,
-                        statusLabel,
-                        backButton
-                );
 
         footer.setAlignment(Pos.CENTER);
 
@@ -516,15 +509,21 @@ public final class AudioSettingsView {
     // Control configuration
     // =====================================================
 
+    /**
+     * Configures audio controls, property bindings and listeners.
+     *
+     * <p>Volume labels are bound to their corresponding
+     * slider values. Each slider is disabled while its
+     * associated audio category is disabled, without
+     * discarding the selected volume.</p>
+     *
+     * <p>Change listeners update the unsaved-change
+     * status whenever the player edits a preference.</p>
+     */
     private void configureControls() {
 
-        musicEnabled.setId(
-                "music-enabled"
-        );
-
-        effectsEnabled.setId(
-                "sound-effects-enabled"
-        );
+        musicEnabled.setId("music-enabled");
+        effectsEnabled.setId("sound-effects-enabled");
 
         musicEnabled.setAccessibleText(
                 "Enable background music"
@@ -611,26 +610,33 @@ public final class AudioSettingsView {
         );
     }
 
+    /**
+     * Applies shared configuration to a volume slider.
+     *
+     * @param slider the slider to configure
+     * @param id the graphical component identifier
+     * @param accessibleText the accessible description of the control
+     */
     private static void configureSlider(
             Slider slider,
             String id,
             String accessibleText) {
 
         slider.setId(id);
-
         slider.setAccessibleText(accessibleText);
-
         slider.setBlockIncrement(0.05);
-
         slider.setMajorTickUnit(0.25);
-
         slider.setSnapToTicks(false);
-
         slider.setMaxWidth(Double.MAX_VALUE);
     }
 
-    private static String formatPercentage(
-            double volume) {
+    /**
+     * Formats a normalised volume as a whole percentage.
+     *
+     * @param volume the volume expressed on a zero-to-one scale
+     * @return the rounded percentage followed by a percent sign
+     */
+    private static String formatPercentage(double volume) {
 
         return Math.round(volume * 100) + "%";
     }
@@ -639,22 +645,33 @@ public final class AudioSettingsView {
     // Settings management
     // =====================================================
 
+    /**
+     * Captures the currently selected graphical preferences.
+     *
+     * <p>Creates a settings value without applying or persisting it.</p>
+     *
+     * @return the settings represented by the current controls
+     */
     private AudioSettings readControls() {
 
         return new AudioSettings(
-
                 musicEnabled.isSelected(),
-
                 effectsEnabled.isSelected(),
-
                 musicVolume.getValue(),
-
                 effectsVolume.getValue()
         );
     }
 
-    private void displaySettings(
-            AudioSettings settings) {
+    /**
+     * Updates graphical controls using the supplied preferences.
+     *
+     * <p>Change notifications are suppressed while the controls
+     * are being updated. The suppression flag is cleared even
+     * if a graphical update fails.</p>
+     *
+     * @param settings the preferences to display
+     */
+    private void displaySettings(AudioSettings settings) {
 
         updatingControls = true;
 
@@ -682,10 +699,15 @@ public final class AudioSettingsView {
         }
     }
 
+    /**
+     * Updates the status according to whether edits remain unsaved.
+     *
+     * <p>Compares the current control values with the last
+     * saved settings. Programmatic control updates are ignored.</p>
+     */
     private void markChanged() {
 
         if (updatingControls) {
-
             return;
         }
 
@@ -709,11 +731,15 @@ public final class AudioSettingsView {
     // Restore default preferences
     // =====================================================
 
+    /**
+     * Displays the default audio preferences for editing.
+     *
+     * <p>Does not persist or apply the defaults until the
+     * player explicitly saves the settings.</p>
+     */
     private void restoreDefaults() {
 
-        displaySettings(
-                AudioSettings.defaults()
-        );
+        displaySettings(AudioSettings.defaults());
 
         setStatus(
                 "Defaults restored. Select Save Settings to apply.",
@@ -725,10 +751,19 @@ public final class AudioSettingsView {
     // Save preferences
     // =====================================================
 
+    /**
+     * Saves the current audio preferences.
+     *
+     * <p>Delegates persistence and application to the audio
+     * coordinator. The local saved-settings reference is
+     * replaced only after the operation returns successfully.</p>
+     *
+     * <p>Input/output and security failures are logged
+     * and reported through the status label.</p>
+     */
     private void saveSettings() {
 
-        AudioSettings updated =
-                readControls();
+        AudioSettings updated = readControls();
 
         try {
 
@@ -762,13 +797,17 @@ public final class AudioSettingsView {
     // Navigation
     // =====================================================
 
+    /**
+     * Discards unsaved edits and returns to the main menu.
+     *
+     * <p>Restores the graphical controls to the last saved
+     * preferences before executing the navigation callback.</p>
+     */
     private void returnToMenu() {
 
         // Discard unsaved changes.
 
-        displaySettings(
-                savedSettings
-        );
+        displaySettings(savedSettings);
 
         setStatus(
                 "Audio preferences are saved locally.",
@@ -782,6 +821,12 @@ public final class AudioSettingsView {
     // Status presentation
     // =====================================================
 
+    /**
+     * Displays feedback using the appropriate status styling.
+     *
+     * @param message the feedback message to display
+     * @param error whether the message represents an error
+     */
     private void setStatus(
             String message,
             boolean error) {

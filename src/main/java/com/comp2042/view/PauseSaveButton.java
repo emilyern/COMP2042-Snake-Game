@@ -17,15 +17,33 @@ import java.util.logging.Logger;
 /**
  * F11 - Save Game action for the pause menu.
  *
- * Saving and confirmation do not resume gameplay.
+ * <p>Saving and confirmation do not resume gameplay.</p>
+ *
+ * <p>Creates a graphical Save Game button and coordinates
+ * overwrite confirmation and save-result feedback.</p>
+ *
+ * <p>The actual save operation is delegated to
+ * {@link SaveGameController}, keeping persistence and
+ * gameplay eligibility rules outside the graphical view.</p>
+ *
+ * <p>Dialogs are modal to the owning gameplay window.
+ * The save button is temporarily disabled while its
+ * action is being processed.</p>
+ *
+ * @see PauseOverlay
+ * @see SaveGameController
  */
 public final class PauseSaveButton {
 
+    /** Logger used to record saved-game operation failures. */
     private static final Logger LOGGER =
             Logger.getLogger(
                     PauseSaveButton.class.getName()
             );
 
+    /**
+     * Prevents instantiation of this utility class.
+     */
     private PauseSaveButton() {
     }
 
@@ -33,6 +51,24 @@ public final class PauseSaveButton {
     // Create Save Game button
     // =====================================================
 
+    /**
+     * Creates a Save Game button for the pause menu.
+     *
+     * <p>The button includes accessible descriptive text
+     * and delegates save operations to the supplied controller.</p>
+     *
+     * <p>While a save action is being processed, the button
+     * is disabled to prevent repeated activation through
+     * the same graphical control.</p>
+     *
+     * <p>A finally block restores the button's enabled state,
+     * including when the operation fails.</p>
+     *
+     * @param owner the gameplay window owning feedback dialogs
+     * @param controller the controller coordinating save operations
+     * @return the configured Save Game button
+     * @throws NullPointerException if either argument is null
+     */
     public static Button create(
             Window owner,
             SaveGameController controller) {
@@ -75,6 +111,26 @@ public final class PauseSaveButton {
     // Save action
     // =====================================================
 
+    /**
+     * Executes the save action and presents its outcome.
+     *
+     * <p>Overwrite confirmation is supplied to the controller
+     * as a callback and is requested only when required by
+     * the save operation.</p>
+     *
+     * <p>A successful save displays an information dialog.
+     * Cancellation leaves the existing save unchanged.
+     * Ineligible gameplay produces a warning dialog.</p>
+     *
+     * <p>Input/output, security, argument validation and
+     * lifecycle failures are logged and reported through
+     * an error dialog.</p>
+     *
+     * <p>This method does not issue a gameplay resume request.</p>
+     *
+     * @param owner the gameplay window owning the dialogs
+     * @param controller the controller performing the save operation
+     */
     private static void saveGame(
             Window owner,
             SaveGameController controller) {
@@ -141,6 +197,20 @@ public final class PauseSaveButton {
     // Overwrite confirmation
     // =====================================================
 
+    /**
+     * Requests permission to replace an existing saved game.
+     *
+     * <p>Displays a confirmation dialog explaining that
+     * the previous saved progress for the current mode
+     * will be replaced.</p>
+     *
+     * <p>Only an explicit Yes response authorises replacement.
+     * Cancelling or closing the dialog declines the operation.</p>
+     *
+     * @param owner the gameplay window owning the dialog
+     * @return {@code true} if replacement is explicitly confirmed;
+     *         otherwise {@code false}
+     */
     private static boolean confirmOverwrite(
             Window owner) {
 
@@ -168,6 +238,17 @@ public final class PauseSaveButton {
     // Feedback dialogs
     // =====================================================
 
+    /**
+     * Displays a save-related feedback dialog.
+     *
+     * <p>Waits for the dialog to be dismissed before returning.</p>
+     *
+     * @param owner the window owning the dialog
+     * @param type the category of feedback
+     * @param title the dialog window title
+     * @param header the primary message heading
+     * @param content the detailed explanatory message
+     */
     private static void showMessage(
             Window owner,
             Alert.AlertType type,
@@ -184,6 +265,22 @@ public final class PauseSaveButton {
         ).showAndWait();
     }
 
+    /**
+     * Creates a consistently configured save-related dialog.
+     *
+     * <p>Assigns the owner, window modality, title,
+     * header, content and preferred dialog width.</p>
+     *
+     * <p>The dialog is constructed but not displayed
+     * by this method.</p>
+     *
+     * @param owner the window owning the dialog
+     * @param type the JavaFX alert type
+     * @param title the dialog window title
+     * @param header the primary message heading
+     * @param content the detailed explanatory message
+     * @return the configured alert
+     */
     private static Alert createAlert(
             Window owner,
             Alert.AlertType type,

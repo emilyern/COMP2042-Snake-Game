@@ -40,6 +40,7 @@ import com.comp2042.view.AudioSettingsView;
 import com.comp2042.view.GameView;
 import com.comp2042.view.HighScoreHud;
 import com.comp2042.view.LeaderboardView;
+import com.comp2042.view.SavedGameView;
 
 import javafx.application.Platform;
 import javafx.fxml.FXML;
@@ -55,7 +56,6 @@ import com.comp2042.model.BoardStateRestorer;
 import com.comp2042.model.save.SavedGame;
 import com.comp2042.model.save.SaveGameService;
 import com.comp2042.persistence.FileSaveGameRepository;
-import com.comp2042.view.SavedGameView;
 
 import java.io.IOException;
 import java.time.Clock;
