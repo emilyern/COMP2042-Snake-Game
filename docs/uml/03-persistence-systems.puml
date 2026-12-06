@@ -1,13 +1,19 @@
+
 @startuml
 
-title Advanced Snake Game - Persistence Systems
+title Advanced Snake Game - High-Level Persistence Systems
 
 skinparam backgroundColor white
 skinparam shadowing false
-skinparam classAttributeIconSize 0
-skinparam roundCorner 8
+skinparam roundCorner 6
 skinparam linetype ortho
 skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 14
+
+hide members
+hide empty members
+hide circle
 
 skinparam class {
     BackgroundColor white
@@ -18,123 +24,53 @@ skinparam class {
 
 top to bottom direction
 
-' =====================================================
-' Save and Load Controller
-' =====================================================
+' ==================================================
+' CONTROLLER LAYER
+' ==================================================
 
-package "Save Game Controller" #FFF3E0 {
+package "Controller Layer" #FFF3E0 {
 
-    class SaveGameController {
-        - service : SaveGameService
-        - canSave : BooleanSupplier
-        - snapshotSupplier : Supplier<GameSnapshot>
-        - sessionIdSupplier : Supplier<UUID>
+    class MainMenuController
+    class GameController
+    class SaveGameController
+    class LeaderboardSession
+    class LeaderboardSubmission
 
-        + canSave() : boolean
-        + saveCurrentGame(confirmOverwrite : BooleanSupplier) : Result
-    }
+    GameController ..> SaveGameController : creates
+    GameController "1" *-- "1" LeaderboardSession
+    GameController ..> LeaderboardSubmission : creates
 }
 
-' =====================================================
-' Save and Load Service
-' =====================================================
+' ==================================================
+' VIEW LAYER
+' ==================================================
+
+package "View Layer" #E0F2F1 {
+
+    class SavedGameView
+    class LeaderboardView
+}
+
+MainMenuController ..> SavedGameView : creates
+MainMenuController ..> LeaderboardView : creates
+
+' ==================================================
+' SAVE AND LOAD SYSTEM
+' ==================================================
 
 package "Saved Game Model" #E8F5E9 {
 
-    class SaveGameService {
-        - repository : SaveGameRepository
-        - clock : Clock
+    class SaveGameService
 
-        + save(sessionId : UUID, snapshot : GameSnapshot, overwriteConfirmed : boolean) : SaveResult
-        + load(mode : GameMode) : Optional<SavedGame>
-        + hasSave(mode : GameMode) : boolean
-        + hasValidSave(mode : GameMode) : boolean
-        + delete(mode : GameMode) : boolean
-        + isCompleted(sessionId : UUID) : boolean
-        + completeSession(mode : GameMode, sessionId : UUID) : boolean
-        - removeMatchingSave(mode : GameMode, sessionId : UUID) : void
-    }
-
-    enum SaveResult {
-        SAVED
-        OVERWRITE_REQUIRED
-    }
-
-    class SavedGame <<record>> {
-        - sessionId : UUID
-        - savedAt : Instant
-        - snapshot : GameSnapshot
-
-        + mode() : GameMode
-        + score() : int
-        + coinsCollected() : int
-        + levelNumber() : int
-        + difficulty() : Optional<Difficulty>
-        + withSnapshot(updatedSnapshot : GameSnapshot, updatedSaveTime : Instant) : SavedGame
-    }
-
-    class GameSnapshot <<record>> {
-        - configuration : GameConfigurationSnapshot
-        - snake : SnakeSnapshot
-        - coin : CoinSnapshot
-        - obstacles : List<GridPoint>
-        - score : int
-        - coinsCollected : int
-        - coinTarget : int
-        - movementRate : double
-        - activePowerUps : List<PowerUpSaveState>
-        - shieldRecoveryNanos : long
-
-        + remainingCoins() : int
-        + objectiveProgress() : double
-        + snakeLength() : int
-        + hasActivePowerUp(type : PowerUpType) : boolean
-        + isShieldRecovering() : boolean
-        + isBorderWrappingEnabled() : boolean
-    }
-
-    class GameConfigurationSnapshot <<record>> {
-        - mode : GameMode
-        - width : int
-        - height : int
-        - powerUpsEnabled : boolean
-        - noBorder : boolean
-        - baseMovementRate : double
-        - difficulty : Difficulty
-        - levelNumber : int
-
-        + boardCapacity() : int
-        + isAdventure() : boolean
-        + isEndless() : boolean
-    }
-
-    class SnakeSnapshot <<record>> {
-        - body : List<GridPoint>
-        - direction : Direction
-        - lastDirection : Direction
-        - keyPressed : boolean
-        - secondPendingDirection : Direction
-
-        + head() : GridPoint
-        + tail() : GridPoint
-        + length() : int
-    }
-
-    class CoinSnapshot <<record>> {
-        - position : GridPoint
-        - type : CoinType
-    }
-
-    class PowerUpSaveState <<record>> {
-        - type : PowerUpType
-        - remainingNanos : long
-
-        + remainingSeconds() : double
-    }
+    class SavedGame <<record>>
+    class GameSnapshot <<record>>
+    class GameConfigurationSnapshot <<record>>
+    class SnakeSnapshot <<record>>
+    class CoinSnapshot <<record>>
+    class PowerUpSaveState <<record>>
 
     SaveGameService ..> SavedGame : creates / loads
     SaveGameService ..> GameSnapshot : saves
-    SaveGameService +-- SaveResult : nested enum
 
     SavedGame --> "1" GameSnapshot
 
@@ -144,102 +80,31 @@ package "Saved Game Model" #E8F5E9 {
     GameSnapshot --> "0..*" PowerUpSaveState
 }
 
-SaveGameController --> SaveGameService
+MainMenuController --> "1" SaveGameService
+
+GameController --> "0..1" SaveGameService
+GameController ..> GameSnapshot : captures
+
+SaveGameController --> "1" SaveGameService
 SaveGameController ..> GameSnapshot
 
-' =====================================================
-' Leaderboard Controller
-' =====================================================
+SavedGameView --> "1" SaveGameService
+SavedGameView ..> SavedGame : displays
 
-package "Leaderboard Session Management" #FFF3E0 {
-
-    class LeaderboardSession {
-        - game : Game
-        - clock : Clock
-        - category : Optional<LeaderboardCategory>
-        - completed : boolean
-        - completedScore : CompletedScore
-
-        + getCategory() : Optional<LeaderboardCategory>
-        + finish() : Optional<CompletedScore>
-        + getCompletedScore() : Optional<CompletedScore>
-        + isCompleted() : boolean
-        + reset() : void
-    }
-
-    class LeaderboardSubmission {
-        - result : CompletedScore
-        - service : LeaderboardService
-        - submitted : boolean
-
-        + getResult() : CompletedScore
-        + qualifies() : boolean
-        + submit(playerName : String) : boolean
-        + isSubmitted() : boolean
-    }
-}
-
-' =====================================================
-' Leaderboard Model and Service
-' =====================================================
+' ==================================================
+' LEADERBOARD SYSTEM
+' ==================================================
 
 package "Leaderboard Model" #E3F2FD {
 
-    class LeaderboardService {
-        - repository : LeaderboardRepository
+    class LeaderboardService
+    class Leaderboard
 
-        + getHighScore(category : LeaderboardCategory) : int
-        + getEntries(category : LeaderboardCategory) : List<LeaderboardEntry>
-        + qualifies(result : CompletedScore) : boolean
-        + submit(result : CompletedScore, playerName : String) : boolean
-    }
+    class CompletedScore <<record>>
+    class LeaderboardEntry <<record>>
+    class LeaderboardCategory <<record>>
 
-    class Leaderboard {
-        + {static} MAX_ENTRIES : int = 10
-        - rankings : Map<LeaderboardCategory, List<LeaderboardEntry>>
-
-        + qualifies(category : LeaderboardCategory, entry : LeaderboardEntry) : boolean
-        + recordScore(category : LeaderboardCategory, entry : LeaderboardEntry) : boolean
-        + getEntries(category : LeaderboardCategory) : List<LeaderboardEntry>
-        + getHighScore(category : LeaderboardCategory) : int
-        + getEntryCount(category : LeaderboardCategory) : int
-        + isEmpty(category : LeaderboardCategory) : boolean
-        + snapshot() : Map<LeaderboardCategory, List<LeaderboardEntry>>
-        + clear(category : LeaderboardCategory) : void
-        + clearAll() : void
-    }
-
-    class CompletedScore <<record>> {
-        - category : LeaderboardCategory
-        - score : int
-        - coinsCollected : int
-        - achievedAt : Instant
-
-        + toEntry(playerName : String) : LeaderboardEntry
-    }
-
-    class LeaderboardEntry <<record>> {
-        + {static} MAX_NAME_LENGTH : int = 24
-        - playerName : String
-        - score : int
-        - coinsCollected : int
-        - achievedAt : Instant
-    }
-
-    class LeaderboardCategory <<record>> {
-        - mode : GameMode
-        - difficulty : Difficulty
-        - levelNumber : int
-
-        + {static} adventure(levelNumber : int) : LeaderboardCategory
-        + {static} endless(difficulty : Difficulty) : LeaderboardCategory
-        + getDisplayName() : String
-    }
-
-    class LeaderboardCategories {
-        + {static} all() : List<LeaderboardCategory>
-        + {static} defaultCategory() : LeaderboardCategory
-    }
+    class LeaderboardCategories
 
     LeaderboardService ..> Leaderboard : loads / updates
     LeaderboardService ..> CompletedScore
@@ -254,206 +119,117 @@ package "Leaderboard Model" #E3F2FD {
     LeaderboardCategories ..> LeaderboardCategory : provides
 }
 
+MainMenuController --> "1" LeaderboardService
+
+GameController --> "1" LeaderboardService
+
 LeaderboardSession --> "0..1" CompletedScore
 LeaderboardSession --> "0..1" LeaderboardCategory
 
-LeaderboardSubmission --> CompletedScore
-LeaderboardSubmission --> LeaderboardService
+LeaderboardSubmission --> "1" CompletedScore
+LeaderboardSubmission --> "1" LeaderboardService
 
-note right of Leaderboard
-    Maximum 10 entries per category.
+LeaderboardView --> "1" LeaderboardService
 
-    Ranking order:
-    1. Highest score
-    2. Most collected coins
-    3. Earliest achievement time
-end note
-
-' =====================================================
-' Adventure Progression
-' =====================================================
+' ==================================================
+' ADVENTURE PROGRESSION SYSTEM
+' ==================================================
 
 package "Adventure Progression Model" #FFF8E1 {
 
-    class AdventureProgressService {
-        - repository : AdventureProgressRepository
-        - progression : LevelProgression
-        - persistedCompletedLevel : int
-        - loadFailure : IOException
+    class AdventureProgressService
+    class LevelProgression
+    class LevelRepository
+    class LevelConfig <<record>>
 
-        + getProgression() : LevelProgression
-        + getLoadFailure() : Optional<IOException>
-        + isPersistenceAvailable() : boolean
-        + hasUnsavedProgress() : boolean
-        + completeLevel(levelNumber : int) : boolean
-        + savePendingProgress() : void
-        - restoreProgress() : void
-    }
+    AdventureProgressService "1" *-- "1" LevelProgression
 
-    class LevelProgression {
-        - highestCompletedLevel : int
-
-        + getHighestCompletedLevel() : int
-        + getHighestUnlockedLevel() : int
-        + isUnlocked(levelNumber : int) : boolean
-        + isCompleted(levelNumber : int) : boolean
-        + completeLevel(levelNumber : int) : boolean
-        + getNextLevel(levelNumber : int) : OptionalInt
-        + isAdventureCompleted() : boolean
-    }
-
-    class LevelRepository {
-        - {static} LEVELS : List<LevelConfig>
-
-        + {static} getLevels() : List<LevelConfig>
-        + {static} getLevelCount() : int
-        + {static} getLevel(levelNumber : int) : LevelConfig
-        + {static} isFinalLevel(levelNumber : int) : boolean
-    }
-
-    class LevelConfig <<record>> {
-        - levelNumber : int
-        - name : String
-        - coinTarget : int
-        - movementRate : double
-        - initialObstacles : int
-        - borderWrapping : boolean
-    }
-
-    AdventureProgressService *-- LevelProgression
     AdventureProgressService ..> LevelRepository
     LevelProgression ..> LevelRepository
+
     LevelRepository --> "5" LevelConfig : predefined levels
 }
 
-note right of LevelProgression
-    Level 1 is initially available.
+MainMenuController --> "1" AdventureProgressService
+MainMenuController --> "1" LevelProgression
 
-    Completing levels sequentially
-    unlocks subsequent levels.
-
-    Replaying a completed level
-    does not advance progression.
-end note
-
-' =====================================================
-' Repository Interfaces
-' =====================================================
+' ==================================================
+' REPOSITORY INTERFACES
+' ==================================================
 
 package "Persistence Abstractions" #F3E5F5 {
 
-    interface SaveGameRepository <<Repository>> {
-        + load(mode : GameMode) : Optional<SavedGame>
-        + save(savedGame : SavedGame) : void
-        + exists(mode : GameMode) : boolean
-        + delete(mode : GameMode) : boolean
-        + isCompleted(sessionId : UUID) : boolean
-        + claimCompletion(sessionId : UUID) : boolean
-    }
+    interface SaveGameRepository <<Repository>>
 
-    interface LeaderboardRepository <<Repository>> {
-        + load() : Leaderboard
-        + save(leaderboard : Leaderboard) : void
-    }
+    interface LeaderboardRepository <<Repository>>
 
-    interface AdventureProgressRepository <<Repository>> {
-        + load() : int
-        + save(highestCompletedLevel : int) : void
-    }
+    interface AdventureProgressRepository <<Repository>>
 }
 
-SaveGameService --> SaveGameRepository
-LeaderboardService --> LeaderboardRepository
-AdventureProgressService --> AdventureProgressRepository
+SaveGameService --> "1" SaveGameRepository
+
+LeaderboardService --> "1" LeaderboardRepository
+
+AdventureProgressService --> "1" AdventureProgressRepository
 
 SaveGameRepository ..> SavedGame
+
 LeaderboardRepository ..> Leaderboard
 
-' =====================================================
-' File-Based Persistence
-' =====================================================
+' ==================================================
+' FILE-BASED IMPLEMENTATIONS
+' ==================================================
 
 package "File-Based Persistence" #ECEFF1 {
 
-    class FileSaveGameRepository {
-        - directory : Path
-        - completedSessions : CompletedSessionStore
+    class FileSaveGameRepository
 
-        + getDirectory() : Path
-        + getFilePath(mode : GameMode) : Path
-        + load(mode : GameMode) : Optional<SavedGame>
-        + save(savedGame : SavedGame) : void
-        + exists(mode : GameMode) : boolean
-        + delete(mode : GameMode) : boolean
-        + isCompleted(sessionId : UUID) : boolean
-        + claimCompletion(sessionId : UUID) : boolean
-    }
+    class FileLeaderboardRepository
 
-    class SaveGameCodec {
-        - {static} FORMAT_VERSION : String = "2"
-        - {static} MAX_BOARD_CAPACITY : int = 10000
+    class FileAdventureProgressRepository
 
-        + {static} encode(savedGame : SavedGame) : Properties
-        + {static} decode(properties : Properties) : SavedGame
-        - {static} validateSnapshot(snapshot : GameSnapshot) : void
-    }
+    class SaveGameCodec
 
-    class CompletedSessionStore {
-        - directory : Path
+    class CompletedSessionStore
 
-        + getDirectory() : Path
-        + isCompleted(sessionId : UUID) : boolean
-        + claimCompletion(sessionId : UUID) : boolean
-        - markerPath(sessionId : UUID) : Path
-    }
+    FileSaveGameRepository "1" *-- "1" CompletedSessionStore
 
-    class FileLeaderboardRepository {
-        - filePath : Path
-
-        + getFilePath() : Path
-        + load() : Leaderboard
-        + save(leaderboard : Leaderboard) : void
-    }
-
-    class FileAdventureProgressRepository {
-        - filePath : Path
-
-        + getFilePath() : Path
-        + load() : int
-        + save(highestCompletedLevel : int) : void
-    }
-
-    FileSaveGameRepository *-- CompletedSessionStore
     FileSaveGameRepository ..> SaveGameCodec : encodes / decodes
 }
 
+' ==================================================
+' INTERFACE REALISATION
+' ==================================================
+
 SaveGameRepository <|.. FileSaveGameRepository
+
 LeaderboardRepository <|.. FileLeaderboardRepository
+
 AdventureProgressRepository <|.. FileAdventureProgressRepository
+
+' ==================================================
+' PERSISTENCE DEPENDENCIES
+' ==================================================
 
 SaveGameCodec ..> SavedGame
 SaveGameCodec ..> GameSnapshot
 
 FileLeaderboardRepository ..> Leaderboard
+
 FileAdventureProgressRepository ..> LevelRepository : validates level
 
-note bottom of SaveGameCodec
-    Version 2 stores two pending directions.
-    Version 1 saves remain supported.
-end note
-
-note bottom of CompletedSessionStore
-    Persistent UUID completion markers
-    prevent repeated completion claims.
-end note
+' ==================================================
+' LEGEND
+' ==================================================
 
 legend bottom
     |= Colour |= Responsibility |
-    |<#FFF3E0> | Controller and session management |
+    |<#FFF3E0> | Controllers |
+    |<#E0F2F1> | Views |
     |<#E8F5E9> | Saved game model |
     |<#E3F2FD> | Leaderboard model |
     |<#FFF8E1> | Adventure progression |
-    |<#F3E5F5> | Repository interfaces |
+    |<#F3E5F5> | Repository abstractions |
     |<#ECEFF1> | File-based persistence |
 endlegend
 
