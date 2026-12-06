@@ -1,203 +1,189 @@
+
 @startuml
 
-title Advanced Snake Game - Package Architecture
+title Advanced Snake Game - High-Level Package Architecture
 
 skinparam backgroundColor white
 skinparam shadowing false
-skinparam roundCorner 8
+skinparam roundCorner 6
 skinparam linetype ortho
 skinparam packageStyle rectangle
-skinparam defaultFontSize 13
+skinparam defaultFontSize 14
 skinparam ArrowColor #475569
 
 top to bottom direction
 
-' =====================================================
-' Application Layer
-' =====================================================
+' ==================================================
+' APPLICATION LAYER
+' ==================================================
 
-package "app\n4 Java files" as APP #E8EAF6 {
+package "app" as APP #E8EAF6 {
 }
 
-' =====================================================
-' Controller Layer
-' =====================================================
+' ==================================================
+' CONTROLLER LAYER
+' ==================================================
 
-package "controller\n21 Java files" as CTRL #FFF3E0 {
+package "controller" as CTRL #FFF3E0 {
 }
 
-' =====================================================
-' Presentation Layer
-' =====================================================
+' ==================================================
+' PRESENTATION LAYER
+' ==================================================
 
-package "view\n23 Java files" as VIEW #E3F2FD {
+package "view" as VIEW #E3F2FD {
 }
 
-' =====================================================
-' Model Packages
-' =====================================================
+' ==================================================
+' MODEL LAYER
+' ==================================================
 
-package "Model Packages" #F1F8E9 {
+package "Model Layer" #F1F8E9 {
 
-    package "model\n17 Java files" as MODEL #E8F5E9 {
+    package "model" as MODEL #E8F5E9 {
     }
 
-    package "model.powerup\n17 Java files" as POWERUP #E8F5E9 {
+    package "model.powerup" as POWERUP #E8F5E9 {
     }
 
-    package "model.level\n4 Java files" as LEVEL #E8F5E9 {
+    package "model.level" as LEVEL #E8F5E9 {
     }
 
-    package "model.mode\n4 Java files" as MODE #E8F5E9 {
+    package "model.mode" as MODE #E8F5E9 {
     }
 
-    package "model.save\n7 Java files" as SAVE #E8F5E9 {
+    package "model.save" as SAVE #E8F5E9 {
     }
 
-    package "model.leaderboard\n6 Java files" as LEADERBOARD #E8F5E9 {
+    package "model.leaderboard" as LEADERBOARD #E8F5E9 {
     }
 }
 
-' =====================================================
-' Supporting Packages
-' =====================================================
+' ==================================================
+' SUPPORTING PACKAGES
+' ==================================================
 
-package "event\n5 Java files" as EVENT #F3E5F5 {
+package "event" as EVENT #F3E5F5 {
 }
 
-package "audio\n8 Java files" as AUDIO #FFF8E1 {
+package "audio" as AUDIO #FFF8E1 {
 }
 
-package "persistence\n10 Java files" as PERSISTENCE #FCE4EC {
+package "persistence" as PERSISTENCE #FCE4EC {
 }
 
-package "util\n7 Java files" as UTIL #ECEFF1 {
+package "util" as UTIL #ECEFF1 {
 }
 
-' =====================================================
-' Application Dependencies
-' =====================================================
+' ==================================================
+' APPLICATION DEPENDENCIES
+' ==================================================
 
-APP ..> AUDIO : audio lifecycle
-APP ..> PERSISTENCE : initialises storage
-APP ..> UTIL : resources and logging
+APP ..> AUDIO
+APP ..> PERSISTENCE
+APP ..> UTIL
 
-' =====================================================
-' Controller Dependencies
-' =====================================================
+' ==================================================
+' CONTROLLER DEPENDENCIES
+' ==================================================
 
-CTRL ..> APP : navigation
-CTRL ..> MODEL : gameplay coordination
-CTRL ..> VIEW : presentation
-CTRL ..> EVENT : gameplay notifications
-CTRL ..> AUDIO : sound feedback
+CTRL ..> APP
+CTRL ..> VIEW
+CTRL ..> MODEL
+CTRL ..> EVENT
+CTRL ..> AUDIO
 
-CTRL ..> LEVEL : level selection
-CTRL ..> SAVE : save and restore
-CTRL ..> LEADERBOARD : score submission
+CTRL ..> LEVEL
+CTRL ..> SAVE
+CTRL ..> LEADERBOARD
+CTRL ..> POWERUP
 
-' =====================================================
-' View Dependencies
-' =====================================================
+' ==================================================
+' VIEW DEPENDENCIES
+' ==================================================
 
-VIEW ..> MODEL : reads gameplay state
-VIEW ..> CTRL : control integration
-VIEW ..> EVENT : event updates
-VIEW ..> UTIL : resource loading
+VIEW ..> MODEL
+VIEW ..> CTRL
+VIEW ..> EVENT
+VIEW ..> AUDIO
+VIEW ..> UTIL
 
-' =====================================================
-' Model Dependencies
-' =====================================================
+' ==================================================
+' MODEL DEPENDENCIES
+' ==================================================
 
-MODEL ..> POWERUP : coin and power-up state
-MODEL ..> MODE : completion strategies
-MODEL ..> LEVEL : level configuration
-MODEL ..> SAVE : snapshot restoration
-MODEL ..> UTIL : random placement
+MODEL ..> POWERUP
+MODEL ..> MODE
+MODEL ..> LEVEL
+MODEL ..> SAVE
+MODEL ..> LEADERBOARD
+MODEL ..> UTIL
 
-POWERUP ..> MODEL : gameplay integration
-POWERUP ..> UTIL : random source
+POWERUP ..> MODEL
+POWERUP ..> SAVE
+POWERUP ..> UTIL
 
-MODE ..> MODEL : game configuration
+MODE ..> MODEL
 
-SAVE ..> MODEL : gameplay snapshots
-SAVE ..> POWERUP : effect state
+SAVE ..> MODEL
+SAVE ..> POWERUP
 
-LEADERBOARD ..> MODEL : game categories
-LEADERBOARD ..> LEVEL : level validation
+LEADERBOARD ..> MODEL
+LEADERBOARD ..> LEVEL
 
-' =====================================================
-' Supporting Package Dependencies
-' =====================================================
+' ==================================================
+' EVENT AND AUDIO DEPENDENCIES
+' ==================================================
 
-EVENT ..> MODEL : gameplay state
-EVENT ..> POWERUP : coin metadata
+EVENT ..> MODEL
+EVENT ..> POWERUP
 
-AUDIO ..> EVENT : lifecycle events
-AUDIO ..> POWERUP : coin audio
-AUDIO ..> PERSISTENCE : audio settings
+AUDIO ..> EVENT
+AUDIO ..> POWERUP
+AUDIO ..> PERSISTENCE
 
-UTIL ..> MODEL : grid positions
+' ==================================================
+' PERSISTENCE DEPENDENCIES
+' ==================================================
 
-' =====================================================
-' Persistence Dependencies
-' =====================================================
+SAVE ..> PERSISTENCE
+LEVEL ..> PERSISTENCE
+LEADERBOARD ..> PERSISTENCE
 
-SAVE ..> PERSISTENCE : repository interface
-LEVEL ..> PERSISTENCE : progress repository
-LEADERBOARD ..> PERSISTENCE : ranking repository
+PERSISTENCE ..> SAVE
+PERSISTENCE ..> LEADERBOARD
+PERSISTENCE ..> LEVEL
+PERSISTENCE ..> AUDIO
 
-PERSISTENCE ..> SAVE : snapshot encoding
-PERSISTENCE ..> LEADERBOARD : ranking storage
-PERSISTENCE ..> LEVEL : progress validation
-PERSISTENCE ..> AUDIO : audio settings
+' ==================================================
+' UTILITY DEPENDENCIES
+' ==================================================
 
-' =====================================================
-' Architectural Notes
-' =====================================================
+UTIL ..> MODEL
 
-note top of APP
-    Application entry point,
-    window management and navigation.
-end note
-
-note right of CTRL
-    Coordinates gameplay, input,
-    menus and lifecycle transitions.
-end note
-
-note right of VIEW
-    JavaFX presentation,
-    rendering, HUD and dialogs.
-end note
-
-note bottom of EVENT
-    Observer Pattern:
-    event publication,
-    subscriptions and dispatch.
-end note
-
-note bottom of PERSISTENCE
-    Repository Pattern:
-    save games, leaderboards,
-    Adventure progress and
-    audio preferences.
-end note
+' ==================================================
+' LEGEND
+' ==================================================
 
 legend bottom
-    |= Colour |= Responsibility |
+
+    |= Colour |= Architectural Responsibility |
     |<#E8EAF6> | Application |
     |<#FFF3E0> | Controller |
     |<#E3F2FD> | View |
-    |<#E8F5E9> | Gameplay models |
+    |<#E8F5E9> | Model |
     |<#F3E5F5> | Event system |
     |<#FFF8E1> | Audio system |
     |<#FCE4EC> | Persistence |
     |<#ECEFF1> | Utilities |
-    ---
-    Total: 13 packages / 133 production Java files
-    Selected package dependencies shown.
-    All package names use com.comp2042 as their root.
+
+    ----
+
+    Root package: com.comp2042
+    13 packages / 133 production Java files
+    Dashed arrows represent selected package dependencies.
+    Supplementary architectural overview.
+
 endlegend
 
 @enduml
