@@ -1,0 +1,363 @@
+@startuml
+
+title Advanced Snake Game - Core Architecture
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam roundCorner 8
+skinparam linetype ortho
+skinparam packageStyle rectangle
+
+skinparam class {
+    BackgroundColor white
+    BorderColor #334155
+    FontColor #1E293B
+    ArrowColor #475569
+}
+
+top to bottom direction
+
+package "Application Layer" #E8EAF6 {
+
+    class Main {
+        - {static} viewManager : ViewManager
+        - {static} applicationAudio : ApplicationAudio
+
+        + start(primaryStage : Stage) : void
+        + stop() : void
+        + {static} main(args : String[]) : void
+    }
+
+    class ViewManager {
+        - primaryStage : Stage
+        - gameStage : Stage
+
+        + initialiseMainMenu() : void
+        + initGameStage() : void
+        + getPrimaryStage() : Stage
+        + getGameStage() : Stage
+    }
+
+    class SceneNavigator {
+        - showMenu : Runnable
+        - closeMenu : Runnable
+
+        + showGame(showGame : Runnable) : void
+        + showMainMenu(closeGame : Runnable) : void
+    }
+}
+
+package "Controller Layer" #FFF3E0 {
+
+    class MainMenuController {
+        - viewManager : ViewManager
+
+        + handleStart() : void
+        + handleHowToPlay() : void
+        + handleSettings() : void
+        + handleContinueGame() : void
+        + handleLeaderboard() : void
+        - startGame(config : GameConfig) : void
+    }
+
+    class GameController {
+        - snake : Snake
+        - coin : Coin
+        - game : Game
+        - gameView : GameView
+        - obstacle : Obstacle
+        - inputState : InputState
+        - gameLoop : GameLoop
+        - playbackControl : PlaybackControl
+
+        + handle(event : KeyEvent) : void
+        + reset() : void
+        + captureSaveSnapshot() : GameSnapshot
+        + restorePausedSession(saved : SavedGame) : void
+
+        - runMovementTick() : void
+        - moveSnake() : boolean
+        - newCoin() : void
+        - disposeSession() : void
+    }
+
+    class GameLoop {
+        + tick() : void
+    }
+
+    class InputHandler {
+        - inputState : InputState
+        - playbackControl : PlaybackControl
+
+        + handle(...) : boolean
+    }
+
+    class InputState {
+        - direction : Direction
+        - lastDirection : Direction
+        - buffer : DirectionInputBuffer
+
+        + getDirection() : Direction
+        + getLastDirection() : Direction
+        + tryChangeDirection(inputDirection : Direction) : boolean
+        + clearKeyPressed() : void
+        + reset() : void
+    }
+
+    class PlaybackControl {
+        - stateMachine : GameStateMachine
+
+        + getState() : GameState
+        + onArrow(finished : boolean) : boolean
+        + onPauseKey(finished : boolean) : void
+        + restorePaused() : void
+        + reset() : void
+        + dispose() : boolean
+    }
+}
+
+package "Model Layer" #E8F5E9 {
+
+    class Game {
+        - config : GameConfig
+        - gameModeRules : GameModeRules
+        - collectedCoinCount : int
+        - requiredCoinCount : int
+        - totalScorePoints : int
+
+        + gameWon() : boolean
+        + incScore() : void
+        + addPoints(points : int) : void
+        + getScorePoints() : int
+        + getObjectiveProgress() : double
+        + resetScore() : void
+    }
+
+    class GameConfig {
+        - width : int
+        - height : int
+        - powerUp : boolean
+        - difficulty : Difficulty
+        - gameMode : GameMode
+        - adventureCoinTarget : int
+
+        + getWidth() : int
+        + getHeight() : int
+        + getGameMode() : GameMode
+        + getMovementRate() : double
+        + isBorderWrapping() : boolean
+    }
+
+    class Snake {
+        - head : GridPoint
+        - body : ArrayList<GridPoint>
+        - board : Board
+        - obstacle : Obstacle
+        - dead : boolean
+
+        + move(direction : Direction) : void
+        + getHead() : GridPoint
+        + getBody() : ArrayList<GridPoint>
+        + getDead() : boolean
+        + hitSelf() : boolean
+    }
+
+    class Board {
+        - width : int
+        - height : int
+
+        + isInside(position : GridPoint) : boolean
+        + isOutside(position : GridPoint) : boolean
+        + wrap(position : GridPoint) : GridPoint
+    }
+
+    class Obstacle {
+        - obstacles : ArrayList<GridPoint>
+        - width : int
+        - height : int
+
+        + getObstacles() : ArrayList<GridPoint>
+        + reset() : void
+    }
+
+    class Coin
+
+    class GameStateMachine {
+        - state : GameState
+
+        + getState() : GameState
+        + start() : boolean
+        + pause() : boolean
+        + resume() : boolean
+        + finish() : boolean
+        + reset() : boolean
+        + dispose() : boolean
+    }
+
+    enum GameState {
+        READY
+        RUNNING
+        PAUSED
+        FINISHED
+        DISPOSED
+    }
+
+    interface GameModeRules {
+        + isCompleted(collectedCoins : int, boardCapacity : int) : boolean
+    }
+
+    class AdventureModeRules
+    class EndlessModeRules
+}
+
+package "View Layer" #E3F2FD {
+
+    class GameView {
+        - game : Game
+        - boardRenderer : BoardRenderer
+        - hudView : HudView
+        - powerUpHud : PowerUpHud
+
+        + createScene(...) : Scene
+        + render(...) : void
+        + updateScoreLabel() : void
+        + onGameEvent(event : GameEvent) : void
+        + resetTurns() : void
+    }
+
+    class BoardRenderer {
+        - game : Game
+        - turnTracker : TurnTracker
+
+        + initialiseCanvas() : void
+        + render(...) : void
+        + resetTurns() : void
+    }
+
+    class HudView {
+        - scoreLabel : Label
+
+        + getContainer() : HBox
+        + updateScore(score : int) : void
+        + applyFonts(fullscreen : boolean) : void
+    }
+
+    class PowerUpHud
+
+    class PauseOverlay
+}
+
+package "Event System" #F3E5F5 {
+
+    class GameEventPublisher {
+        - dispatcher : GameEventDispatcher
+
+        + publish(type : GameEventType) : void
+        + coinCollected(coinType : CoinType) : void
+        + publishTransition(previous : GameState) : void
+    }
+
+    class GameEventDispatcher {
+        - listeners : Map
+
+        + subscribe(type : GameEventType, listener : GameEventListener) : boolean
+        + unsubscribe(type : GameEventType, listener : GameEventListener) : boolean
+        + publish(event : GameEvent) : void
+        + clear() : void
+    }
+
+    interface GameEventListener {
+        + onGameEvent(event : GameEvent) : void
+    }
+
+    class GameEvent <<record>> {
+        + type : GameEventType
+        + score : int
+        + coinType : CoinType
+        + state : GameState
+        + won : boolean
+        + dead : boolean
+    }
+}
+
+' Application relationships
+
+Main --> ViewManager : manages
+MainMenuController --> ViewManager : accesses
+MainMenuController ..> SceneNavigator : creates
+MainMenuController ..> GameController : creates
+MainMenuController ..> GameView : creates
+MainMenuController ..> GameConfig : configures
+
+' Controller relationships
+
+GameController --> Game : manages
+GameController --> Snake : controls
+GameController --> Coin : current coin
+GameController --> Obstacle : manages
+GameController --> GameView : updates
+
+GameController *-- GameLoop
+GameController *-- InputState
+GameController *-- InputHandler
+GameController *-- PlaybackControl
+
+GameController --> "0..1" PauseOverlay
+
+InputHandler --> InputState
+InputHandler --> PlaybackControl
+
+PlaybackControl *-- GameStateMachine
+GameStateMachine --> GameState
+
+' Model relationships
+
+Game --> GameConfig
+Game --> GameModeRules : delegates completion rules
+
+GameModeRules <|.. AdventureModeRules
+GameModeRules <|.. EndlessModeRules
+
+Snake *-- Board
+Snake --> Obstacle
+Snake ..> Coin : collection
+
+' View relationships
+
+GameView --> Game : reads
+GameView *-- BoardRenderer
+GameView *-- "0..1" HudView
+GameView *-- "0..1" PowerUpHud
+
+BoardRenderer --> Game
+BoardRenderer ..> Snake : renders
+BoardRenderer ..> Coin : renders
+BoardRenderer ..> Obstacle : renders
+
+' Observer relationships
+
+GameController *-- GameEventPublisher
+GameController *-- GameEventDispatcher
+
+GameEventPublisher --> GameEventDispatcher
+GameEventPublisher ..> GameEvent : creates
+
+GameEventDispatcher --> "0..*" GameEventListener : notifies
+GameEventDispatcher ..> GameEvent
+
+GameEventListener ..> GameEvent : receives
+
+GameController ..> GameEventListener : registers callbacks
+GameView ..> GameEvent : processes
+
+legend bottom
+    |= Colour |= Responsibility |
+    |<#E8EAF6> | Application |
+    |<#FFF3E0> | Controller |
+    |<#E8F5E9> | Model |
+    |<#E3F2FD> | View |
+    |<#F3E5F5> | Event system |
+endlegend
+
+@enduml
