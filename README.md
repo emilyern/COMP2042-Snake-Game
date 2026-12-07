@@ -6,7 +6,7 @@ This coursework maintains and extends the supplied JavaFX Snake game. The origin
 
 Repository: https://github.com/emilyern/COMP2042-Snake-Game
 
-The supplied baseline is commit `5b2a716` (original file). Development uses focused branches, issues, pull requests and merge commits. The source inventory and recorded test figures below are based on the project snapshot at `b16151f`; the high-level UML documentation was subsequently revised.
+The supplied baseline is commit `5b2a716` (original file). Development uses focused branches, issues, pull requests and merge commits. The final implementation contains 133 production Java source files across 13 packages.
 
 ## 2. Compilation Instructions
 
@@ -60,12 +60,12 @@ The supplied baseline is commit `5b2a716` (original file). Development uses focu
 ### Documentation and quality reports
 
 - `mvn clean test` — JUnit 5.11.4 tests and JaCoCo 0.8.14 coverage. Open `target/site/jacoco/index.html` after the run.
-- `mvn javadoc:javadoc` — generate HTML API documentation; open `target/reports/apidocs/index.html`.
+- `mvn javadoc:javadoc` — generate HTML API documentation; open `target/reports/apidocs/index.html`. The separately submitted Javadoc can be opened at `Javadoc/index.html` from the coursework submission folder.
 - [Design.pdf](Design.pdf) — high-level UML class diagrams and supplementary package overview; editable sources are in [docs/uml/](docs/uml/).
 
 ## 3. Implemented and Working Properly
 
-The following features are implemented in the final source and supported by the recorded passing automated test suite. Manual verification on the final submission build is still required, particularly for visual rendering, audio and full gameplay flows.
+The following features are implemented in the final source and supported by the recorded automated test suite. The accompanying demonstration video shows representative gameplay and feature workflows.
 
 ### 3.1 Feature extensions
 
@@ -145,15 +145,21 @@ The Git history includes regression tests committed before fixes (for example `8
 | Line coverage | 85.07% (5,429 / 6,382) |
 | Branch coverage | 81.63% (1,502 / 1,840) |
 
-These values are from the uploaded development snapshot's Surefire and JaCoCo XML reports, not a newly executed test run. Re-run `mvn clean verify` on the final submission before relying on these figures as final results.
+The Surefire and JaCoCo reports from 6 December 2026 record 1,913 tests on JDK 25, with zero failures, errors or skipped tests. The submitted Java source, resources, tests and `pom.xml` are identical to those in the development archive containing these reports. The coverage figures above are the recorded results from that run.
 
 ## 4. Implemented but Not Working Properly
 
-No unresolved functional failure is identified in the supplied automated test reports. This does not establish that every feature works on every system. The final manual smoke test should cover menu navigation, all game modes, power-ups, saved-game restoration, leaderboard submission, audio playback and fullscreen behaviour. Any reproducible outstanding issue found during that test should be recorded here before submission, with its reproduction steps, affected files and attempted resolution.
+No unresolved functional failures were reported in the recorded automated tests. The accompanying demonstration shows menu navigation, Adventure and Endless gameplay, power-ups, pause and resume, save and load, game outcomes, leaderboard interaction and audio settings. A comprehensive manual smoke test of every feature, including fullscreen behaviour and audio playback on other systems, has not been recorded. No claim of exhaustive manual verification is made.
 
 ## 5. Features Not Implemented
 
-No omitted feature has been identified among the implemented feature groups listed in Section 3.1. The project snapshot does not establish a complete list of all proposed or optional coursework features; any feature that was planned but abandoned should be declared here before submission. No additional feature or reason for omission is claimed without evidence.
+The following optional enhancements were considered but not implemented:
+
+- **Scoring combo system:** not included in the final scope; scoring uses the implemented coin-based points system.
+- **Adaptive difficulty:** not included in the final scope; Adventure uses predefined levels and Endless uses selectable difficulty profiles.
+- **Poison coin and separate double-points power-up:** not included in the final scope; the existing Gold Coin provides bonus points.
+
+These optional enhancements were not pursued in the final implementation.
 
 ## 6. New Java Classes
 
@@ -417,4 +423,6 @@ The following challenges and resolutions are evidenced by the Git history and im
 
 ### Resources and acknowledgement
 
-The original game was provided as the COMP2042 starting codebase. Dependencies are declared in `pom.xml`. Audio asset provenance is documented in [src/main/resources/audio/README.txt](src/main/resources/audio/README.txt). Any additional AI-use declaration required by the coursework must accurately reflect the actual assistance used and should be submitted in the required format.
+The original game was provided as the COMP2042 starting codebase. Dependencies are declared in `pom.xml`. Audio asset provenance is documented in [src/main/resources/audio/README.txt](src/main/resources/audio/README.txt).
+
+**AI-use declaration:** I used ChatGPT to assist with development planning, refactoring and design suggestions, generation and revision of Java implementation code and automated tests, debugging, documentation (including Javadocs, UML and README content), and drafting the demonstration script and visual summary. ChatGPT also generated Python code used to synthesise the original audio resources in `tools/generate_audio.py` and assisted with coin sprite generation. I integrated the assisted material into the coursework project using IntelliJ and Git and recorded the gameplay demonstration. The AI-assisted contributions include code and written material, not only explanations.
