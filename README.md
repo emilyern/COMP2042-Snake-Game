@@ -12,9 +12,9 @@ The supplied baseline is commit `5b2a716` (original file). Development uses focu
 
 ### Requirements
 
-- JDK 25 (recommended runtime and build JDK; Maven compiles application source with `--release 21`).
+- JDK 25 (required for the documented build, test and runtime configuration; Maven compiles application source with `--release 21`).
 - Apache Maven 3.9.x, installed and available on PATH. The supplied wrapper configuration is not relied on here.
-- JavaFX 25.0.1, including Controls, FXML, Graphics, Media and Base; Maven downloads these dependencies using [pom.xml](pom.xml). No separate JavaFX SDK configuration is required for the Maven run command.
+- JavaFX 25.0.1, including Controls, FXML, Graphics, Media and Base; Maven downloads these dependencies using [pom.xml](pom.xml). No separate JavaFX SDK configuration is required for the Maven run command. JavaFX 25 itself requires JDK 23 or later ([OpenJFX release notes](https://openjfx.io/highlights/25/)); JDK 25 is the supported coursework environment. Do not substitute an older JavaFX release for the Maven-managed dependencies. For example, [`LeaderboardView`](src/main/java/com/comp2042/view/LeaderboardView.java) uses `TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN`, introduced in JavaFX 20 ([API documentation](https://openjfx.io/javadoc/21/javafx.controls/javafx/scene/control/TableView.html)). This API is unavailable in JavaFX versions before 20.
 - A graphical desktop environment for gameplay and JavaFX tests; audio output for manual audio testing. Internet access is required for the first Maven dependency download.
 
 ### Compile, package and run
@@ -145,11 +145,87 @@ The Git history includes regression tests committed before fixes (for example `8
 | Line coverage | 85.07% (5,429 / 6,382) |
 | Branch coverage | 81.63% (1,502 / 1,840) |
 
-The Surefire and JaCoCo reports from 6 December 2026 record 1,913 tests on JDK 25, with zero failures, errors or skipped tests. The submitted Java source, resources, tests and `pom.xml` are identical to those in the development archive containing these reports. The coverage figures above are the recorded results from that run.
+**Recorded verification on JDK 25, 6 December 2026:** 1,913 tests, 0 failures, 0 errors, 0 skipped, 85.07% line coverage and 81.63% branch coverage (Surefire and JaCoCo reports). The Maven command to reproduce the results is `mvn clean verify`.
+
+### 3.5 SOLID principles and design decisions
+
+The architecture applies SOLID principles to reduce coupling and isolate responsibilities. The examples below describe concrete design choices, not a claim that every class satisfies every principle perfectly.
+
+#### SOLID principles
+
+| Principle | Implementation | Rationale |
+|---|---|---|
+| Single Responsibility (SRP) | [`GameLoop`](src/main/java/com/comp2042/controller/GameLoop.java), [`InputHandler`](src/main/java/com/comp2042/controller/InputHandler.java), [`BoardRenderer`](src/main/java/com/comp2042/view/BoardRenderer.java), [`CollisionChecker`](src/main/java/com/comp2042/model/CollisionChecker.java) | Timing, input, rendering and collision rules have focused responsibilities rather than being concentrated in the game controller. |
+| Open/Closed (OCP) | [`GameModeRules`](src/main/java/com/comp2042/model/mode/GameModeRules.java), [`PowerUpEffect`](src/main/java/com/comp2042/model/powerup/PowerUpEffect.java), [`CoinType`](src/main/java/com/comp2042/model/powerup/CoinType.java) | Alternative rule and effect implementations can be introduced through existing contracts; adding a selectable coin or mode still requires registration/configuration changes. |
+| Liskov Substitution (LSP) | [`GameModeRules`](src/main/java/com/comp2042/model/mode/GameModeRules.java), [`AdventureModeRules`](src/main/java/com/comp2042/model/mode/AdventureModeRules.java), [`EndlessModeRules`](src/main/java/com/comp2042/model/mode/EndlessModeRules.java), [`RandomSource`](src/main/java/com/comp2042/util/RandomSource.java), [`DefaultRandomSource`](src/main/java/com/comp2042/util/DefaultRandomSource.java) | Both mode rules implement the same completion contract, and random providers can be substituted through their interface. The shared caller does not need to know the concrete implementation. |
+| Interface Segregation (ISP) | [`RandomSource`](src/main/java/com/comp2042/util/RandomSource.java), [`GameEventListener`](src/main/java/com/comp2042/event/GameEventListener.java), [`PowerUpEffect`](src/main/java/com/comp2042/model/powerup/PowerUpEffect.java), [`SaveGameRepository`](src/main/java/com/comp2042/persistence/SaveGameRepository.java), [`AudioSettingsRepository`](src/main/java/com/comp2042/persistence/AudioSettingsRepository.java) | Small, purpose-specific contracts let consumers depend on the operations relevant to their responsibilities. |
+| Dependency Inversion (DIP) | [`CoinFactory`](src/main/java/com/comp2042/model/powerup/CoinFactory.java), [`RandomSource`](src/main/java/com/comp2042/util/RandomSource.java), [`LeaderboardService`](src/main/java/com/comp2042/model/leaderboard/LeaderboardService.java), [`LeaderboardRepository`](src/main/java/com/comp2042/persistence/LeaderboardRepository.java), [`SaveGameService`](src/main/java/com/comp2042/model/save/SaveGameService.java), [`SaveGameRepository`](src/main/java/com/comp2042/persistence/SaveGameRepository.java) | Creation and persistence services receive abstractions instead of hard-wiring random generators or file storage, enabling controlled tests and alternative implementations. |
+
+#### Design patterns and architectural decisions
+
+| Pattern / decision | Source locations | Rationale |
+|---|---|---|
+| MVC-oriented architecture | [`Snake`](src/main/java/com/comp2042/model/Snake.java), [`GameController`](src/main/java/com/comp2042/controller/GameController.java), [`GameView`](src/main/java/com/comp2042/view/GameView.java), [`BoardRenderer`](src/main/java/com/comp2042/view/BoardRenderer.java) | Separates gameplay state and rules from JavaFX presentation and coordination. |
+| Strategy | [`GameModeRules`](src/main/java/com/comp2042/model/mode/GameModeRules.java), [`AdventureModeRules`](src/main/java/com/comp2042/model/mode/AdventureModeRules.java), [`EndlessModeRules`](src/main/java/com/comp2042/model/mode/EndlessModeRules.java), [`PowerUpEffect`](src/main/java/com/comp2042/model/powerup/PowerUpEffect.java), [`CoinType`](src/main/java/com/comp2042/model/powerup/CoinType.java) | Encapsulates completion rules and coin effects to avoid duplicating the gameplay engine. |
+| Factory | [`CoinFactory`](src/main/java/com/comp2042/model/powerup/CoinFactory.java), [`GameModeRulesFactory`](src/main/java/com/comp2042/model/mode/GameModeRulesFactory.java) | Centralises selection and creation of coins and game mode rules. |
+| Observer | [`GameEventPublisher`](src/main/java/com/comp2042/event/GameEventPublisher.java), [`GameEventDispatcher`](src/main/java/com/comp2042/event/GameEventDispatcher.java), [`GameEventListener`](src/main/java/com/comp2042/event/GameEventListener.java), [`AudioEventListener`](src/main/java/com/comp2042/audio/AudioEventListener.java) | Publishes gameplay events to registered consumers; audio and presentation can react without being embedded in movement logic. |
+| Repository | [`SaveGameRepository`](src/main/java/com/comp2042/persistence/SaveGameRepository.java), [`FileSaveGameRepository`](src/main/java/com/comp2042/persistence/FileSaveGameRepository.java), [`LeaderboardRepository`](src/main/java/com/comp2042/persistence/LeaderboardRepository.java), [`FileLeaderboardRepository`](src/main/java/com/comp2042/persistence/FileLeaderboardRepository.java), [`AdventureProgressRepository`](src/main/java/com/comp2042/persistence/AdventureProgressRepository.java), [`AudioSettingsRepository`](src/main/java/com/comp2042/persistence/AudioSettingsRepository.java) | Separates storage contracts from the gameplay and service layers. |
+| Dependency injection | [`RandomSource`](src/main/java/com/comp2042/util/RandomSource.java), [`CoinFactory`](src/main/java/com/comp2042/model/powerup/CoinFactory.java), [`AudioService`](src/main/java/com/comp2042/audio/AudioService.java), [`AudioManager`](src/main/java/com/comp2042/audio/AudioManager.java) | Allows controllable random values and replaceable audio services in tests. |
+| Explicit state machine | [`GameStateMachine`](src/main/java/com/comp2042/model/GameStateMachine.java), [`GameState`](src/main/java/com/comp2042/model/GameState.java), [`PlaybackControl`](src/main/java/com/comp2042/controller/PlaybackControl.java) | Centralises valid ready, running, paused, finished and disposed transitions; this is a state machine, not a claim that the GoF State pattern is implemented. |
+| Snapshot-based persistence | [`GameSnapshot`](src/main/java/com/comp2042/model/save/GameSnapshot.java), [`SnakeSnapshot`](src/main/java/com/comp2042/model/save/SnakeSnapshot.java), [`SaveGameCodec`](src/main/java/com/comp2042/persistence/SaveGameCodec.java) | Captures and reconstructs gameplay state without serialising JavaFX presentation objects. |
+
+The [high-level class diagrams](Design.pdf) document the structural relationships supporting these decisions. Section 3.2 explains the maintenance changes, and Sections 6 and 7 identify the new and modified Java types.
+
+### 3.6 Test plan, test cases and results
+
+#### Test plan
+
+The testing strategy combines JUnit 5 unit tests, regression tests, component/integration tests and JavaFX presentation tests. The objectives are to preserve original game behaviour during refactoring, reproduce and prevent known defects, validate new features and check interactions between components. Deterministic random sources and fake audio services isolate behaviour from external dependencies. Temporary file-based repositories and real controller integration tests exercise persistence and lifecycle behaviour. GitHub Actions runs the Maven test suite on JDK 25 with a virtual display for JavaFX tests.
+
+**Execution environment:** JDK 25, JavaFX 25.0.1, Maven, JUnit 5.11.4 and JaCoCo 0.8.14. Run `mvn clean test` for the test suite or `mvn clean verify` for full Maven verification. Success criteria are zero failures/errors, correct expected behaviour in the cases below and no unexpected regressions. Coverage is a supporting quality measure, not proof that the application is defect-free.
+
+#### Representative automated test cases
+
+The following cases are drawn from the actual test classes. The result column reports the saved Surefire results for the entire named class on 6 December 2026, rather than a newly executed test or an invented manual result.
+
+| ID | Test area / scenario | Expected result | Automated test evidence | Recorded class result |
+|---|---|---|---|---|
+| TC-01 | Input buffering | Reject reverse, duplicate or invalid inputs; enforce capacity two. | [`DirectionInputBufferTest`](src/test/java/com/comp2042/controller/DirectionInputBufferTest.java) | 20/20 passed |
+| TC-02 | Collision detection | Detect obstacles and body collisions; permit valid unoccupied movement. | [`CollisionCheckerTest`](src/test/java/com/comp2042/model/CollisionCheckerTest.java) | 16/16 passed |
+| TC-03 | Random placement | Retry occupied positions with a bounded fallback; handle full boards. | [`PlacementFinderTest`](src/test/java/com/comp2042/util/PlacementFinderTest.java) | 5/5 passed |
+| TC-04 | Power-up lifecycle | Refresh repeated effects; replace conflicting speed effects and retain compatible ones. | [`PowerUpManagerTest`](src/test/java/com/comp2042/model/powerup/PowerUpManagerTest.java) | 22/22 passed |
+| TC-05 | Shield protection | Protect against fatal wall, obstacle or self collision when active. | [`ShieldCollisionTest`](src/test/java/com/comp2042/model/ShieldCollisionTest.java) | 14/14 passed |
+| TC-06 | Game lifecycle | Allow valid start, pause, resume, finish, reset and dispose transitions. | [`GameStateMachineTest`](src/test/java/com/comp2042/model/GameStateMachineTest.java) | 38/38 passed |
+| TC-07 | Game mode rules | Adventure completes at its target; Endless completes when board capacity is reached. | [`GameModeRulesTest`](src/test/java/com/comp2042/model/GameModeRulesTest.java) | 9/9 passed |
+| TC-08 | Adventure progression | Initially unlock Level 1; completion unlocks the next level; replay does not reduce progress. | [`LevelProgressionTest`](src/test/java/com/comp2042/model/level/LevelProgressionTest.java) | 8/8 passed |
+| TC-09 | Save/load integration | Round-trip actual Adventure and Endless controller state and restore the paused lifecycle. | [`LiveSaveLoadIntegrationTest`](src/test/java/com/comp2042/controller/LiveSaveLoadIntegrationTest.java) | 5/5 passed |
+| TC-10 | Save format | Encode/decode game state, body order and remaining power-up durations. | [`SaveGameCodecTest`](src/test/java/com/comp2042/persistence/SaveGameCodecTest.java) | 25/25 passed |
+| TC-11 | Completed sessions | Reject duplicate completion and restored completed saves; preserve unrelated save slots. | [`CompletedSessionTest`](src/test/java/com/comp2042/persistence/CompletedSessionTest.java) | 12/12 passed |
+| TC-12 | Leaderboard | Record valid high scores and reject zero-score submissions. | [`LeaderboardTest`](src/test/java/com/comp2042/model/leaderboard/LeaderboardTest.java) | 28/28 passed |
+| TC-13 | Audio settings | Apply configured sound volume and validate settings/service dependencies. | [`AudioManagerTest`](src/test/java/com/comp2042/audio/AudioManagerTest.java) | 55/55 passed |
+| TC-14 | Game outcomes | Display the appropriate end overlay and permit replay. | [`GameEndIntegrationTest`](src/test/java/com/comp2042/controller/GameEndIntegrationTest.java) | 4/4 passed |
+| TC-15 | Fullscreen controls | Enter and exit fullscreen using supported keyboard commands. | [`FullscreenControlTest`](src/test/java/com/comp2042/controller/FullscreenControlTest.java) | 15/15 passed |
+| TC-16 | Responsive layout | Preserve board position and avoid overlapping guides during scaling. | [`ResponsiveGameplayLayoutTest`](src/test/java/com/comp2042/view/ResponsiveGameplayLayoutTest.java) | 11/11 passed |
+
+The full suite records 1,913 passing tests; the cases above are representative subsets, not additional tests. The complete test sources are in [src/test/java/](src/test/java/). Section 3.4 reports overall results and coverage.
+
+#### Manual demonstration evidence
+
+The submitted `Demo.mp4` complements automated tests with representative user workflows: menu/instructions, audio settings, Adventure gameplay and power-ups, level completion, save/load, game over and replay, Endless difficulty selection and leaderboard interaction. These are demonstrations of selected workflows rather than an exhaustive cross-platform manual test report.
 
 ## 4. Implemented but Not Working Properly
 
-No unresolved functional failures were reported in the recorded automated tests. The accompanying demonstration shows menu navigation, Adventure and Endless gameplay, power-ups, pause and resume, save and load, game outcomes, leaderboard interaction and audio settings. A comprehensive manual smoke test of every feature, including fullscreen behaviour and audio playback on other systems, has not been recorded. No claim of exhaustive manual verification is made.
+No functional defects are known from the recorded automated test results and the demonstrated gameplay workflows. Cross-platform manual verification has not been completed.
+
+### Known design limitations
+
+| Limitation | Explanation |
+|---|---|
+| Keyboard-only gameplay | Movement uses arrow keys or WASD; touch and gamepad controls are outside the implemented scope. |
+| One save slot per mode | Adventure and Endless each have one saved-session slot; replacing an existing save requires confirmation. |
+| Five fixed Adventure levels | Level objectives and difficulty configurations are predefined; there is no level editor or procedural level progression. |
+| Local persistence | Progress, saved games, leaderboards and preferences are stored locally rather than synchronised online. |
+| Audio environment | Audible music and sound effects depend on JavaFX Media support, the machine's audio output and its volume/mute settings. |
 
 ## 5. Features Not Implemented
 
