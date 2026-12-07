@@ -60,7 +60,7 @@ The supplied baseline is commit `5b2a716` (original file). Development uses focu
 ### Documentation and quality reports
 
 - `mvn clean test` — JUnit 5.11.4 tests and JaCoCo 0.8.14 coverage. Open `target/site/jacoco/index.html` after the run.
-- `mvn javadoc:javadoc` — generate HTML API documentation; open `target/site/apidocs/index.html`.
+- `mvn javadoc:javadoc` — generate HTML API documentation; open `target/reports/apidocs/index.html`.
 - [Design.pdf](Design.pdf) — high-level UML class diagrams and supplementary package overview; editable sources are in [docs/uml/](docs/uml/).
 
 ## 3. Implemented and Working Properly
